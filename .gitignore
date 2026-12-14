@@ -26,3 +26,12 @@ next-env.d.ts
 
 # Claude
 .claude/settings.local.json
+
+# Design tool state
+.impeccable/
+.taste-skill/
+
+# Kept local: old phase 1 draft and the marketing-site experiment
+docs/phase1/
+deuce-faza-1.pdf
+docs/design/website/

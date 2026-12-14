@@ -1,0 +1,10 @@
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1200px;height:630px;overflow:hidden;background:#1E4636}
+body{font-family:"Geist",system-ui,sans-serif;color:#FFFFFF;-webkit-font-smoothing:antialiased}
+.card{position:relative;width:1200px;height:630px;padding:52px 64px 56px;display:flex;flex-direction:column}
+.photo{position:absolute;inset:0;background:url(../../img/court-clean.jpg) 70% 60%/cover;z-index:0}
+.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,26,18,.78) 0%,rgba(8,26,18,.55) 48%,rgba(8,26,18,.08) 78%),linear-gradient(180deg,rgba(8,26,18,0) 55%,rgba(8,26,18,.35) 100%)}
+.card>*:not(.photo){position:relative;z-index:1}
+.mark{display:flex;align-items:flex-end;line-height:.85;color:#FFFFFF}
+.mark svg{height:1em;width:auto;display:block}
+.mark .seg{fill:#F6B79C}

@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Palette options</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E9E6E0;--ink:#1C1B19;--ink-2:#5F5B54}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Geist,system-ui,sans-serif;padding:32px 16px 64px}
+h1{font-size:2rem;letter-spacing:-.03em;margin:0 0 6px}
+.sub{color:var(--ink-2);margin:0 0 32px;max-width:70ch}
+section{margin:0 0 48px}
+h2{font-size:1.25rem;margin:0 0 4px;letter-spacing:-.02em}
+section p{margin:0 0 14px;color:var(--ink-2);max-width:72ch}
+.sw{display:flex;gap:6px;margin:0 0 16px}.sw i{width:28px;height:28px;border-radius:8px;border:1px solid rgba(0,0,0,.12)}
+.row{display:flex;gap:20px;overflow-x:auto;padding-bottom:8px}
+.fr{flex:none;width:273px;height:591px;border-radius:28px;overflow:hidden;border:1px solid rgba(0,0,0,.1);background:#fff;box-shadow:0 14px 32px -12px rgba(0,0,0,.28)}
+.fr iframe{width:390px;height:844px;border:0;transform:scale(.7);transform-origin:0 0}
+</style></head><body>
+<h1>Palette options</h1>
+<p class="sub">Light only. Same four screens in each. "Current" is the default today; the others are explorations and nothing changes until you pick one. Each opens on any screen with <code>?palette=name</code>.</p>
+<div id="out"></div>
+<script>
+var P=[
+["current","Current: warm court","Deep court green, warm linen ground, peach for you.",["#2A4A2F","#F7F3EB","#FFFDF9","#F6B79C","#1F1C17"]],
+["grass","Grass","A brighter, truer tennis green on a near-white ground. Fresher and sportier; peach stays as the \"you\" color.",["#1D6E3E","#F6F7F2","#FFFFFF","#F6B79C","#161A15"]],
+["clay","Clay court","Terracotta does the work: buttons, selection, the header. A soft sage marks you, so the peach logo still sits well beside it.",["#A4442A","#F8F1E8","#FFFCF8","#BFD6A8","#23170F"]],
+["hardcourt","Hard court","Hard-court blue with optic ball yellow for you. The most energetic and the most \"tennis broadcast\".",["#24508E","#F5F5F2","#FFFFFF","#DBEB5C","#14181E"]],
+["paper","Paper","Near-monochrome: black buttons on paper, and peach is the only color. Quietest; the score and the ranking carry it.",["#1E1C19","#F7F6F2","#FFFFFF","#F6B79C","#1E1C19"]]];
+var S=["feed","rankings","confirm-done","game"],o="";
+P.forEach(function(p){o+='<section><h2>'+p[1]+'</h2><p>'+p[2]+'</p><div class="sw">'+p[3].map(function(c){return'<i style="background:'+c+'"></i>'}).join("")+'</div><div class="row">'+S.map(function(s){return'<div class="fr"><iframe title="'+p[1]+' '+s+'" src="'+s+'.html?theme=light'+(p[0]=="current"?"":"&palette="+p[0])+'"></iframe></div>'}).join("")+'</div></section>'});
+document.getElementById("out").innerHTML=o;
+</script></body></html>

@@ -1,8 +1,10 @@
 # Deuce
 
-School project: a web app that turns Sofia's tennis chat groups into a city-wide ranking. You find someone at your level, play, log the score, and see where you stand.
+School project: a web app that builds a community for hobby tennis players in Sofia. Anyone can find a game with people from their city, friends can follow how they improve, and a rating and leaderboard add some fun to friendly matches.
 
-*Deuce* is 40–40 in tennis: two players exactly level. That is the heart of the app, matching you with someone evenly matched.
+These are amateurs who play for pleasure, not professionals. The rating matters, but it serves the community: finding a fair game and seeing your progress. It never turns friendly tennis into a competition.
+
+*Deuce* is 40–40 in tennis: two players exactly level. The name is a nod to fair games with someone close to your level.
 
 Solo project. Due around 2026-12-23 (one month from 2026-11-23).
 
@@ -23,73 +25,82 @@ Solo project. Due around 2026-12-23 (one month from 2026-11-23).
 
 ## Modules
 Core (must have):
-1. **Users and profiles:** email or Google sign-in. Players rate their own starting level (NTRP 2.5–5.0), which seeds their rating. Also birth year (for age groups), home neighbourhood and usual availability.
+1. **Users and profiles:** sign-in with Google or email and password (BCrypt). Players rate their own starting level (NTRP 2.5–5.0), which seeds their rating. Also birth year (for age groups) and home district.
 2. **Groups:** invite links, members, admins and a leaderboard per group. A group admin can enter past results so ratings don't start from zero.
 3. **Game posts:** create, filter by level, area and time, join, cancel, and a share link with a server-rendered preview card.
-4. **Matches and results:** score set by set, confirmation by the opponent, disputes settled by a group admin, auto-confirm after 48 hours.
+4. **Matches and results:** score set by set, confirmation by the opponent, disputes settled by a group admin, auto-confirm after 48 hours. Groups are optional: anyone can post and join games in the city feed without one. A disputed match from outside a group has no admin, so it is voided: it never counts and nobody's rating moves.
 5. **Rating engine:** Glicko-2, with the margin of victory taken into account, a provisional period for new players, and full rating history.
-6. **Rankings:** Sofia-wide, by neighbourhood, by age group (35+, 45+, 55+), by group, and by monthly season.
+6. **Rankings:** Sofia-wide, by district, by age group (35+, 45+, 55+), and by group.
 
 Product (should have):
 7. **Reliability:** no-shows and late cancellations lower a player's score, and others can filter by it.
-8. **Clubs, courts and booking:** clubs, courts (surface, indoor or outdoor), pricing by time of day, and bookings that can't overlap.
-9. **Seasons and badges:** monthly seasons, badges (most improved, most games played), rivalries and head-to-head records.
-10. **Notifications:** someone joined your game, a score is waiting for your confirmation, you moved up in the ranking. Email first.
+8. **Clubs:** Sofia clubs from Click&Play (name, link, location, district; no surface or prices) with a link to book there. No bookings or payments of our own.
+9. **Doubles games:** doubles can be posted and joined (four players), but they are friendly and never touch the rating. Ratings, rankings and tournaments are singles only.
+10. **Notifications:** someone joined your game, a score is waiting for your confirmation, you moved up in the ranking. In the app only (no email, no web push) for now.
 
-Wow feature (pick one):
-11. **Tournaments:** seeding from ratings, a bracket, and court scheduling without clashes. Or:
-12. **Sandbagging detection:** flags players who seem to lose on purpose to stay in a lower division.
+Bonus (built last; dropped if time runs out):
+11. **Tournaments:** seeding from ratings, a bracket (single elimination or round robin), and court scheduling without clashes. The bracket loads over REST; no WebSocket.
 
-Future work (not built, for the presentation): doubles, payments, live scoring, a native mobile app, other cities, padel.
+Future work (not built, for the presentation): seasons and badges, rated doubles, web push, payments, live scoring, a native mobile app, other cities, padel.
 
 ## Stack
-- **Backend:** Java 21 and Spring Boot 3 (web, Spring Security with JWT, Data JPA, validation, scheduling). **All business logic lives in Java**: ratings, bookings, validation, scheduled jobs. The project is graded on its Java backend.
-- **Database:** PostgreSQL 16 with PostGIS. Schema migrations with Flyway.
+- **Backend:** Java 21 and Spring Boot 3 (web, Spring Security with JWT, Data JPA, validation, scheduling). **All business logic lives in Java**: ratings, match rules, validation, scheduled jobs. The project is graded on its Java backend.
+- **Database:** PostgreSQL 16 with PostGIS (own image built `FROM postgres:16`, because ВОТ requires an official base image). Schema migrations with Flyway.
 - **Frontend:** Next.js (App Router), TypeScript and Tailwind. It only displays data and calls the Spring Boot REST API. No business logic in Next.js server actions or API routes. Server rendering is used for the share-link preview cards (`generateMetadata`).
 - **App type:** a mobile-first web app, installable as a PWA. No native app.
 - **Tests:** JUnit, with Testcontainers against a real PostgreSQL. The rating engine has unit tests.
-- **Local development:** Docker Compose (PostgreSQL and the backend).
-- **Deploy:** the backend on Railway or Render, the database on Neon, the frontend on Vercel.
+- **Local development:** Docker Compose (db, backend and frontend, each in its own container; custom network, named volume for the database).
+- **Deploy (ВОТ):** a local Kubernetes cluster (Minikube) with plain YAML manifests. GitHub Actions builds and tests, pushes images tagged with the commit SHA to GHCR, and deploys to the cluster through a self-hosted runner on the laptop. Full requirements and plan: `docs/INFRA.md`.
 
 ## Layout (planned)
 ```
-backend/    Spring Boot API (Maven), Flyway migrations in src/main/resources/db/migration
-frontend/   Next.js app
+backend/    Spring Boot API (Maven), Flyway migrations in src/main/resources/db/migration; Dockerfile, .dockerignore
+frontend/   Next.js app; Dockerfile, .dockerignore
+db/         Dockerfile: postgres:16 + PostGIS
+k8s/        Kubernetes manifests (namespace, ConfigMap, Secret example, PV/PVC, StatefulSet, Deployments, Services, Ingress)
+.github/workflows/ci-cd.yml   build & test → push to GHCR → deploy to K8s
 docker-compose.yml
+.env.example
 docs/       spec, schema notes, presentation material
 ```
 
 ## Database
-About 22 tables:
+19 tables (full schema in `docs/schema.sql`, the E/R model in `docs/phase1-plan/`):
 ```
-users, player_profiles, availability_slots, neighborhoods
+users, player_profiles, districts
 groups, group_members
-clubs, courts, court_pricing_rules, bookings
+clubs
 game_posts, game_participants
-matches, match_sets, match_confirmations, disputes
+matches, match_players, match_sets, disputes
 ratings, rating_history
-seasons, badges, user_badges
+tournaments, tournament_entries, tournament_matches
 reliability_events, notifications
 ```
 
 PostgreSQL features to use on purpose:
-- An `EXCLUDE USING gist (court_id WITH =, time_slot WITH &&)` constraint on bookings, so the database itself refuses double bookings
+- An `EXCLUDE USING gist (tournament_id WITH =, court_label WITH =, tstzrange(starts_at, ends_at) WITH &&)` constraint on tournament matches, so the database itself refuses two matches on one court at once
 - Window functions (`RANK() OVER (PARTITION BY ...)`) for every leaderboard
-- Materialized views for season standings, refreshed by a scheduled job
 - PostGIS for "games within 5 km"
 - Partial indexes, for example on open game posts only
 
 ## Plan (4 weeks)
-- **Week 1:** project setup, the full schema, auth, profiles, groups, game posts, and the Next.js skeleton (login, feed of game posts, the post-a-game form).
-- **Week 2:** matches and score confirmation, Glicko-2 with unit tests, leaderboards, share-link previews. Deploy, then **launch the pilot group**.
-- **Week 3:** clubs, courts and booking, reliability, neighbourhood and age leaderboards, seasons, badges, email notifications.
-- **Week 4:** one wow feature, PWA polish, seed data for the demo, integration tests, and the presentation with real pilot numbers.
+- **Week 1:** project setup, the full schema, auth, profiles, groups, game posts, and the Next.js skeleton (login, feed of game posts, the post-a-game form). Dockerfiles, `docker-compose.yml`, and the CI build/test/push jobs.
+- **Week 2:** matches and score confirmation, Glicko-2 with unit tests, leaderboards, share-link previews. Minikube + `k8s/` manifests, then the self-hosted runner and the automatic deploy job. Deploy, then **launch the pilot group**.
+- **Week 3:** clubs, reliability, district and age leaderboards, notifications.
+- **Week 4:** tournaments (bonus), PWA polish, seed data for the demo, integration tests, the presentation with real pilot numbers, and a rehearsal of the ВОТ live demo (`docs/INFRA.md` §4).
 
 ## Open questions
-- Tournaments or sandbagging detection as the wow feature
-- Which Sofia clubs and courts to seed
-- UI language: Bulgarian, English, or both
-- Visual design direction
+- Which Sofia clubs to seed
+
+## Infrastructure (ВОТ)
+Docker, Kubernetes and CI/CD are graded separately in the ВОТ course: 25 points each, plus 25 for the defence. Each of the three needs at least 30% of its points, or there is no grade at all. Everything that has to be built, and the defence checklist, is in `docs/INFRA.md`.
+
+## Code rules
+How the code is written (architecture, SOLID, the State / Strategy / Observer patterns, clean code, testing) lives in `docs/CODING.md`. Read it before writing any code; it maps to the school's assessment criteria.
 
 ## Git
-- No AI trail anywhere: no `Co-Authored-By` line, no "Generated with Claude Code" footer, no AI mention in commit messages, PR descriptions, code comments or docs.
+- **No AI trail at all.** No `Co-Authored-By` line, no "Generated with Claude Code" footer, and no mention of AI in commit messages, PR descriptions, code comments or docs. Every commit must look like the author's own work.
+- **Commit like a real developer.** One commit per meaningful, working piece: a feature, a module, a migration with the code that uses it, or a real fix. Write clean, specific messages in the imperative ("Add game post creation and join flow"), not "update" or "wip".
+- **Don't commit every small change.** A typo, a renamed variable or one tweaked style goes into the next real commit, not its own.
+- **Don't bundle everything into one huge commit either.** Unrelated work goes into separate commits.
+- **Space commits out over time.** Never build something and then fire off many commits back to back. Commit when a piece is done, then move on to building the next piece. The history should read like steady day-by-day progress, not bursts.
