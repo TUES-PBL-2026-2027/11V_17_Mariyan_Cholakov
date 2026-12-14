@@ -44,7 +44,7 @@ Bonus (built last; dropped if time runs out):
 Future work (not built, for the presentation): seasons and badges, rated doubles, web push, payments, live scoring, a native mobile app, other cities, padel.
 
 ## Stack
-- **Backend:** Java 21 and Spring Boot 3 (web, Spring Security with JWT, Data JPA, validation, scheduling). **All business logic lives in Java**: ratings, match rules, validation, scheduled jobs. The project is graded on its Java backend.
+- **Backend:** Java 25 and Spring Boot 4 (web, Spring Security with JWT, Data JPA, validation, scheduling). **All business logic lives in Java**: ratings, match rules, validation, scheduled jobs. The project is graded on its Java backend.
 - **Database:** PostgreSQL 16 with PostGIS (own image built `FROM postgres:16`, because ВОТ requires an official base image). Schema migrations with Flyway.
 - **Frontend:** Next.js (App Router), TypeScript and Tailwind. It only displays data and calls the Spring Boot REST API. No business logic in Next.js server actions or API routes. Server rendering is used for the share-link preview cards (`generateMetadata`).
 - **App type:** a mobile-first web app, installable as a PWA. No native app.

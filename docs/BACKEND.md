@@ -7,7 +7,7 @@ Phase 2 builds the business logic and the database: the Spring Boot API and the 
 - **Order of work inside every part:**
   `Flyway migration → entity + repository → domain rules + unit tests → service → controller + integration test`
 - **Rules:** `docs/CODING.md` applies to every line. The tables come from `docs/schema.sql`. Each part adds only the tables it uses, as its own migration.
-- **Database locally:** PostgreSQL 16 with PostGIS on the laptop. Dockerfiles and Compose are not part of this phase. The integration tests use Testcontainers, so Docker Desktop has to be running while they run.
+- **Database locally:** PostgreSQL 16 with PostGIS in a single container started with `docker run` (see the README). Dockerfiles and Compose are not part of this phase. The integration tests use Testcontainers, so Docker Desktop has to be running.
 
 ## Overview
 
@@ -36,7 +36,7 @@ Parts 0–10 are the core and are not dropped. If time runs short, the bonus goe
 
 **Goal:** an empty application that starts, connects to the database and has the shared building blocks in place.
 
-- Maven project in `backend/`: Java 21, Spring Boot 3 (web, security, data-jpa, validation, actuator), Flyway, PostgreSQL driver, Hibernate Spatial, Testcontainers, AssertJ, ArchUnit, Spotless (Google Java Format).
+- Maven project in `backend/`: Java 25, Spring Boot 4 (web, security, data-jpa, validation, actuator), Flyway, PostgreSQL driver, Hibernate Spatial, Testcontainers, AssertJ, ArchUnit, Spotless (Google Java Format).
 - `application.yml` with `${...}` placeholders only; `.env.example` lists the names.
 - `V1__extensions.sql`: `postgis`, `btree_gist`, `citext`.
 - `common`: `BaseEntity` (`id`, `createdAt`), `DomainException` with its HTTP status, `ApiExceptionHandler` → `ProblemDetail`, a `Clock` bean.
@@ -159,7 +159,7 @@ Pure domain and unit tests, no API yet.
 
 | Part | Status |
 |---|---|
-| 0 Skeleton | ☐ |
+| 0 Skeleton | ☑ |
 | 1 Auth | ☐ |
 | 2 Profiles, districts, clubs | ☐ |
 | 3 Groups | ☐ |

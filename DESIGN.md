@@ -72,8 +72,8 @@ Source of truth for every screen in `docs/design/`. Tokens live in `docs/design/
 
 **North star: "Court Green".** Calm, modern and professional. A player should understand any screen at first glance, so nothing is on it that doesn't need to be. Warm stone ground, one deep court green for everything you can act on, and a small peach accent that only ever means you. The header sits on the ground, not in a coloured band. The look is flat and crisp: no floating bubbles, no drop shadows on content, hairlines instead of borders.
 
-- **Mode:** Operate. One hand, phone, daylight. A 430px column; there is no desktop app (the website is separate).
-- **Scope.** Singles only. Doubles is future work, so the profile shows singles only. The Tournament screen is exploratory and not in the core plan.
+- **Mode:** Operate. One hand, phone, daylight. Players range from young adults to 55+, so text stays readable at small sizes and outdoors in sun. A 430px column; there is no desktop app (the website is separate).
+- **Scope.** Ratings and rankings are singles only; doubles are friendly game posts. Tournaments are a bonus.
 - **Less is more.** Short labels, no filler sentences, no explaining the UI in the UI. If a line can go, it goes.
 - **Familiar patterns, precise details.** Apple HIG structure (large titles, grouped lists, segmented controls, sheets, tab bar); the brand lives in the court green, the peach and the logo.
 

@@ -150,7 +150,7 @@ Code never calls `LocalDateTime.now()` directly. A `java.time.Clock` is injected
 
 ### Java style
 
-- Java 21: `record` for DTOs, events and value objects; `var` only when the type is obvious on the same line.
+- Java 25: `record` for DTOs, events and value objects; `var` only when the type is obvious on the same line.
 - Entities never leave the service layer. Controllers return DTOs (records), mapped in a small mapper per feature.
 - Formatting by one tool (Spotless with Google Java Format) run on every build, so style is never a discussion.
 - **Comments explain why, not what.** No commented-out code, no dead code, no `TODO` left at submission.

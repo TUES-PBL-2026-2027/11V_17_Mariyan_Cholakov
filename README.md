@@ -22,7 +22,7 @@ Deuce is a community for hobby tennis players in Sofia. Amateur players organise
 
 | Part | Technology |
 |---|---|
-| Backend | Java 21, Spring Boot 3 (Web, Security + JWT, Data JPA, Validation, Scheduling) |
+| Backend | Java 25, Spring Boot 4 (Web, Security + JWT, Data JPA, Validation, Scheduling) |
 | Database | PostgreSQL 16 + PostGIS, Flyway migrations |
 | Frontend | Next.js (App Router), TypeScript, Tailwind, installable PWA |
 | Tests | JUnit 5, AssertJ, Testcontainers, ArchUnit |
@@ -56,14 +56,37 @@ docs/       plans, code rules, database schema, design
 
 | Document | What it holds |
 |---|---|
-| [`docs/BACKEND.md`](docs/BACKEND.md) | Phase 2 plan: the backend split into daily parts, with progress |
+| [`docs/BACKEND.md`](docs/BACKEND.md) | Phase 2 plan: the backend split into parts, with progress |
 | [`docs/CODING.md`](docs/CODING.md) | Code rules: architecture, SOLID, patterns, clean code, testing |
 | [`docs/schema.sql`](docs/schema.sql) | The full database schema (19 tables) |
 | [`docs/INFRA.md`](docs/INFRA.md) | Docker, Kubernetes and CI/CD plan |
 
 ## Running locally
 
-Coming with the first backend part. You will need Java 21 and PostgreSQL 16 with PostGIS; the integration tests also need Docker running, because they use Testcontainers.
+You need JDK 25 and Docker Desktop (running). Maven comes with the project (`mvnw`).
+
+1. Create your settings file and put a database password in it:
+
+   ```sh
+   cp .env.example .env
+   ```
+
+2. Start the database, with the same password (only the first time; later `docker start deuce-db`):
+
+   ```sh
+   docker run -d --name deuce-db -p 127.0.0.1:5432:5432 \
+     -e POSTGRES_DB=deuce -e POSTGRES_USER=deuce -e POSTGRES_PASSWORD=<password> \
+     -v deuce-db-data:/var/lib/postgresql/data postgis/postgis:16-3.4
+   ```
+
+3. Start the backend and check it on http://localhost:8080/actuator/health:
+
+   ```sh
+   cd backend
+   ./mvnw spring-boot:run
+   ```
+
+Run all tests and the format check with `./mvnw verify`; `./mvnw spotless:apply` formats the code.
 
 ## Status
 

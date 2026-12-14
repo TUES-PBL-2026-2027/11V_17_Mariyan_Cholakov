@@ -27,12 +27,12 @@ Three containers, each in its own service:
 
 **Dockerfile rules:**
 - **Backend, multi-stage:**
-  - Build stage: `maven:3-eclipse-temurin-21` runs `./mvnw -DskipTests package`. Copy `pom.xml` first and resolve dependencies, so the dependency layer is cached.
-  - Runtime stage: `eclipse-temurin:21-jre`, with only the jar.
+  - Build stage: `maven:3-eclipse-temurin-25` runs `./mvnw -DskipTests package`. Copy `pom.xml` first and resolve dependencies, so the dependency layer is cached.
+  - Runtime stage: `eclipse-temurin:25-jre`, with only the jar.
 - **Frontend, multi-stage:**
   - Stage 1: `deps` (`npm ci`).
   - Stage 2: `build` (`next build` with `output: "standalone"` in `next.config`).
-  - Stage 3: runtime, `node:22-alpine`, with only `.next/standalone`, `.next/static` and `public`.
+  - Stage 3: runtime, `node:24-alpine`, with only `.next/standalone`, `.next/static` and `public`.
 - **Non-root:** every runtime stage runs as a non-root user (`USER`). This is a bonus point.
 - **`.dockerignore`:**
   - Backend: `target/`, `.git`, `.idea`, `*.log`, `.env`.
