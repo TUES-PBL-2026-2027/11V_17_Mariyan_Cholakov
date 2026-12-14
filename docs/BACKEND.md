@@ -1,0 +1,175 @@
+# Backend plan (Phase 2)
+
+Phase 2 builds the business logic and the database: the Spring Boot API and the Flyway migrations. The frontend, Docker and Kubernetes come later.
+
+- **Deadline:** 28.12.2026.
+- **Pace:** no fixed schedule. Parts are done in order, as time allows: some days none, some days several. A part is finished when it works and its tests pass, and it usually ends up as several commits (see the Git rules in `CLAUDE.md`).
+- **Order of work inside every part:**
+  `Flyway migration → entity + repository → domain rules + unit tests → service → controller + integration test`
+- **Rules:** `docs/CODING.md` applies to every line. The tables come from `docs/schema.sql`. Each part adds only the tables it uses, as its own migration.
+- **Database locally:** PostgreSQL 16 with PostGIS on the laptop. Dockerfiles and Compose are not part of this phase. The integration tests use Testcontainers, so Docker Desktop has to be running while they run.
+
+## Overview
+
+| # | Part | Tables | Pattern / key rule |
+|---|---|---|---|
+| 0 | Skeleton and common code | (extensions) | `BaseEntity`, `DomainException`, ArchUnit |
+| 1 | Sign-up and sign-in | `users` | BCrypt, JWT |
+| 2 | Profiles, districts, clubs | `districts`, `player_profiles`, `clubs`, `ratings` | NTRP seeds the starting rating |
+| 3 | Groups | `groups`, `group_members` | invite code, admin rights |
+| 4 | Game posts: create and join | `game_posts`, `game_participants` | full game, level range |
+| 5 | Feed and share card | – | PostGIS ≤ 5 km, partial index |
+| 6 | Match domain | `matches`, `match_players`, `match_sets`, `disputes` | **State**, set validation |
+| 7 | Results API and auto-confirm | – | `@Scheduled` 48 h, injected `Clock` |
+| 8 | Rating engine | `rating_history` | Glicko-2, **Observer** |
+| 9 | Rankings | – | **Strategy**, window functions |
+| 10 | Reliability and notifications | `reliability_events`, `notifications` | **Observer** listeners |
+| 11 | Google sign-in, my games, player page | – | read endpoints for the UI |
+| 12 | Hardening and README | – | integration flows, patterns write-up |
+| B | Tournaments (bonus) | `tournaments`, `tournament_entries`, `tournament_matches` | **Strategy** formats, `EXCLUDE` |
+
+Parts 0–10 are the core and are not dropped. If time runs short, the bonus goes first, then part 11.
+
+---
+
+## Part 0 – Skeleton and common code
+
+**Goal:** an empty application that starts, connects to the database and has the shared building blocks in place.
+
+- Maven project in `backend/`: Java 21, Spring Boot 3 (web, security, data-jpa, validation, actuator), Flyway, PostgreSQL driver, Hibernate Spatial, Testcontainers, AssertJ, ArchUnit, Spotless (Google Java Format).
+- `application.yml` with `${...}` placeholders only; `.env.example` lists the names.
+- `V1__extensions.sql`: `postgis`, `btree_gist`, `citext`.
+- `common`: `BaseEntity` (`id`, `createdAt`), `DomainException` with its HTTP status, `ApiExceptionHandler` → `ProblemDetail`, a `Clock` bean.
+- `ArchitectureTest`: web → service → domain ← repository, no package cycles.
+- `/actuator/health` returns `UP`.
+
+**Done when:** `./mvnw verify` passes and the app starts against a local database.
+
+## Part 1 – Sign-up and sign-in
+
+- `V2__users.sql`.
+- `POST /api/auth/register`, `POST /api/auth/login` → JWT; `GET /api/me`.
+- BCrypt for passwords, a stateless JWT filter, every endpoint protected except auth and the public share card.
+- Errors: `EmailTakenException`, `InvalidCredentialsException`.
+
+**Tests:** register → login → `/me`; wrong password; duplicate email (case-insensitive); request without a token → 401.
+
+## Part 2 – Profiles, districts, clubs
+
+- `V3__districts_and_profiles.sql` with the 24 Sofia districts seeded (each with a centre point for the feed).
+- `V4__clubs.sql`, seeded from `docs/data/clubs-sofia.csv`.
+- `V5__ratings.sql`: when a profile is created, a `ratings` row is seeded from the self-rated NTRP (provisional).
+- `PUT /api/me/profile` (NTRP 2.5–5.0 in steps of 0.5, birth year, district), `GET /api/districts`, `GET /api/clubs?districtId=`.
+
+**Tests:** NTRP 5.5 and 3.3 are refused; the starting rating matches the NTRP mapping; the profile cannot be created twice.
+
+## Part 3 – Groups
+
+- `V6__groups.sql`.
+- `POST /api/groups` (the creator becomes ADMIN), `GET /api/groups/{id}`, `POST /api/groups/join/{inviteCode}`, `GET /api/groups/{id}/members`, `PATCH .../members/{userId}` (role), `DELETE .../members/{userId}`, `GET /api/me/groups`.
+- Only an admin changes roles or removes members. The last admin cannot leave.
+
+**Tests:** joining twice; a member trying to remove someone; the last admin leaving.
+
+## Part 4 – Game posts: create and join
+
+- `V7__game_posts.sql`.
+- `POST /api/games` (club, time, level range, singles/doubles, optional group), `GET /api/games/{id}`, `POST /api/games/{id}/join`, `DELETE /api/games/{id}/join`, `POST /api/games/{id}/cancel`.
+- Rules in the domain: capacity 2 or 4, status becomes `FULL` when full and `OPEN` again when someone leaves, a group game only for its members, no joining your own game twice or a game in the past.
+- `share_code` generated on creation.
+
+**Tests:** `GameFullException`, joining a cancelled game, leaving frees a spot, a non-member joining a group game.
+
+## Part 5 – Feed and share card
+
+- `GET /api/games?near=me&levelMin=&levelMax=&from=&to=&groupId=`: open games within 5 km of the player's district (PostGIS `ST_DWithin`), sorted by time, paged.
+- `GET /api/public/games/{shareCode}`: public, no token, only what the preview card needs (time, club, level, free spots).
+
+**Tests (integration):** a game 4 km away is in the feed and one 6 km away is not; cancelled and full games are hidden; the share card works without a token and exposes nothing private.
+
+## Part 6 – Match domain
+
+Pure domain and unit tests, no API yet.
+
+- `V8__matches.sql` (`matches`, `match_players`, `match_sets`, `disputes`).
+- `MatchSet` value object: refuses 6–5, 8–6 without a tiebreak, 7–6 without tiebreak points.
+- **State pattern:** `MatchState` with `AwaitingConfirmation`, `Confirmed`, `Disputed`, `Resolved`, `Voided`. `Match` delegates `confirm`, `dispute`, `autoConfirm`, `resolve` and `void` to its current state. An illegal move throws `IllegalMatchTransitionException`.
+- `MatchRules`: `AUTO_CONFIRM_AFTER = 48h` and the other set constants.
+
+**Tests:** every legal transition and every illegal one, confirming your own score, confirming twice, disputing a confirmed match, the winner derived from the sets.
+
+## Part 7 – Results API and auto-confirm
+
+- `POST /api/games/{id}/result` (score after a game), `POST /api/groups/{id}/past-results` (admin enters an older match), `POST /api/matches/{id}/confirm`, `POST /api/matches/{id}/dispute` (with proposed sets), `POST /api/matches/{id}/resolve` (group admin), `GET /api/me/matches?status=`.
+- A disputed match without a group becomes `VOIDED`.
+- `@Scheduled` job: every match past `confirm_deadline` is auto-confirmed. Time comes from the injected `Clock`.
+- On confirmation, `MatchService` publishes `MatchConfirmedEvent` (consumed in part 8).
+
+**Tests:** only the opponent confirms; only a group admin resolves; 47 h 59 min vs 48 h with a fixed `Clock`; a disputed non-group match is voided.
+
+## Part 8 – Rating engine
+
+- `V9__rating_history.sql`.
+- `RatingEngine` interface, `Glicko2RatingEngine` implementation: margin of victory taken into account, provisional for the first 5 matches.
+- **Observer:** `RatingUpdater` listens to `MatchConfirmedEvent` (`@TransactionalEventListener`, after commit) and writes the new rating and a history row for both players. Doubles never touch the rating.
+- `GET /api/players/{id}/rating-history`.
+
+**Tests:** the reference example from the Glicko-2 paper; a win against a stronger player moves you more; a provisional player moves more; doubles are ignored.
+
+## Part 9 – Rankings
+
+- **Strategy:** `RankingScope` with `CityScope`, `DistrictScope`, `AgeGroupScope` (35+, 45+, 55+) and `GroupScope`; Spring collects them into a map by key.
+- `GET /api/rankings?scope=city|district|age|group&key=`, positions via `RANK() OVER (...)`, provisional players excluded, the caller's own row returned too.
+
+**Tests:** each scope filters the right players; ties share a position; an unknown scope → 400.
+
+## Part 10 – Reliability and notifications
+
+- `V10__reliability_and_notifications.sql`.
+- Reliability: a no-show or leaving a game less than N hours before the start adds a `reliability_event` and lowers the score (0–100). Others can filter the feed by it.
+- **Observer:** `ReliabilityUpdater` and `MatchNotifier` as further listeners; notifications also for "someone joined your game" and "a score waits for your confirmation".
+- `GET /api/notifications`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`.
+
+**Tests:** a late cancellation lowers the score, an early one does not; a confirmed match notifies both players exactly once.
+
+## Part 11 – Google sign-in, my games, player page
+
+- `POST /api/auth/google`: verify the Google ID token, create or link the user by `google_subject`.
+- `GET /api/me/games` (upcoming and past), `GET /api/players/{id}` (profile, rating, reliability, head-to-head with the caller).
+
+**Tests:** linking a Google account to an existing email; head-to-head counts only confirmed matches.
+
+## Part 12 – Hardening and README
+
+- End-to-end integration tests for the main flow: register → profile → post a game → join → result → confirm → rating and ranking change.
+- Go through the "Before each commit" list in `docs/CODING.md` for the whole codebase: no warnings, no `TODO`, no dead code.
+- README: how to run, the architecture diagram, and the patterns section (problem, pattern, why it fits, where it is).
+
+## Bonus – Tournaments
+
+- `V11__tournaments.sql` with the `EXCLUDE` constraint on court and time.
+- **Strategy:** `TournamentFormat` with `SingleElimination` and `RoundRobin`; seeding from ratings.
+- `POST /api/tournaments`, `POST /api/tournaments/{id}/entries`, `POST /api/tournaments/{id}/draw`, `GET /api/tournaments/{id}/bracket`.
+
+**Tests:** each entrant appears exactly once; byes for a non-power-of-two draw; two matches on one court at once are refused by the database.
+
+---
+
+## Progress
+
+| Part | Status |
+|---|---|
+| 0 Skeleton | ☐ |
+| 1 Auth | ☐ |
+| 2 Profiles, districts, clubs | ☐ |
+| 3 Groups | ☐ |
+| 4 Game posts | ☐ |
+| 5 Feed and share card | ☐ |
+| 6 Match domain | ☐ |
+| 7 Results and auto-confirm | ☐ |
+| 8 Rating engine | ☐ |
+| 9 Rankings | ☐ |
+| 10 Reliability and notifications | ☐ |
+| 11 Google, my games, player page | ☐ |
+| 12 Hardening and README | ☐ |
+| B Tournaments | ☐ |
