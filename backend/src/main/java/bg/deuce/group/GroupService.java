@@ -1,0 +1,104 @@
+package bg.deuce.group;
+
+import java.util.List;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Creating, joining and reading groups. */
+@Service
+public class GroupService {
+
+  static final int MAX_CODE_ATTEMPTS = 5;
+
+  private final GroupRepository groups;
+  private final GroupMemberRepository members;
+  private final InviteCodeGenerator codes;
+
+  public GroupService(
+      GroupRepository groups, GroupMemberRepository members, InviteCodeGenerator codes) {
+    this.groups = groups;
+    this.members = members;
+    this.codes = codes;
+  }
+
+  /** The creator becomes ADMIN in the same transaction as the group. */
+  @Transactional
+  public GroupDetails create(Long userId, CreateGroupRequest request) {
+    Group group;
+    try {
+      group =
+          groups.saveAndFlush(
+              Group.create(
+                  request.name().strip(),
+                  blankToNull(request.description()),
+                  freeInviteCode(),
+                  userId));
+    } catch (DataIntegrityViolationException e) {
+      // Another group took the same code between the free-code check and the insert.
+      throw new InviteCodeUnavailableException();
+    }
+    members.save(GroupMember.of(group.getId(), userId, GroupRole.ADMIN));
+    return new GroupDetails(group, GroupRole.ADMIN, 1);
+  }
+
+  /** Whoever holds the code may join; this is the one way a non-member gets to see a group. */
+  @Transactional
+  public GroupDetails join(Long userId, String inviteCode) {
+    var group = groups.findByInviteCode(inviteCode).orElseThrow(GroupNotFoundException::new);
+    if (members.existsByGroupIdAndUserId(group.getId(), userId)) {
+      throw new AlreadyMemberException();
+    }
+    try {
+      // Flushed now so a clash with a parallel join surfaces here and not at commit.
+      members.saveAndFlush(GroupMember.of(group.getId(), userId, GroupRole.MEMBER));
+    } catch (DataIntegrityViolationException e) {
+      // Both requests saw "not a member yet"; the unique (group_id, user_id) let only one in.
+      throw new AlreadyMemberException();
+    }
+    return new GroupDetails(group, GroupRole.MEMBER, members.countByGroupId(group.getId()));
+  }
+
+  @Transactional(readOnly = true)
+  public GroupDetails get(Long userId, Long groupId) {
+    var membership = requireMembership(groupId, userId);
+    var group = groups.findById(groupId).orElseThrow(GroupNotFoundException::new);
+    return new GroupDetails(group, membership.getRole(), members.countByGroupId(groupId));
+  }
+
+  @Transactional(readOnly = true)
+  public List<MemberResponse> listMembers(Long userId, Long groupId) {
+    requireMembership(groupId, userId);
+    return members.findMembers(groupId);
+  }
+
+  @Transactional(readOnly = true)
+  public List<MyGroupResponse> listGroupsOf(Long userId) {
+    return members.findGroupsOf(userId);
+  }
+
+  // A non-member gets the same "not found" as for a missing group, so ids cannot be probed.
+  private GroupMember requireMembership(Long groupId, Long userId) {
+    return members.findByGroupIdAndUserId(groupId, userId).orElseThrow(GroupNotFoundException::new);
+  }
+
+  // Checked before saving, because a failed insert would abort the whole transaction in
+  // PostgreSQL and the retry could not run in it. A code taken in the instant between this check
+  // and the insert still ends in the unique index, which fails the request (see the exception).
+  private String freeInviteCode() {
+    for (int attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
+      String code = codes.next();
+      if (!groups.existsByInviteCode(code)) {
+        return code;
+      }
+    }
+    throw new InviteCodeUnavailableException();
+  }
+
+  private static String blankToNull(String text) {
+    if (text == null || text.isBlank()) {
+      return null;
+    }
+    return text.strip();
+  }
+}
