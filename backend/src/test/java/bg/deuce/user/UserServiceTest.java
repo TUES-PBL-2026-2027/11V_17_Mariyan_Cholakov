@@ -1,0 +1,96 @@
+package bg.deuce.user;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+class UserServiceTest {
+
+  private static final String PASSWORD = "correct horse";
+
+  // Lowest cost BCrypt allows: the tests check behaviour, not hashing strength.
+  private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
+  private final UserRepository users = mock(UserRepository.class);
+  private UserService service;
+
+  @BeforeEach
+  void setUp() {
+    service = new UserService(users, encoder);
+    when(users.saveAndFlush(any(User.class))).thenAnswer(call -> call.getArgument(0));
+  }
+
+  @Test
+  void register_newEmail_storesHashedPasswordAndLowercaseEmail() {
+    var saved = service.register(new RegisterRequest("  Ivan@Example.COM ", PASSWORD, " Ivan "));
+
+    assertThat(saved.getEmail()).isEqualTo("ivan@example.com");
+    assertThat(saved.getDisplayName()).isEqualTo("Ivan");
+    assertThat(saved.getPasswordHash()).isNotEqualTo(PASSWORD);
+    assertThat(encoder.matches(PASSWORD, saved.getPasswordHash())).isTrue();
+  }
+
+  @Test
+  void register_emailAlreadyUsed_throwsAndSavesNothing() {
+    when(users.existsByEmail("ivan@example.com")).thenReturn(true);
+
+    assertThatThrownBy(
+            () -> service.register(new RegisterRequest("Ivan@example.com", PASSWORD, "Ivan")))
+        .isInstanceOf(EmailTakenException.class);
+    verify(users, never()).saveAndFlush(any());
+  }
+
+  @Test
+  void register_uniqueIndexRejectsRacingSignUp_throwsEmailTaken() {
+    when(users.saveAndFlush(any(User.class))).thenThrow(new DataIntegrityViolationException("dup"));
+
+    assertThatThrownBy(
+            () -> service.register(new RegisterRequest("ivan@example.com", PASSWORD, "Ivan")))
+        .isInstanceOf(EmailTakenException.class);
+  }
+
+  @Test
+  void authenticate_correctPassword_returnsUser() {
+    var user = User.withPassword("ivan@example.com", encoder.encode(PASSWORD), "Ivan");
+    when(users.findByEmail("ivan@example.com")).thenReturn(Optional.of(user));
+
+    assertThat(service.authenticate(new LoginRequest("Ivan@Example.com", PASSWORD))).isSameAs(user);
+  }
+
+  @Test
+  void authenticate_wrongPassword_throwsInvalidCredentials() {
+    var user = User.withPassword("ivan@example.com", encoder.encode(PASSWORD), "Ivan");
+    when(users.findByEmail("ivan@example.com")).thenReturn(Optional.of(user));
+
+    assertThatThrownBy(() -> service.authenticate(new LoginRequest("ivan@example.com", "nope")))
+        .isInstanceOf(InvalidCredentialsException.class);
+  }
+
+  @Test
+  void authenticate_unknownEmail_throwsInvalidCredentials() {
+    when(users.findByEmail(any())).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.authenticate(new LoginRequest("who@example.com", PASSWORD)))
+        .isInstanceOf(InvalidCredentialsException.class);
+  }
+
+  @Test
+  void authenticate_accountWithoutPassword_throwsInvalidCredentials() {
+    var googleOnly = mock(User.class);
+    when(googleOnly.getPasswordHash()).thenReturn(null);
+    when(users.findByEmail("g@example.com")).thenReturn(Optional.of(googleOnly));
+
+    assertThatThrownBy(() -> service.authenticate(new LoginRequest("g@example.com", PASSWORD)))
+        .isInstanceOf(InvalidCredentialsException.class);
+  }
+}

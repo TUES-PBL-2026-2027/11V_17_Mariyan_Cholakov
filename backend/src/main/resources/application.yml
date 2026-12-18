@@ -16,6 +16,11 @@ spring:
       # Flyway owns the schema; Hibernate only checks that the entities match it.
       ddl-auto: validate
 
+deuce:
+  jwt:
+    # HMAC key for signing access tokens; at least 32 bytes, kept in .env.
+    secret: ${JWT_SECRET}
+
 management:
   endpoint:
     health:
