@@ -18,4 +18,9 @@ public class DistrictService {
   public List<District> listAll() {
     return districts.findAllByOrderByNameAsc();
   }
+
+  @Transactional(readOnly = true)
+  public District getById(Long id) {
+    return districts.findById(id).orElseThrow(() -> new DistrictNotFoundException(id));
+  }
 }

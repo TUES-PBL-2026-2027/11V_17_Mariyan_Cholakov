@@ -59,9 +59,11 @@ Parts 0–10 are the core and are not dropped. If time runs short, the bonus goe
 - `V3__districts_and_profiles.sql` with the 24 Sofia districts seeded (each with a centre point for the feed).
 - `V4__clubs.sql`, seeded from `docs/data/clubs-sofia.csv`.
 - `V5__ratings.sql`: when a profile is created, a `ratings` row is seeded from the self-rated NTRP (provisional).
-- `PUT /api/me/profile` (NTRP 2.5–5.0 in steps of 0.5, birth year, district), `GET /api/districts`, `GET /api/clubs?districtId=`.
+- `PUT /api/me/profile` (NTRP 2.5–5.0 in steps of 0.5, birth year, district) creates the profile on the first call and updates it later; the rating is seeded only on the first call, so editing the NTRP never resets it. `GET /api/me/profile` returns it (404 until it exists).
+- `GET /api/districts`, `GET /api/clubs?districtId=`.
+- Starting rating: `rating = 1500 + (ntrp − 3.5) × 300`, RD 350, volatility 0.06 (2.5 → 1200, 3.5 → 1500, 5.0 → 1950).
 
-**Tests:** NTRP 5.5 and 3.3 are refused; the starting rating matches the NTRP mapping; the profile cannot be created twice.
+**Tests:** NTRP 5.5 and 3.3 are refused; the starting rating matches the NTRP mapping; a second PUT updates the profile but leaves the single rating row unchanged.
 
 ## Part 3 – Groups
 
@@ -161,7 +163,7 @@ Pure domain and unit tests, no API yet.
 |---|---|
 | 0 Skeleton | ☑ |
 | 1 Auth | ☑ |
-| 2 Profiles, districts, clubs | ☐ |
+| 2 Profiles, districts, clubs | ☑ |
 | 3 Groups | ☐ |
 | 4 Game posts | ☐ |
 | 5 Feed and share card | ☐ |

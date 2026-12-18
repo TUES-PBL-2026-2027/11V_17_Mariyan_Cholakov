@@ -1,0 +1,73 @@
+package bg.deuce.rating;
+
+import bg.deuce.common.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.Instant;
+
+/** A player's current Glicko-2 values. Keyed by a plain user id so rating never depends on user. */
+@Entity
+@Table(name = "ratings")
+public class Rating extends BaseEntity {
+
+  @Column(name = "user_id", nullable = false, updatable = false)
+  private Long userId;
+
+  @Column(nullable = false)
+  private BigDecimal rating;
+
+  @Column(nullable = false)
+  private BigDecimal deviation;
+
+  @Column(nullable = false)
+  private BigDecimal volatility;
+
+  @Column(name = "rated_matches", nullable = false)
+  private int ratedMatches;
+
+  // Set from the injected Clock, not the column default, because every later rating update has to
+  // set it too.
+  @Column(name = "updated_at", nullable = false)
+  private Instant updatedAt;
+
+  protected Rating() {
+    // Required by JPA.
+  }
+
+  public static Rating seed(Long userId, StartingRating start, Instant now) {
+    var created = new Rating();
+    created.userId = userId;
+    created.rating = start.rating();
+    created.deviation = start.deviation();
+    created.volatility = start.volatility();
+    created.ratedMatches = 0;
+    created.updatedAt = now;
+    return created;
+  }
+
+  public Long getUserId() {
+    return userId;
+  }
+
+  public BigDecimal getRating() {
+    return rating;
+  }
+
+  public BigDecimal getDeviation() {
+    return deviation;
+  }
+
+  public BigDecimal getVolatility() {
+    return volatility;
+  }
+
+  public int getRatedMatches() {
+    return ratedMatches;
+  }
+
+  public Instant getUpdatedAt() {
+    return updatedAt;
+  }
+}
