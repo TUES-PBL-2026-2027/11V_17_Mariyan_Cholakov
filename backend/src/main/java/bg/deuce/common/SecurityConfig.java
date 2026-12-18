@@ -3,6 +3,7 @@ package bg.deuce.common;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -33,6 +34,10 @@ public class SecurityConfig {
                 .permitAll()
                 .anyRequest()
                 .authenticated())
+        // Reads "Authorization: Bearer <token>" and checks it with the JwtDecoder bean. A bad or
+        // expired token gets 401 from the resource server's own entry point.
+        .oauth2ResourceServer(resource -> resource.jwt(Customizer.withDefaults()))
+        // Covers requests with no token at all, so a missing token also gives a plain 401.
         .exceptionHandling(errors ->
             errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
         .build();

@@ -93,4 +93,27 @@ class UserServiceTest {
     assertThatThrownBy(() -> service.authenticate(new LoginRequest("g@example.com", PASSWORD)))
         .isInstanceOf(InvalidCredentialsException.class);
   }
+
+  @Test
+  void getByTokenSubject_existingUser_returnsUser() {
+    var user = User.withPassword("ivan@example.com", "hash", "Ivan");
+    when(users.findById(7L)).thenReturn(Optional.of(user));
+
+    assertThat(service.getByTokenSubject("7")).isSameAs(user);
+  }
+
+  @Test
+  void getByTokenSubject_deletedUser_throwsUnknownTokenUser() {
+    when(users.findById(7L)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.getByTokenSubject("7"))
+        .isInstanceOf(UnknownTokenUserException.class);
+  }
+
+  @Test
+  void getByTokenSubject_nonNumericSubject_throwsUnknownTokenUser() {
+    assertThatThrownBy(() -> service.getByTokenSubject("not-a-number"))
+        .isInstanceOf(UnknownTokenUserException.class);
+    verify(users, never()).findById(any());
+  }
 }

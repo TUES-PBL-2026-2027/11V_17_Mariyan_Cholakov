@@ -51,6 +51,19 @@ public class UserService {
     return user.get();
   }
 
+  /**
+   * Finds the user a token was issued to. A token can outlive its account, and a validly signed
+   * token with a non-numeric subject is just as useless, so both mean "not signed in".
+   */
+  @Transactional(readOnly = true)
+  public User getByTokenSubject(String subject) {
+    try {
+      return users.findById(Long.valueOf(subject)).orElseThrow(UnknownTokenUserException::new);
+    } catch (NumberFormatException e) {
+      throw new UnknownTokenUserException();
+    }
+  }
+
   private static String normalize(String email) {
     return email.strip().toLowerCase(Locale.ROOT);
   }

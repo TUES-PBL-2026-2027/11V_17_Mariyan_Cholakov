@@ -160,7 +160,7 @@ Pure domain and unit tests, no API yet.
 | Part | Status |
 |---|---|
 | 0 Skeleton | ☑ |
-| 1 Auth | ☐ |
+| 1 Auth | ☑ |
 | 2 Profiles, districts, clubs | ☐ |
 | 3 Groups | ☐ |
 | 4 Game posts | ☐ |
