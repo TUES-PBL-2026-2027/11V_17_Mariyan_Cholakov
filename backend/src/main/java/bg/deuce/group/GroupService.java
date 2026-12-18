@@ -77,6 +77,46 @@ public class GroupService {
     return members.findGroupsOf(userId);
   }
 
+  /** Only an admin of the group. Never leaves the group without an admin. */
+  @Transactional
+  public MemberResponse changeRole(Long callerId, Long groupId, Long targetId, GroupRole newRole) {
+    lockGroup(groupId);
+    GroupRules.requireAdmin(requireMembership(groupId, callerId));
+    var target = requireTarget(groupId, targetId);
+    GroupRules.checkRoleChange(
+        target, newRole, members.countByGroupIdAndRole(groupId, GroupRole.ADMIN));
+    target.changeRole(newRole);
+    members.flush();
+    return members.findMember(groupId, targetId).orElseThrow(MemberNotFoundException::new);
+  }
+
+  /**
+   * Leaving (target is the caller) is open to every member; removing someone else is for admins.
+   * Either way the last admin cannot go.
+   */
+  @Transactional
+  public void removeMember(Long callerId, Long groupId, Long targetId) {
+    lockGroup(groupId);
+    var caller = requireMembership(groupId, callerId);
+    // Checked before looking the target up, so a plain member cannot probe who is in the group.
+    GroupRules.requireMayRemove(caller, targetId);
+    var target = callerId.equals(targetId) ? caller : requireTarget(groupId, targetId);
+    GroupRules.checkRemoval(target, members.countByGroupIdAndRole(groupId, GroupRole.ADMIN));
+    members.delete(target);
+    members.flush();
+  }
+
+  // The lock comes first: the admin count is read only after it, so it cannot be stale.
+  private void lockGroup(Long groupId) {
+    groups.findByIdForUpdate(groupId).orElseThrow(GroupNotFoundException::new);
+  }
+
+  private GroupMember requireTarget(Long groupId, Long targetId) {
+    return members
+        .findByGroupIdAndUserId(groupId, targetId)
+        .orElseThrow(MemberNotFoundException::new);
+  }
+
   // A non-member gets the same "not found" as for a missing group, so ids cannot be probed.
   private GroupMember requireMembership(Long groupId, Long userId) {
     return members.findByGroupIdAndUserId(groupId, userId).orElseThrow(GroupNotFoundException::new);

@@ -144,4 +144,157 @@ class GroupServiceTest {
         .isInstanceOf(GroupNotFoundException.class);
     verify(members, never()).findMembers(any());
   }
+
+  @Test
+  void changeRole_adminPromotesMember_updatesRoleAfterTakingTheLock() {
+    var target = GroupMember.of(GROUP_ID, OTHER_USER_ID, GroupRole.MEMBER);
+    givenGroupWithCaller(GroupRole.ADMIN);
+    when(members.findByGroupIdAndUserId(GROUP_ID, OTHER_USER_ID)).thenReturn(Optional.of(target));
+    when(members.countByGroupIdAndRole(GROUP_ID, GroupRole.ADMIN)).thenReturn(1L);
+    var shown = new MemberResponse(OTHER_USER_ID, "Maria", GroupRole.ADMIN, null);
+    when(members.findMember(GROUP_ID, OTHER_USER_ID)).thenReturn(Optional.of(shown));
+
+    var result = service.changeRole(USER_ID, GROUP_ID, OTHER_USER_ID, GroupRole.ADMIN);
+
+    assertThat(target.getRole()).isEqualTo(GroupRole.ADMIN);
+    assertThat(result).isSameAs(shown);
+    verify(groups).findByIdForUpdate(GROUP_ID);
+  }
+
+  @Test
+  void changeRole_plainMember_throwsNotGroupAdmin() {
+    givenGroupWithCaller(GroupRole.MEMBER);
+
+    assertThatThrownBy(() -> service.changeRole(USER_ID, GROUP_ID, OTHER_USER_ID, GroupRole.ADMIN))
+        .isInstanceOf(NotGroupAdminException.class);
+  }
+
+  @Test
+  void changeRole_callerNotInGroup_throwsGroupNotFound() {
+    when(groups.findByIdForUpdate(GROUP_ID))
+        .thenReturn(Optional.of(Group.create("Club", null, CODE, USER_ID)));
+    when(members.findByGroupIdAndUserId(GROUP_ID, USER_ID)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.changeRole(USER_ID, GROUP_ID, OTHER_USER_ID, GroupRole.ADMIN))
+        .isInstanceOf(GroupNotFoundException.class);
+  }
+
+  @Test
+  void changeRole_unknownGroup_throwsGroupNotFound() {
+    when(groups.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.changeRole(USER_ID, GROUP_ID, OTHER_USER_ID, GroupRole.ADMIN))
+        .isInstanceOf(GroupNotFoundException.class);
+  }
+
+  @Test
+  void changeRole_unknownTarget_throwsMemberNotFound() {
+    givenGroupWithCaller(GroupRole.ADMIN);
+    when(members.findByGroupIdAndUserId(GROUP_ID, OTHER_USER_ID)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.changeRole(USER_ID, GROUP_ID, OTHER_USER_ID, GroupRole.ADMIN))
+        .isInstanceOf(MemberNotFoundException.class);
+  }
+
+  @Test
+  void changeRole_soleAdminDemotesSelf_throwsLastAdminAndKeepsRole() {
+    var caller = givenGroupWithCaller(GroupRole.ADMIN);
+    when(members.countByGroupIdAndRole(GROUP_ID, GroupRole.ADMIN)).thenReturn(1L);
+
+    assertThatThrownBy(() -> service.changeRole(USER_ID, GROUP_ID, USER_ID, GroupRole.MEMBER))
+        .isInstanceOf(LastAdminException.class);
+    assertThat(caller.getRole()).isEqualTo(GroupRole.ADMIN);
+  }
+
+  @Test
+  void changeRole_adminDemotesSelfWithAnotherAdmin_isAllowed() {
+    var caller = givenGroupWithCaller(GroupRole.ADMIN);
+    when(members.countByGroupIdAndRole(GROUP_ID, GroupRole.ADMIN)).thenReturn(2L);
+    when(members.findMember(GROUP_ID, USER_ID))
+        .thenReturn(Optional.of(new MemberResponse(USER_ID, "Ivan", GroupRole.MEMBER, null)));
+
+    service.changeRole(USER_ID, GROUP_ID, USER_ID, GroupRole.MEMBER);
+
+    assertThat(caller.getRole()).isEqualTo(GroupRole.MEMBER);
+  }
+
+  @Test
+  void removeMember_adminRemovesMember_deletesTargetAfterTakingTheLock() {
+    givenGroupWithCaller(GroupRole.ADMIN);
+    var target = GroupMember.of(GROUP_ID, OTHER_USER_ID, GroupRole.MEMBER);
+    when(members.findByGroupIdAndUserId(GROUP_ID, OTHER_USER_ID)).thenReturn(Optional.of(target));
+    when(members.countByGroupIdAndRole(GROUP_ID, GroupRole.ADMIN)).thenReturn(1L);
+
+    service.removeMember(USER_ID, GROUP_ID, OTHER_USER_ID);
+
+    verify(groups).findByIdForUpdate(GROUP_ID);
+    verify(members).delete(target);
+  }
+
+  @Test
+  void removeMember_plainMemberRemovesSomeoneElse_throwsNotGroupAdmin() {
+    givenGroupWithCaller(GroupRole.MEMBER);
+
+    assertThatThrownBy(() -> service.removeMember(USER_ID, GROUP_ID, OTHER_USER_ID))
+        .isInstanceOf(NotGroupAdminException.class);
+    verify(members, never()).delete(any());
+  }
+
+  @Test
+  void removeMember_memberLeaves_deletesOwnMembership() {
+    var caller = givenGroupWithCaller(GroupRole.MEMBER);
+
+    service.removeMember(USER_ID, GROUP_ID, USER_ID);
+
+    verify(members).delete(caller);
+  }
+
+  @Test
+  void removeMember_soleAdminLeaves_throwsLastAdmin() {
+    givenGroupWithCaller(GroupRole.ADMIN);
+    when(members.countByGroupIdAndRole(GROUP_ID, GroupRole.ADMIN)).thenReturn(1L);
+
+    assertThatThrownBy(() -> service.removeMember(USER_ID, GROUP_ID, USER_ID))
+        .isInstanceOf(LastAdminException.class);
+    verify(members, never()).delete(any());
+  }
+
+  @Test
+  void removeMember_adminRemovesOtherAdminWhileTwoExist_isAllowed() {
+    givenGroupWithCaller(GroupRole.ADMIN);
+    var target = GroupMember.of(GROUP_ID, OTHER_USER_ID, GroupRole.ADMIN);
+    when(members.findByGroupIdAndUserId(GROUP_ID, OTHER_USER_ID)).thenReturn(Optional.of(target));
+    when(members.countByGroupIdAndRole(GROUP_ID, GroupRole.ADMIN)).thenReturn(2L);
+
+    service.removeMember(USER_ID, GROUP_ID, OTHER_USER_ID);
+
+    verify(members).delete(target);
+  }
+
+  @Test
+  void removeMember_unknownTarget_throwsMemberNotFound() {
+    givenGroupWithCaller(GroupRole.ADMIN);
+    when(members.findByGroupIdAndUserId(GROUP_ID, OTHER_USER_ID)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.removeMember(USER_ID, GROUP_ID, OTHER_USER_ID))
+        .isInstanceOf(MemberNotFoundException.class);
+  }
+
+  @Test
+  void removeMember_callerNotInGroup_throwsGroupNotFound() {
+    when(groups.findByIdForUpdate(GROUP_ID))
+        .thenReturn(Optional.of(Group.create("Club", null, CODE, USER_ID)));
+    when(members.findByGroupIdAndUserId(GROUP_ID, USER_ID)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.removeMember(USER_ID, GROUP_ID, OTHER_USER_ID))
+        .isInstanceOf(GroupNotFoundException.class);
+  }
+
+  private GroupMember givenGroupWithCaller(GroupRole role) {
+    when(groups.findByIdForUpdate(GROUP_ID))
+        .thenReturn(Optional.of(Group.create("Club", null, CODE, USER_ID)));
+    var caller = GroupMember.of(GROUP_ID, USER_ID, role);
+    when(members.findByGroupIdAndUserId(GROUP_ID, USER_ID)).thenReturn(Optional.of(caller));
+    return caller;
+  }
 }

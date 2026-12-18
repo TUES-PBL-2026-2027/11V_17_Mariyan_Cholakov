@@ -3,6 +3,7 @@ package bg.deuce.group;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.deuce.AuthTestSupport;
+import bg.deuce.DatabaseCleanup;
 import bg.deuce.TestcontainersConfiguration;
 import bg.deuce.user.UserRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -26,7 +27,6 @@ class GroupControllerTest {
 
   @Autowired private MockMvcTester mvc;
   @Autowired private UserRepository users;
-  @Autowired private GroupRepository groups;
   @Autowired private JdbcTemplate jdbc;
 
   private String ivan;
@@ -44,8 +44,7 @@ class GroupControllerTest {
   // test classes fail when they delete their users. Groups go first; memberships follow either.
   @AfterEach
   void cleanUp() {
-    groups.deleteAll();
-    users.deleteAll();
+    new DatabaseCleanup(jdbc).clean();
   }
 
   @Test

@@ -14,6 +14,16 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
 
   long countByGroupId(Long groupId);
 
+  long countByGroupIdAndRole(Long groupId, GroupRole role);
+
+  @Query(
+      """
+      SELECT new bg.deuce.group.MemberResponse(m.userId, u.displayName, m.role, m.createdAt)
+      FROM GroupMember m JOIN User u ON u.id = m.userId
+      WHERE m.groupId = :groupId AND m.userId = :userId
+      """)
+  Optional<MemberResponse> findMember(@Param("groupId") Long groupId, @Param("userId") Long userId);
+
   // Names come from the users table in the same query, so listing members costs one query no
   // matter how many there are. Admins first, then in the order people joined.
   @Query(

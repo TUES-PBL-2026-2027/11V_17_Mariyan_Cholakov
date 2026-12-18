@@ -34,6 +34,11 @@ public class GroupMember extends BaseEntity {
     return member;
   }
 
+  /** Whether the change is allowed is decided by {@link GroupRules}, not here. */
+  public void changeRole(GroupRole newRole) {
+    this.role = newRole;
+  }
+
   public Long getGroupId() {
     return groupId;
   }

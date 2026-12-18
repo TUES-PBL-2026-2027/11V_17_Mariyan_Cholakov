@@ -68,10 +68,12 @@ Parts 0–10 are the core and are not dropped. If time runs short, the bonus goe
 ## Part 3 – Groups
 
 - `V6__groups.sql`.
-- `POST /api/groups` (the creator becomes ADMIN), `GET /api/groups/{id}`, `POST /api/groups/join/{inviteCode}`, `GET /api/groups/{id}/members`, `PATCH .../members/{userId}` (role), `DELETE .../members/{userId}`, `GET /api/me/groups`.
-- Only an admin changes roles or removes members. The last admin cannot leave.
+- `POST /api/groups` (the creator becomes ADMIN), `GET /api/groups/{id}`, `POST /api/groups/join/{inviteCode}`, `GET /api/groups/{id}/members`, `PATCH /api/groups/{id}/members/{userId}` (role), `DELETE /api/groups/{id}/members/{userId}`, `GET /api/me/groups`.
+- Leaving a group is `DELETE` on your own `userId`; any member may do it.
+- Only an admin changes roles or removes someone else (403 for a plain member). The last admin can neither leave nor be demoted or removed (409): role changes and removals lock the group row first, so two admins acting at the same moment cannot both pass the check.
+- Non-members get 404 for a group and its members, so a group's existence is revealed only to someone who holds its invite code.
 
-**Tests:** joining twice; a member trying to remove someone; the last admin leaving.
+**Tests:** joining twice; a member trying to remove someone; the last admin leaving; two admins demoting themselves at the same moment.
 
 ## Part 4 – Game posts: create and join
 
@@ -164,7 +166,7 @@ Pure domain and unit tests, no API yet.
 | 0 Skeleton | ☑ |
 | 1 Auth | ☑ |
 | 2 Profiles, districts, clubs | ☑ |
-| 3 Groups | ☐ |
+| 3 Groups | ☑ |
 | 4 Game posts | ☐ |
 | 5 Feed and share card | ☐ |
 | 6 Match domain | ☐ |
