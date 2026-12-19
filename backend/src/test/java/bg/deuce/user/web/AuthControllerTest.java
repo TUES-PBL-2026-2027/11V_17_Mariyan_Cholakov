@@ -102,4 +102,24 @@ class AuthControllerTest {
   private MvcTestResult post(String uri, String json) {
     return mvc.post().uri(uri).contentType(MediaType.APPLICATION_JSON).content(json).exchange();
   }
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.CsvSource(
+      delimiter = '|',
+      value = {
+        "/api/auth/register | {'email':'a@x.bg','password':'password123','displayName':'a\\u0000b'}",
+        "/api/auth/register | {'email':'a\\u0000@x.bg','password':'password123','displayName':'A'}",
+        "/api/auth/login | {'email':'a\\u0000@x.bg','password':'password123'}"
+      },
+      quoteCharacter = '~')
+  void textWithNulCharacter_isBadRequest(String uri, String body) {
+    var response =
+        mvc.post()
+            .uri(uri)
+            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+            .content(body.replace('\'', '"'))
+            .exchange();
+
+    assertThat(response).hasStatus(400);
+  }
 }

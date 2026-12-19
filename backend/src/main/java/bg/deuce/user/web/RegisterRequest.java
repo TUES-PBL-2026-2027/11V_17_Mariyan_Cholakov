@@ -1,16 +1,18 @@
 package bg.deuce.user.web;
 
+import bg.deuce.common.Text;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.nio.charset.StandardCharsets;
 
 public record RegisterRequest(
-    @NotBlank @Email @Size(max = 254) String email,
+    @NotBlank @Email @Size(max = 254) @Pattern(regexp = Text.WITHOUT_NUL) String email,
     @NotBlank @Size(min = RegisterRequest.MIN_PASSWORD_LENGTH) String password,
-    @NotBlank @Size(max = 60) String displayName) {
+    @NotBlank @Size(max = 60) @Pattern(regexp = Text.WITHOUT_NUL) String displayName) {
 
   static final int MIN_PASSWORD_LENGTH = 8;
 

@@ -1,5 +1,6 @@
 package bg.deuce.game.web;
 
+import bg.deuce.common.Text;
 import bg.deuce.game.domain.GameFormat;
 import bg.deuce.game.domain.GamePost;
 import bg.deuce.game.domain.NewGame;
@@ -19,8 +20,7 @@ public record CreateGameRequest(
     @NotNull BigDecimal levelMin,
     @NotNull BigDecimal levelMax,
     Boolean courtBooked,
-    // PostgreSQL text cannot hold the NUL character.
-    @Size(max = GamePost.NOTE_MAX_LENGTH) @Pattern(regexp = "[^\\x00]*") String note) {
+    @Size(max = GamePost.NOTE_MAX_LENGTH) @Pattern(regexp = Text.WITHOUT_NUL) String note) {
 
   NewGame toNewGame() {
     return new NewGame(
