@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,6 +36,21 @@ public class GameController {
   @GetMapping("/{id}")
   public GameResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
     return GameResponse.from(gameService.get(userId(jwt), id));
+  }
+
+  @PostMapping("/{id}/join")
+  public GameResponse join(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+    return GameResponse.from(gameService.join(userId(jwt), id));
+  }
+
+  @DeleteMapping("/{id}/join")
+  public GameResponse leave(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+    return GameResponse.from(gameService.leave(userId(jwt), id));
+  }
+
+  @PostMapping("/{id}/cancel")
+  public GameResponse cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+    return GameResponse.from(gameService.cancel(userId(jwt), id));
   }
 
   private Long userId(Jwt jwt) {

@@ -78,11 +78,14 @@ Parts 0–10 are the core and are not dropped. If time runs short, the bonus goe
 ## Part 4 – Game posts: create and join
 
 - `V7__game_posts.sql`.
-- `POST /api/games` (club, time, level range, singles/doubles, optional group), `GET /api/games/{id}`, `POST /api/games/{id}/join`, `DELETE /api/games/{id}/join`, `POST /api/games/{id}/cancel`.
-- Rules in the domain: capacity 2 or 4, status becomes `FULL` when full and `OPEN` again when someone leaves, a group game only for its members, no joining your own game twice or a game in the past.
+- `POST /api/games` (club, start and end, level range, singles/doubles, optional group, court booked, note), `GET /api/games/{id}`, `POST /api/games/{id}/join`, `DELETE /api/games/{id}/join`, `POST /api/games/{id}/cancel`. All of them answer with the game and its players.
+- Rules in the domain: capacity 2 or 4, status becomes `FULL` when full and `OPEN` again when someone leaves, no joining twice. A game starts in the future, at most a year ahead, and lasts at most 12 hours. Once it has started, been played or been cancelled, nobody can join, leave or cancel.
+- A group game exists only for its members; everyone else gets the same 404 as for a missing game.
+- The author is the first player, cannot leave and is the only one who can cancel. A player's level is not checked against the level range.
+- Leaving keeps the row and sets `left_at`; rejoining clears it. Join, leave and cancel lock the game row, so two players cannot take the last place.
 - `share_code` generated on creation.
 
-**Tests:** `GameFullException`, joining a cancelled game, leaving frees a spot, a non-member joining a group game.
+**Tests:** `GameFullException`, two players after the last place at once, joining a cancelled game, leaving frees a spot, a non-member joining a group game.
 
 ## Part 5 – Feed and share card
 
@@ -167,7 +170,7 @@ Pure domain and unit tests, no API yet.
 | 1 Auth | ☑ |
 | 2 Profiles, districts, clubs | ☑ |
 | 3 Groups | ☑ |
-| 4 Game posts | ☐ |
+| 4 Game posts | ☑ |
 | 5 Feed and share card | ☐ |
 | 6 Match domain | ☐ |
 | 7 Results and auto-confirm | ☐ |

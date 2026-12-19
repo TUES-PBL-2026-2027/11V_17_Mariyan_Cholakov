@@ -32,6 +32,19 @@ public class GameParticipant extends BaseEntity {
     return participant;
   }
 
+  public void leave(Instant now) {
+    this.leftAt = now;
+  }
+
+  /** A player keeps one row per game, so coming back reuses it. */
+  public void rejoin() {
+    this.leftAt = null;
+  }
+
+  public boolean isActive() {
+    return leftAt == null;
+  }
+
   public Long getGamePostId() {
     return gamePostId;
   }

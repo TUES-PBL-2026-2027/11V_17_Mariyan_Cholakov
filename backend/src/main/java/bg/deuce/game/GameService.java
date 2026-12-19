@@ -9,7 +9,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Posting and reading games. */
+/** Posting, reading, joining, leaving and cancelling games. */
 @Service
 public class GameService {
 
@@ -50,15 +50,61 @@ public class GameService {
     return new GameDetails(game, club.getName(), participants.findPlayers(game.getId()));
   }
 
-  /** A group's game is visible only to the group's members. */
   @Transactional(readOnly = true)
   public GameDetails get(Long userId, Long gameId) {
     var game = games.findById(gameId).orElseThrow(GameNotFoundException::new);
+    requireVisible(game, userId);
+    return details(game);
+  }
+
+  @Transactional
+  public GameDetails join(Long userId, Long gameId) {
+    var game = lockVisible(userId, gameId);
+    var existing = participants.findByGamePostIdAndUserId(gameId, userId);
+    game.join(
+        existing.filter(GameParticipant::isActive).isPresent(),
+        participants.countByGamePostIdAndLeftAtIsNull(gameId),
+        clock.instant());
+    existing.ifPresentOrElse(
+        GameParticipant::rejoin, () -> participants.save(GameParticipant.of(gameId, userId)));
+    return details(game);
+  }
+
+  @Transactional
+  public GameDetails leave(Long userId, Long gameId) {
+    var game = lockVisible(userId, gameId);
+    var active =
+        participants.findByGamePostIdAndUserId(gameId, userId).filter(GameParticipant::isActive);
+    var now = clock.instant();
+    game.leave(userId, active.isPresent(), now);
+    active.ifPresent(participant -> participant.leave(now));
+    return details(game);
+  }
+
+  @Transactional
+  public GameDetails cancel(Long userId, Long gameId) {
+    var game = lockVisible(userId, gameId);
+    game.cancel(userId, clock.instant());
+    return details(game);
+  }
+
+  private GamePost lockVisible(Long userId, Long gameId) {
+    var game = games.findByIdForUpdate(gameId).orElseThrow(GameNotFoundException::new);
+    requireVisible(game, userId);
+    return game;
+  }
+
+  // A group's game is visible only to the group's members; others get the same "not found" as for
+  // a missing game.
+  private void requireVisible(GamePost game, Long userId) {
     if (game.getGroupId() != null && !groupService.isMember(userId, game.getGroupId())) {
       throw new GameNotFoundException();
     }
+  }
+
+  private GameDetails details(GamePost game) {
     var club = clubService.getById(game.getClubId());
-    return new GameDetails(game, club.getName(), participants.findPlayers(gameId));
+    return new GameDetails(game, club.getName(), participants.findPlayers(game.getId()));
   }
 
   private GamePost save(GamePost game) {

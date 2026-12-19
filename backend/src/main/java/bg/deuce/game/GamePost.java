@@ -77,6 +77,49 @@ public class GamePost extends BaseEntity {
     return post;
   }
 
+  /** Takes one of the free places; the game is full once the last one goes. */
+  public void join(boolean alreadyJoined, long players, Instant now) {
+    requireUpcoming(now);
+    if (alreadyJoined) {
+      throw new AlreadyJoinedException();
+    }
+    if (players >= format.capacity()) {
+      throw new GameFullException();
+    }
+    if (players + 1 == format.capacity()) {
+      status = GameStatus.FULL;
+    }
+  }
+
+  /** Frees the player's place, so a full game opens again. */
+  public void leave(Long userId, boolean joined, Instant now) {
+    requireUpcoming(now);
+    if (authorId.equals(userId)) {
+      throw new AuthorCannotLeaveException();
+    }
+    if (!joined) {
+      throw new NotInGameException();
+    }
+    status = GameStatus.OPEN;
+  }
+
+  public void cancel(Long userId, Instant now) {
+    if (!authorId.equals(userId)) {
+      throw new NotGameAuthorException();
+    }
+    requireUpcoming(now);
+    status = GameStatus.CANCELLED;
+  }
+
+  private void requireUpcoming(Instant now) {
+    if (status == GameStatus.CANCELLED) {
+      throw new GameClosedException("This game was cancelled");
+    }
+    if (status == GameStatus.PLAYED || !startsAt.isAfter(now)) {
+      throw new GameClosedException("This game has already started");
+    }
+  }
+
   public Long getAuthorId() {
     return authorId;
   }
