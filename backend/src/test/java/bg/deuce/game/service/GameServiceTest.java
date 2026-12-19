@@ -56,6 +56,7 @@ class GameServiceTest {
             participants,
             mock(GroupService.class),
             clubService,
+            mock(bg.deuce.user.service.ProfileService.class),
             codes,
             Clock.fixed(NOW, ZoneOffset.UTC));
     when(clubService.getById(1L)).thenReturn(mock(Club.class));

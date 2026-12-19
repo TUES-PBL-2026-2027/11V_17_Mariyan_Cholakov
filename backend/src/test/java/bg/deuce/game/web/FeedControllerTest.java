@@ -67,7 +67,7 @@ class FeedControllerTest {
   @Test
   void feed_listsGameFourKilometresAwayButNotSix() {
     int near = createGame(ivan, nearClub, start);
-    createGame(ivan, farClub, start);
+    createGame(ivan, farClub, start.plus(Duration.ofHours(2)));
 
     var response = feed(maria);
 
@@ -96,11 +96,11 @@ class FeedControllerTest {
   @Test
   void feed_hidesCancelledFullAndStartedGames() {
     int open = createGame(ivan, nearClub, start);
-    int cancelled = createGame(ivan, nearClub, start);
+    int cancelled = createGame(ivan, nearClub, start.plus(Duration.ofHours(2)));
     post(ivan, "/api/games/" + cancelled + "/cancel");
-    int full = createGame(ivan, nearClub, start);
+    int full = createGame(ivan, nearClub, start.plus(Duration.ofHours(4)));
     post(maria, "/api/games/" + full + "/join");
-    int past = createGame(ivan, nearClub, start);
+    int past = createGame(ivan, nearClub, start.plus(Duration.ofHours(6)));
     jdbc.update(
         "UPDATE game_posts SET starts_at = now() - interval '1 hour', ends_at = now() WHERE id = ?",
         past);
@@ -113,8 +113,8 @@ class FeedControllerTest {
     var group = createGroup(ivan);
     int groupId = idOf(group);
     int cityGame = createGame(ivan, nearClub, start);
-    int groupGame = createGame(ivan, nearClub, start.plusSeconds(60), 3.0, 4.0, groupId);
-    createGame(ivan, farClub, start, 3.0, 4.0, groupId);
+    int groupGame = createGame(ivan, nearClub, start.plus(Duration.ofHours(2)), 3.0, 4.0, groupId);
+    createGame(ivan, farClub, start.plus(Duration.ofHours(4)), 3.0, 4.0, groupId);
 
     assertIds(feed(maria), cityGame);
     var refused = feed(maria, "groupId", String.valueOf(groupId));
@@ -134,7 +134,7 @@ class FeedControllerTest {
   @Test
   void feed_keepsGamesWhoseLevelRangeOverlaps() {
     int low = createGame(ivan, nearClub, start, 2.5, 3.0, null);
-    int high = createGame(ivan, nearClub, start.plusSeconds(60), 4.0, 5.0, null);
+    int high = createGame(ivan, nearClub, start.plus(Duration.ofHours(2)), 4.0, 5.0, null);
 
     assertIds(feed(maria, "levelMin", "3.0", "levelMax", "3.5"), low);
     assertIds(feed(maria, "levelMin", "3.5"), high);
@@ -154,9 +154,9 @@ class FeedControllerTest {
 
   @Test
   void feed_isSortedByStartThenIdAndPaged() {
-    int later = createGame(ivan, nearClub, start.plusSeconds(60));
+    int later = createGame(ivan, nearClub, start.plus(Duration.ofHours(2)));
     int soonA = createGame(ivan, nearClub, start);
-    int soonB = createGame(ivan, nearClub, start);
+    int soonB = createGame(maria, nearClub, start);
 
     var first = feed(maria, "size", "2");
     var second = feed(maria, "size", "2", "page", "1");

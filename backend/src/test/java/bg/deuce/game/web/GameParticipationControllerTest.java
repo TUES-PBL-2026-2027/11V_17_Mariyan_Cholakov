@@ -7,6 +7,7 @@ import bg.deuce.DatabaseCleanup;
 import bg.deuce.TestcontainersConfiguration;
 import bg.deuce.game.domain.GameFullException;
 import bg.deuce.game.domain.GameNotFoundException;
+import bg.deuce.game.domain.OverlappingGameException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -40,6 +41,8 @@ class GameParticipationControllerTest {
 
   @Autowired private MockMvcTester mvc;
   @Autowired private JdbcTemplate jdbc;
+  private final Instant baseTime = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+  private int gamesCreated;
 
   private String ivan;
   private String maria;
@@ -47,11 +50,12 @@ class GameParticipationControllerTest {
 
   @BeforeEach
   void setUp() {
+    long district = jdbc.queryForObject("SELECT min(id) FROM districts", Long.class);
     cleanUp();
     var auth = new AuthTestSupport(mvc);
-    ivan = auth.registerAndLogin("ivan@example.com", "Ivan");
-    maria = auth.registerAndLogin("maria@example.com", "Maria");
-    petar = auth.registerAndLogin("petar@example.com", "Petar");
+    ivan = auth.registerPlayer("ivan@example.com", "Ivan", district);
+    maria = auth.registerPlayer("maria@example.com", "Maria", district);
+    petar = auth.registerPlayer("petar@example.com", "Petar", district);
   }
 
   @AfterEach
@@ -236,6 +240,72 @@ class GameParticipationControllerTest {
   }
 
   @Test
+  void join_gameAtTheSameTimeAsAnother_returnsConflictUntilThatOneIsLeft() {
+    long first = createAt(ivan, firstStart());
+    long second = createAt(petar, firstStart().plus(Duration.ofMinutes(30)));
+    assertThat(join(maria, first)).hasStatusOk();
+
+    var refused = join(maria, second);
+
+    assertThat(refused).hasStatus(409);
+    assertThat(refused)
+        .bodyJson()
+        .extractingPath("$.detail")
+        .isEqualTo(new OverlappingGameException().getMessage());
+    assertThat(leave(maria, first)).hasStatusOk();
+    assertThat(join(maria, second)).hasStatusOk();
+  }
+
+  @Test
+  void create_overlappingOwnGame_returnsConflictUntilThatOneIsCancelled() {
+    long first = createAt(ivan, firstStart());
+
+    assertThat(post(ivan, "SINGLES", null, firstStart())).hasStatus(409);
+    assertThat(cancel(ivan, first)).hasStatusOk();
+    assertThat(post(ivan, "SINGLES", null, firstStart())).hasStatus(201);
+  }
+
+  @Test
+  void create_gameStartingAsAnotherEnds_isAllowed() {
+    createAt(ivan, firstStart());
+
+    assertThat(post(ivan, "SINGLES", null, firstStart().plus(Duration.ofHours(1)))).hasStatus(201);
+  }
+
+  @Test
+  void createAndJoin_withoutProfile_areRefused() {
+    long id = createAt(ivan, firstStart());
+    var newcomer = new AuthTestSupport(mvc).registerAndLogin("new@example.com", "New");
+
+    assertThat(join(newcomer, id)).hasStatus(404);
+    assertThat(post(newcomer, "SINGLES", null, firstStart())).hasStatus(404);
+  }
+
+  @Test
+  void join_twoOverlappingGamesAtOnce_onlyOneSucceeds()
+      throws InterruptedException, ExecutionException {
+    var ids = List.of(createAt(ivan, firstStart()), createAt(petar, firstStart()));
+    var start = new CountDownLatch(1);
+    var pool = Executors.newFixedThreadPool(2);
+    try {
+      List<Future<Integer>> results = new ArrayList<>();
+      for (long id : ids) {
+        results.add(
+            pool.submit(() -> {
+              start.await();
+              return join(maria, id).getResponse().getStatus();
+            }));
+      }
+      start.countDown();
+
+      assertThat(List.of(results.get(0).get(), results.get(1).get()))
+          .containsExactlyInAnyOrder(200, 409);
+    } finally {
+      pool.shutdownNow();
+    }
+  }
+
+  @Test
   void join_twoPlayersForTheLastSpotAtTheSameTime_exactlyOneGetsIt()
       throws InterruptedException, ExecutionException {
     long id = createGame("SINGLES", null);
@@ -266,7 +336,24 @@ class GameParticipationControllerTest {
   }
 
   private long createAs(String author, String format, Long groupId) {
-    var start = Instant.now().plus(Duration.ofDays(2)).truncatedTo(ChronoUnit.SECONDS);
+    // Each game gets its own time, so one player can post several.
+    var start = firstStart().plus(Duration.ofHours(2 * gamesCreated++));
+    var created = post(author, format, groupId, start);
+    assertThat(created).hasStatus(201);
+    return idOf(created);
+  }
+
+  private long createAt(String author, Instant start) {
+    var created = post(author, "SINGLES", null, start);
+    assertThat(created).hasStatus(201);
+    return idOf(created);
+  }
+
+  private Instant firstStart() {
+    return baseTime.plus(Duration.ofDays(2));
+  }
+
+  private MvcTestResult post(String author, String format, Long groupId, Instant start) {
     var club = jdbc.queryForObject("SELECT min(id) FROM clubs", Long.class);
     var body =
         """
@@ -274,9 +361,7 @@ class GameParticipationControllerTest {
          "levelMin": 3.0, "levelMax": 4.0}
         """
             .formatted(club, groupId, format, start, start.plus(Duration.ofHours(1)));
-    var created = send("POST", author, "/api/games", body);
-    assertThat(created).hasStatus(201);
-    return idOf(created);
+    return send("POST", author, "/api/games", body);
   }
 
   private MvcTestResult join(String token, long id) {

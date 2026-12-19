@@ -38,8 +38,9 @@ class PublicGameControllerTest {
 
   @BeforeEach
   void setUp() {
+    long district = jdbc.queryForObject("SELECT min(id) FROM districts", Long.class);
     cleanUp();
-    ivan = new AuthTestSupport(mvc).registerAndLogin("ivan@example.com", "Ivan");
+    ivan = new AuthTestSupport(mvc).registerPlayer("ivan@example.com", "Ivan", district);
   }
 
   @AfterEach

@@ -8,12 +8,15 @@ import bg.deuce.game.domain.GameParticipant;
 import bg.deuce.game.domain.GamePost;
 import bg.deuce.game.domain.GameRules;
 import bg.deuce.game.domain.NewGame;
+import bg.deuce.game.domain.OverlappingGameException;
 import bg.deuce.game.domain.ShareCodeUnavailableException;
 import bg.deuce.game.repository.GameParticipantRepository;
 import bg.deuce.game.repository.GamePostRepository;
 import bg.deuce.group.domain.GroupNotFoundException;
 import bg.deuce.group.service.GroupService;
+import bg.deuce.user.service.ProfileService;
 import java.time.Clock;
+import java.time.Instant;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +31,7 @@ public class GameService {
   private final GameParticipantRepository participants;
   private final GroupService groupService;
   private final ClubService clubService;
+  private final ProfileService profileService;
   private final InviteCodeGenerator codes;
   private final Clock clock;
 
@@ -36,12 +40,14 @@ public class GameService {
       GameParticipantRepository participants,
       GroupService groupService,
       ClubService clubService,
+      ProfileService profileService,
       InviteCodeGenerator codes,
       Clock clock) {
     this.games = games;
     this.participants = participants;
     this.groupService = groupService;
     this.clubService = clubService;
+    this.profileService = profileService;
     this.codes = codes;
     this.clock = clock;
   }
@@ -50,10 +56,12 @@ public class GameService {
   @Transactional
   public GameDetails create(Long authorId, NewGame requested) {
     var newGame = GameRules.check(requested, clock.instant());
+    requireProfile(authorId);
     if (newGame.groupId() != null && !groupService.isMember(authorId, newGame.groupId())) {
       throw new GroupNotFoundException();
     }
     var club = clubService.getById(newGame.clubId());
+    requireFree(authorId, newGame.startsAt(), newGame.endsAt());
     var game = save(GamePost.open(authorId, freeShareCode(), newGame));
     participants.save(GameParticipant.of(game.getId(), authorId));
     return GameDetails.of(game, club.getName(), participants.findPlayers(game.getId()));
@@ -69,11 +77,13 @@ public class GameService {
   @Transactional
   public GameDetails join(Long userId, Long gameId) {
     var game = lockVisible(userId, gameId);
+    requireProfile(userId);
     var existing = participants.findByGamePostIdAndUserId(gameId, userId);
     game.join(
         existing.filter(GameParticipant::isActive).isPresent(),
         participants.countByGamePostIdAndLeftAtIsNull(gameId),
         clock.instant());
+    requireFree(userId, game.getStartsAt(), game.getEndsAt());
     existing.ifPresentOrElse(
         GameParticipant::rejoin, () -> participants.save(GameParticipant.of(gameId, userId)));
     return details(game);
@@ -95,6 +105,18 @@ public class GameService {
     var game = lockVisible(userId, gameId);
     game.cancel(userId, clock.instant());
     return details(game);
+  }
+
+  // A player without a profile has no rating, so a match of theirs could not be rated.
+  private void requireProfile(Long userId) {
+    profileService.get(userId);
+  }
+
+  private void requireFree(Long userId, Instant startsAt, Instant endsAt) {
+    participants.lockPlayer(userId);
+    if (participants.isBusy(userId, startsAt, endsAt)) {
+      throw new OverlappingGameException();
+    }
   }
 
   private GamePost lockVisible(Long userId, Long gameId) {

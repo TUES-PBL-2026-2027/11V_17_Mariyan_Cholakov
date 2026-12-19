@@ -2,6 +2,7 @@ package bg.deuce.game.repository;
 
 import bg.deuce.game.domain.GameParticipant;
 import bg.deuce.game.domain.Player;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -23,4 +24,23 @@ public interface GameParticipantRepository extends JpaRepository<GameParticipant
       ORDER BY p.createdAt, p.id
       """)
   List<Player> findPlayers(@Param("gameId") Long gameId);
+
+  // Held until the transaction ends. Without it, two requests from the same player could both find
+  // the time free and put them in two games at once.
+  @Query(nativeQuery = true, value = "SELECT 1 FROM pg_advisory_xact_lock(:userId)")
+  Integer lockPlayer(@Param("userId") Long userId);
+
+  // Games that only touch, one ending as the other starts, do not overlap.
+  @Query(
+      """
+      SELECT count(p) > 0
+      FROM GameParticipant p JOIN GamePost g ON g.id = p.gamePostId
+      WHERE p.userId = :userId AND p.leftAt IS NULL
+        AND g.status <> bg.deuce.game.domain.GameStatus.CANCELLED
+        AND g.startsAt < :endsAt AND g.endsAt > :startsAt
+      """)
+  boolean isBusy(
+      @Param("userId") Long userId,
+      @Param("startsAt") Instant startsAt,
+      @Param("endsAt") Instant endsAt);
 }

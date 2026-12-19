@@ -35,6 +35,24 @@ public final class AuthTestSupport {
     return "Bearer " + assertThat(login).bodyJson().extractingPath("$.token").actual();
   }
 
+  /** Posting and joining games needs a profile. */
+  public String registerPlayer(String email, String displayName, long districtId) {
+    var token = registerAndLogin(email, displayName);
+    var saved =
+        mvc.put()
+            .uri("/api/me/profile")
+            .header("Authorization", token)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(
+                """
+                {"ntrp": 3.5, "birthYear": 1990, "districtId": %d}
+                """
+                    .formatted(districtId))
+            .exchange();
+    assertThat(saved).hasStatusOk();
+    return token;
+  }
+
   private MvcTestResult post(String uri, String json) {
     return mvc.post().uri(uri).contentType(MediaType.APPLICATION_JSON).content(json).exchange();
   }
