@@ -6,6 +6,8 @@ import bg.deuce.TestcontainersConfiguration;
 import bg.deuce.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -103,8 +105,8 @@ class AuthControllerTest {
     return mvc.post().uri(uri).contentType(MediaType.APPLICATION_JSON).content(json).exchange();
   }
 
-  @org.junit.jupiter.params.ParameterizedTest
-  @org.junit.jupiter.params.provider.CsvSource(
+  @ParameterizedTest
+  @CsvSource(
       delimiter = '|',
       value = {
         "/api/auth/register | {'email':'a@x.bg','password':'password123','displayName':'a\\u0000b'}",
@@ -116,7 +118,7 @@ class AuthControllerTest {
     var response =
         mvc.post()
             .uri(uri)
-            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+            .contentType(MediaType.APPLICATION_JSON)
             .content(body.replace('\'', '"'))
             .exchange();
 

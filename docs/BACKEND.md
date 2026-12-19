@@ -72,6 +72,8 @@ Parts 0–10 are the core and are not dropped. If time runs short, the bonus goe
 - Leaving a group is `DELETE` on your own `userId`; any member may do it.
 - Only an admin changes roles or removes someone else (403 for a plain member). The last admin can neither leave nor be demoted or removed (409): role changes and removals lock the group row first, so two admins acting at the same moment cannot both pass the check.
 - Non-members get 404 for a group and its members, so a group's existence is revealed only to someone who holds its invite code.
+- `POST /api/groups/{id}/invite-code` (admin) replaces the invite code, so a removed member cannot come back with the old one.
+- `DELETE /api/groups/{id}` (admin) marks the group as deleted (`V9__deleted_groups.sql`), ends every membership and cancels the group's upcoming games.
 
 **Tests:** joining twice; a member trying to remove someone; the last admin leaving; two admins demoting themselves at the same moment.
 
@@ -113,7 +115,7 @@ No migration: the partial index on open games and the spatial index on clubs alr
 
 Pure domain and unit tests, no API yet.
 
-- `V8__matches.sql` (`matches`, `match_players`, `match_sets`, `disputes`).
+- `V10__matches.sql` (`matches`, `match_players`, `match_sets`, `disputes`).
 - `MatchSet` value object: refuses 6–5, 8–6 without a tiebreak, 7–6 without tiebreak points.
 - **State pattern:** `MatchState` with `AwaitingConfirmation`, `Confirmed`, `Disputed`, `Resolved`, `Voided`. `Match` delegates `confirm`, `dispute`, `autoConfirm`, `resolve` and `void` to its current state. An illegal move throws `IllegalMatchTransitionException`.
 - `MatchRules`: `AUTO_CONFIRM_AFTER = 48h` and the other set constants.
@@ -123,7 +125,7 @@ Pure domain and unit tests, no API yet.
 ## Part 7 – Results API and auto-confirm
 
 - `POST /api/games/{id}/result` (score after a game), `POST /api/groups/{id}/past-results` (admin enters an older match), `POST /api/matches/{id}/confirm`, `POST /api/matches/{id}/dispute` (with proposed sets), `POST /api/matches/{id}/resolve` (group admin), `GET /api/me/matches?status=`.
-- A disputed match without a group becomes `VOIDED`.
+- A disputed match without a group becomes `VOIDED`. A deleted group counts as no group (`deleted_at` is set but the match keeps its `group_id`), including for disputes already open when it is deleted.
 - `@Scheduled` job: every match past `confirm_deadline` is auto-confirmed. Time comes from the injected `Clock`.
 - On confirmation, `MatchService` publishes `MatchConfirmedEvent` (consumed in part 8).
 
@@ -131,7 +133,7 @@ Pure domain and unit tests, no API yet.
 
 ## Part 8 – Rating engine
 
-- `V9__rating_history.sql`.
+- `V11__rating_history.sql`.
 - `RatingEngine` interface, `Glicko2RatingEngine` implementation: margin of victory taken into account, provisional for the first 5 matches.
 - **Observer:** `RatingUpdater` listens to `MatchConfirmedEvent` (`@TransactionalEventListener`, after commit) and writes the new rating and a history row for both players. Doubles never touch the rating.
 - `GET /api/players/{id}/rating-history`.
@@ -140,14 +142,14 @@ Pure domain and unit tests, no API yet.
 
 ## Part 9 – Rankings
 
-- **Strategy:** `RankingScope` with `CityScope`, `DistrictScope`, `AgeGroupScope` (35+, 45+, 55+) and `GroupScope`; Spring collects them into a map by key.
+- **Strategy:** `RankingScope` with `CityScope`, `DistrictScope`, `AgeGroupScope` (35+, 45+, 55+) and `GroupScope` (a deleted group has no ranking); Spring collects them into a map by key.
 - `GET /api/rankings?scope=city|district|age|group&key=`, positions via `RANK() OVER (...)`, provisional players excluded, the caller's own row returned too.
 
 **Tests:** each scope filters the right players; ties share a position; an unknown scope → 400.
 
 ## Part 10 – Reliability and notifications
 
-- `V10__reliability_and_notifications.sql`.
+- `V12__reliability_and_notifications.sql`.
 - Reliability: a no-show or leaving a game less than N hours before the start adds a `reliability_event` and lowers the score (0–100). Others can filter the feed by it.
 - **Observer:** `ReliabilityUpdater` and `MatchNotifier` as further listeners; notifications also for "someone joined your game" and "a score waits for your confirmation".
 - `GET /api/notifications`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`.
@@ -169,7 +171,7 @@ Pure domain and unit tests, no API yet.
 
 ## Bonus – Tournaments
 
-- `V11__tournaments.sql` with the `EXCLUDE` constraint on court and time.
+- `V13__tournaments.sql` with the `EXCLUDE` constraint on court and time.
 - **Strategy:** `TournamentFormat` with `SingleElimination` and `RoundRobin`; seeding from ratings.
 - `POST /api/tournaments`, `POST /api/tournaments/{id}/entries`, `POST /api/tournaments/{id}/draw`, `GET /api/tournaments/{id}/bracket`.
 

@@ -17,6 +17,7 @@ import bg.deuce.user.repository.UserRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -40,7 +41,7 @@ class UserServiceTest {
   void register_newEmail_storesHashedPasswordAndLowercaseEmail() {
     service.register("  Ivan@Example.COM ", PASSWORD, " Ivan ");
 
-    var captor = org.mockito.ArgumentCaptor.forClass(User.class);
+    var captor = ArgumentCaptor.forClass(User.class);
     verify(users).saveAndFlush(captor.capture());
     var saved = captor.getValue();
     assertThat(saved.getEmail()).isEqualTo("ivan@example.com");

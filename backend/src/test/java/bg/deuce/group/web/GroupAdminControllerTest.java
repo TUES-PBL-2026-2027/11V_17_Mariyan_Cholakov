@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -248,7 +249,7 @@ class GroupAdminControllerTest {
   }
 
   private MvcTestResult send(String method, String token, String uri, String json) {
-    var request = mvc.method(org.springframework.http.HttpMethod.valueOf(method)).uri(uri);
+    var request = mvc.method(HttpMethod.valueOf(method)).uri(uri);
     request.header("Authorization", token);
     if (json != null) {
       request.contentType(MediaType.APPLICATION_JSON).content(json);

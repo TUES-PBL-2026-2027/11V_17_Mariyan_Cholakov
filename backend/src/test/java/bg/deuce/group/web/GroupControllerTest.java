@@ -252,13 +252,13 @@ class GroupControllerTest {
     return (String) assertThat(created).bodyJson().extractingPath("$.inviteCode").actual();
   }
 
-  @org.junit.jupiter.api.Test
+  @Test
   void create_nameWithNulCharacter_isBadRequest() {
     var response =
         mvc.post()
             .uri("/api/groups")
             .header("Authorization", ivan)
-            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+            .contentType(MediaType.APPLICATION_JSON)
             .content("{\"name\": \"a\\u0000b\"}")
             .exchange();
 

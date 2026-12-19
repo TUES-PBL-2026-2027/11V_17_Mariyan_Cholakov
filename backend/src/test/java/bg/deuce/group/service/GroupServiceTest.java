@@ -3,6 +3,7 @@ package bg.deuce.group.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -22,10 +23,12 @@ import bg.deuce.group.domain.MemberNotFoundException;
 import bg.deuce.group.domain.NotGroupAdminException;
 import bg.deuce.group.repository.GroupMemberRepository;
 import bg.deuce.group.repository.GroupRepository;
+import java.time.Clock;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 
 class GroupServiceTest {
@@ -44,11 +47,7 @@ class GroupServiceTest {
   void setUp() {
     service =
         new GroupService(
-            groups,
-            members,
-            codes,
-            mock(org.springframework.context.ApplicationEventPublisher.class),
-            java.time.Clock.systemUTC());
+            groups, members, codes, mock(ApplicationEventPublisher.class), Clock.systemUTC());
     when(codes.next()).thenReturn(CODE);
     when(groups.saveAndFlush(any(Group.class))).thenAnswer(call -> call.getArgument(0));
   }
@@ -60,8 +59,7 @@ class GroupServiceTest {
     assertThat(details.name()).isEqualTo("Sunday Club");
     assertThat(details.description()).isNull();
     assertThat(details.inviteCode()).isEqualTo(CODE);
-    org.mockito.Mockito.verify(groups)
-        .saveAndFlush(org.mockito.ArgumentMatchers.argThat(g -> g.getCreatedBy().equals(USER_ID)));
+    verify(groups).saveAndFlush(argThat(g -> g.getCreatedBy().equals(USER_ID)));
     assertThat(details.myRole()).isEqualTo(GroupRole.ADMIN);
     assertThat(details.memberCount()).isEqualTo(1);
     var saved = ArgumentCaptor.forClass(GroupMember.class);

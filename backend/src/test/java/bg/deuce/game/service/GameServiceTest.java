@@ -19,6 +19,7 @@ import bg.deuce.game.domain.ShareCodeUnavailableException;
 import bg.deuce.game.repository.GameParticipantRepository;
 import bg.deuce.game.repository.GamePostRepository;
 import bg.deuce.group.service.GroupService;
+import bg.deuce.user.service.ProfileService;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -56,7 +57,7 @@ class GameServiceTest {
             participants,
             mock(GroupService.class),
             clubService,
-            mock(bg.deuce.user.service.ProfileService.class),
+            mock(ProfileService.class),
             codes,
             Clock.fixed(NOW, ZoneOffset.UTC));
     when(clubService.getById(1L)).thenReturn(mock(Club.class));

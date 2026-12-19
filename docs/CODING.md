@@ -19,7 +19,7 @@ Next.js (UI)  ──HTTP/JSON──▶  web  ──▶  service  ──▶  doma
 
 | Layer | Job | May use | Must not contain |
 |---|---|---|---|
-| **web** | Controllers. Turn HTTP into calls and results into JSON. | service, DTOs | Business rules, SQL, entities in responses |
+| **web** | Controllers and request records. Turn HTTP into calls and results into JSON. | service, domain records | Business rules, SQL, entities in responses |
 | **service** | Use cases: one public method per thing a user does. Transactions live here. | domain, repository interfaces | HTTP types (`HttpServletRequest`, `ResponseEntity`), SQL |
 | **domain** | Entities, value objects and the rules that belong to them (`Match.confirm()`, `MatchSet.isValid()`). | Nothing from other layers | Spring annotations other than JPA mapping |
 | **repository** | Spring Data interfaces. The only way to the database. | domain | Business rules |
@@ -151,7 +151,7 @@ Code never calls `LocalDateTime.now()` directly. A `java.time.Clock` is injected
 ### Java style
 
 - Java 25: `record` for DTOs, events and value objects; `var` only when the type is obvious on the same line.
-- Entities never leave the service layer. Controllers return DTOs (records), mapped in a small mapper per feature.
+- Entities never leave the service layer. Services return records (in `domain`), which controllers send as they are; a response record in `web` is added only when the JSON has to differ.
 - Formatting by one tool (Spotless with Google Java Format) run on every build, so style is never a discussion.
 - **Comments explain why, not what.** No commented-out code, no dead code, no `TODO` left at submission.
 - Zero compiler warnings.
