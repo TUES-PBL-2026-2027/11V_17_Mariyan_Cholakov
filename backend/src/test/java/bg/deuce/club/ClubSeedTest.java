@@ -9,13 +9,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** Checks the seeded clubs against docs/data/clubs-sofia.csv, where some fields are left empty. */
+/**
+ * Checks the seeded clubs against docs/data/clubs-sofia.csv, where some districts are left empty.
+ */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 class ClubSeedTest {
 
   private static final int CLUB_COUNT = 20;
-  private static final int CLUBS_WITH_LOCATION = 11;
   private static final int CLUBS_WITHOUT_DISTRICT = 6;
   // A box around Sofia, same as for the districts.
   private static final double MIN_LAT = 42.5;
@@ -31,9 +32,9 @@ class ClubSeedTest {
   }
 
   @Test
-  void seededClubs_haveLocationOnlyWhereVerified() {
+  void seededClubs_allHaveALocation() {
     assertThat(count("SELECT count(*) FROM clubs WHERE location IS NOT NULL"))
-        .isEqualTo(CLUBS_WITH_LOCATION);
+        .isEqualTo(CLUB_COUNT);
   }
 
   @Test
