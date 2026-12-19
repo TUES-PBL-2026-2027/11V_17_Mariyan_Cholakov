@@ -79,8 +79,8 @@ Parts 0–10 are the core and are not dropped. If time runs short, the bonus goe
 
 - `V7__game_posts.sql`.
 - `POST /api/games` (club, start and end, level range, singles/doubles, optional group, court booked, note), `GET /api/games/{id}`, `POST /api/games/{id}/join`, `DELETE /api/games/{id}/join`, `POST /api/games/{id}/cancel`. All of them answer with the game and its players.
-- Rules in the domain: capacity 2 or 4, status becomes `FULL` when full and `OPEN` again when someone leaves, no joining twice. A game starts in the future, at most a year ahead, and lasts at most 12 hours. Once it has started, been played or been cancelled, nobody can join, leave or cancel.
-- A group game exists only for its members; everyone else gets the same 404 as for a missing game.
+- Rules in the domain: capacity 2 or 4, status becomes `FULL` when full and `OPEN` again when someone leaves, no joining twice. A game starts in the future, at most 30 days ahead, and lasts at most an hour. Once it has started, been played or been cancelled, nobody can join, leave or cancel.
+- A group game exists only for its members and those already playing in it (so someone removed from the group can still leave or cancel); everyone else gets the same 404 as for a missing game.
 - The author is the first player, cannot leave and is the only one who can cancel. A player's level is not checked against the level range.
 - Leaving keeps the row and sets `left_at`; rejoining clears it. Join, leave and cancel lock the game row, so two players cannot take the last place.
 - `share_code` generated on creation.

@@ -16,7 +16,7 @@ class GameRulesTest {
 
   private static final Instant NOW = Instant.parse("2026-12-20T10:00:00Z");
   private static final Instant START = NOW.plus(Duration.ofDays(1));
-  private static final Instant END = START.plus(Duration.ofHours(2));
+  private static final Instant END = START.plus(Duration.ofHours(1));
 
   @Test
   void check_validGame_returnsLevelsInTheStoredScale() {

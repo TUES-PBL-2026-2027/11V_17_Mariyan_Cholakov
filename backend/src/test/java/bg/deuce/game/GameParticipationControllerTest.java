@@ -203,6 +203,37 @@ class GameParticipationControllerTest {
   }
 
   @Test
+  void groupGame_playerRemovedFromTheGroup_canStillLeave() {
+    var group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
+    var code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
+    var joined = send("POST", maria, "/api/groups/join/" + code, null);
+    assertThat(joined).hasStatusOk();
+    long id = createGame("DOUBLES", (long) idOf(group));
+    assertThat(join(maria, id)).hasStatusOk();
+
+    var members = "/api/groups/" + idOf(group) + "/members/";
+    var mariaId = assertThat(send("GET", maria, "/api/me", null)).bodyJson().extractingPath("$.id");
+    assertThat(send("DELETE", ivan, members + mariaId.actual(), null)).hasStatus2xxSuccessful();
+
+    assertThat(leave(maria, id)).hasStatusOk();
+    assertThat(join(maria, id)).hasStatus(404);
+  }
+
+  @Test
+  void groupGame_authorWhoLeftTheGroup_canStillCancel() {
+    var group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
+    var code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
+    assertThat(send("POST", maria, "/api/groups/join/" + code, null)).hasStatusOk();
+    long id = createAs(maria, "DOUBLES", (long) idOf(group));
+
+    var mariaId = assertThat(send("GET", maria, "/api/me", null)).bodyJson().extractingPath("$.id");
+    var self = "/api/groups/" + idOf(group) + "/members/" + mariaId.actual();
+    assertThat(send("DELETE", maria, self, null)).hasStatus2xxSuccessful();
+
+    assertThat(cancel(maria, id)).hasStatusOk();
+  }
+
+  @Test
   void join_twoPlayersForTheLastSpotAtTheSameTime_exactlyOneGetsIt()
       throws InterruptedException, ExecutionException {
     long id = createGame("SINGLES", null);
@@ -229,6 +260,10 @@ class GameParticipationControllerTest {
   }
 
   private long createGame(String format, Long groupId) {
+    return createAs(ivan, format, groupId);
+  }
+
+  private long createAs(String author, String format, Long groupId) {
     var start = Instant.now().plus(Duration.ofDays(2)).truncatedTo(ChronoUnit.SECONDS);
     var club = jdbc.queryForObject("SELECT min(id) FROM clubs", Long.class);
     var body =
@@ -236,8 +271,8 @@ class GameParticipationControllerTest {
         {"clubId": %d, "groupId": %s, "format": "%s", "startsAt": "%s", "endsAt": "%s",
          "levelMin": 3.0, "levelMax": 4.0}
         """
-            .formatted(club, groupId, format, start, start.plus(Duration.ofHours(2)));
-    var created = send("POST", ivan, "/api/games", body);
+            .formatted(club, groupId, format, start, start.plus(Duration.ofHours(1)));
+    var created = send("POST", author, "/api/games", body);
     assertThat(created).hasStatus(201);
     return idOf(created);
   }

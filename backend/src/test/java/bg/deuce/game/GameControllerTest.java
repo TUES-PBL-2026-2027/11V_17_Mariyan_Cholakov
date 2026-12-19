@@ -212,7 +212,7 @@ class GameControllerTest {
     body.put("clubId", clubId);
     body.put("format", "SINGLES");
     body.put("startsAt", start.toString());
-    body.put("endsAt", start.plus(Duration.ofHours(2)).toString());
+    body.put("endsAt", start.plus(Duration.ofHours(1)).toString());
     body.put("levelMin", 3.0);
     body.put("levelMax", 4.0);
     return body;

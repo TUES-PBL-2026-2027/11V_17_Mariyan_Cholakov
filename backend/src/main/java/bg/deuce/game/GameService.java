@@ -94,12 +94,22 @@ public class GameService {
     return game;
   }
 
-  // A group's game is visible only to the group's members; others get the same "not found" as for
-  // a missing game.
+  // A group's game is visible to the group's members and to those already playing in it, so someone
+  // removed from the group can still leave or cancel. Others get the same "not found" as for a
+  // missing game.
   private void requireVisible(GamePost game, Long userId) {
-    if (game.getGroupId() != null && !groupService.isMember(userId, game.getGroupId())) {
+    if (game.getGroupId() != null
+        && !groupService.isMember(userId, game.getGroupId())
+        && !isPlaying(userId, game.getId())) {
       throw new GameNotFoundException();
     }
+  }
+
+  private boolean isPlaying(Long userId, Long gameId) {
+    return participants
+        .findByGamePostIdAndUserId(gameId, userId)
+        .filter(GameParticipant::isActive)
+        .isPresent();
   }
 
   private GameDetails details(GamePost game) {
