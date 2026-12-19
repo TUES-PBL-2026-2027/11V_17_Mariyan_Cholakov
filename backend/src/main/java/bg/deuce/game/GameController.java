@@ -21,9 +21,17 @@ public class GameController {
   private final UserService userService;
   private final GameService gameService;
 
-  public GameController(UserService userService, GameService gameService) {
+  private final FeedService feedService;
+
+  public GameController(UserService userService, GameService gameService, FeedService feedService) {
     this.userService = userService;
     this.gameService = gameService;
+    this.feedService = feedService;
+  }
+
+  @GetMapping
+  public FeedPage feed(@AuthenticationPrincipal Jwt jwt, @Valid FeedRequest request) {
+    return feedService.list(userId(jwt), request.toFilter());
   }
 
   @PostMapping

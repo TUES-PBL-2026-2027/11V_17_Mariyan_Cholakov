@@ -1,0 +1,49 @@
+package bg.deuce.game;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+
+/** A game as the feed lists it. */
+public record FeedItem(
+    Long id,
+    Long clubId,
+    String clubName,
+    GameFormat format,
+    Instant startsAt,
+    Instant endsAt,
+    BigDecimal levelMin,
+    BigDecimal levelMax,
+    int freeSpots,
+    int capacity,
+    Long groupId,
+    boolean courtBooked,
+    BigDecimal distanceKm) {
+
+  private static final int METERS_TO_KM_SHIFT = 3;
+
+  static FeedItem from(FeedRow row) {
+    var format = row.getFormat();
+    return new FeedItem(
+        row.getId(),
+        row.getClubId(),
+        row.getClubName(),
+        format,
+        row.getStartsAt(),
+        row.getEndsAt(),
+        row.getLevelMin(),
+        row.getLevelMax(),
+        format.freeSpots((int) row.getPlayers()),
+        format.capacity(),
+        row.getGroupId(),
+        row.getCourtBooked(),
+        kilometres(row.getDistanceMeters()));
+  }
+
+  // One decimal is as precise as "the centre of your district" deserves.
+  private static BigDecimal kilometres(double meters) {
+    return BigDecimal.valueOf(meters)
+        .movePointLeft(METERS_TO_KM_SHIFT)
+        .setScale(1, RoundingMode.HALF_UP);
+  }
+}
