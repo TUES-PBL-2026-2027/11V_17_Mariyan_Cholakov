@@ -405,4 +405,42 @@ class GameParticipationControllerTest {
   private static int idOf(MvcTestResult created) {
     return (Integer) assertThat(created).bodyJson().extractingPath("$.id").actual();
   }
+
+  @Test
+  void deleteGroup_cancelsItsUpcomingGamesAndClosesTheGroup() {
+    var group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
+    var code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
+    assertThat(send("POST", maria, "/api/groups/join/" + code, null)).hasStatusOk();
+    long id = createAs(maria, "DOUBLES", (long) idOf(group));
+    var uri = "/api/groups/" + idOf(group);
+
+    assertThat(send("DELETE", maria, uri, null)).hasStatus(403);
+    assertThat(send("DELETE", petar, uri, null)).hasStatus(404);
+    assertThat(send("DELETE", ivan, uri, null)).hasStatus(204);
+
+    assertThat(send("GET", ivan, uri, null)).hasStatus(404);
+    assertThat(send("POST", petar, "/api/groups/join/" + code, null)).hasStatus(404);
+    assertThat(send("GET", maria, "/api/games/" + id, null))
+        .bodyJson()
+        .extractingPath("$.status")
+        .isEqualTo("CANCELLED");
+    assertThat(send("GET", petar, "/api/games/" + id, null)).hasStatus(404);
+  }
+
+  @Test
+  void replaceInviteCode_oldCodeStopsWorking() {
+    var group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
+    var oldCode = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
+    assertThat(send("POST", maria, "/api/groups/join/" + oldCode, null)).hasStatusOk();
+    var uri = "/api/groups/" + idOf(group) + "/invite-code";
+    assertThat(send("POST", maria, uri, null)).hasStatus(403);
+
+    var replaced = send("POST", ivan, uri, null);
+
+    assertThat(replaced).hasStatusOk();
+    var newCode = assertThat(replaced).bodyJson().extractingPath("$.inviteCode").actual();
+    assertThat(newCode).isNotEqualTo(oldCode);
+    assertThat(send("POST", petar, "/api/groups/join/" + oldCode, null)).hasStatus(404);
+    assertThat(send("POST", petar, "/api/groups/join/" + newCode, null)).hasStatusOk();
+  }
 }

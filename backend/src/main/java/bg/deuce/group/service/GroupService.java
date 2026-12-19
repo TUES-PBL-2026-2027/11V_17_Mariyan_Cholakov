@@ -3,6 +3,7 @@ package bg.deuce.group.service;
 import bg.deuce.common.InviteCodeGenerator;
 import bg.deuce.group.domain.AlreadyMemberException;
 import bg.deuce.group.domain.Group;
+import bg.deuce.group.domain.GroupDeletedEvent;
 import bg.deuce.group.domain.GroupDetails;
 import bg.deuce.group.domain.GroupMember;
 import bg.deuce.group.domain.GroupNotFoundException;
@@ -14,7 +15,9 @@ import bg.deuce.group.domain.Member;
 import bg.deuce.group.domain.MemberNotFoundException;
 import bg.deuce.group.repository.GroupMemberRepository;
 import bg.deuce.group.repository.GroupRepository;
+import java.time.Clock;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,12 +31,20 @@ public class GroupService {
   private final GroupRepository groups;
   private final GroupMemberRepository members;
   private final InviteCodeGenerator codes;
+  private final ApplicationEventPublisher events;
+  private final Clock clock;
 
   public GroupService(
-      GroupRepository groups, GroupMemberRepository members, InviteCodeGenerator codes) {
+      GroupRepository groups,
+      GroupMemberRepository members,
+      InviteCodeGenerator codes,
+      ApplicationEventPublisher events,
+      Clock clock) {
     this.groups = groups;
     this.members = members;
     this.codes = codes;
+    this.events = events;
+    this.clock = clock;
   }
 
   /** The creator becomes ADMIN in the same transaction as the group. */
@@ -121,9 +132,34 @@ public class GroupService {
     members.flush();
   }
 
+  /** Only an admin. Every membership ends, and listeners deal with what belonged to the group. */
+  @Transactional
+  public void delete(Long callerId, Long groupId) {
+    var group = lockGroup(groupId);
+    GroupRules.requireAdmin(requireMembership(groupId, callerId));
+    group.delete(clock.instant());
+    members.deleteByGroupId(groupId);
+    events.publishEvent(new GroupDeletedEvent(groupId));
+  }
+
+  /** Only an admin. Removes the way back in for anyone who still has the old code. */
+  @Transactional
+  public GroupDetails replaceInviteCode(Long callerId, Long groupId) {
+    var group = lockGroup(groupId);
+    var caller = requireMembership(groupId, callerId);
+    GroupRules.requireAdmin(caller);
+    group.replaceInviteCode(freeInviteCode());
+    try {
+      groups.saveAndFlush(group);
+    } catch (DataIntegrityViolationException e) {
+      throw new InviteCodeUnavailableException();
+    }
+    return GroupDetails.of(group, caller.getRole(), members.countByGroupId(groupId));
+  }
+
   // The lock comes first: the admin count is read only after it, so it cannot be stale.
-  private void lockGroup(Long groupId) {
-    groups.findByIdForUpdate(groupId).orElseThrow(GroupNotFoundException::new);
+  private Group lockGroup(Long groupId) {
+    return groups.findByIdForUpdate(groupId).orElseThrow(GroupNotFoundException::new);
   }
 
   private GroupMember requireTarget(Long groupId, Long targetId) {

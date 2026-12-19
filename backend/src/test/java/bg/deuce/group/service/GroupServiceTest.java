@@ -42,7 +42,13 @@ class GroupServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new GroupService(groups, members, codes);
+    service =
+        new GroupService(
+            groups,
+            members,
+            codes,
+            mock(org.springframework.context.ApplicationEventPublisher.class),
+            java.time.Clock.systemUTC());
     when(codes.next()).thenReturn(CODE);
     when(groups.saveAndFlush(any(Group.class))).thenAnswer(call -> call.getArgument(0));
   }

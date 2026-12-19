@@ -111,6 +111,11 @@ public class GamePost extends BaseEntity {
     status = GameStatus.CANCELLED;
   }
 
+  /** Nobody is left to play it for, whoever posted it. */
+  public void cancelForDeletedGroup() {
+    status = GameStatus.CANCELLED;
+  }
+
   private void requireUpcoming(Instant now) {
     if (status == GameStatus.CANCELLED) {
       throw new GameClosedException("This game was cancelled");

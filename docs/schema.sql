@@ -56,6 +56,7 @@ CREATE TABLE groups (
     description  varchar(300),
     invite_code  varchar(12)  NOT NULL UNIQUE,    -- the link deuce.bg/j/{invite_code}
     created_by   bigint       NOT NULL REFERENCES users (id),
+    deleted_at   timestamptz,                      -- null while the group exists
     created_at   timestamptz  NOT NULL DEFAULT now()
 );
 

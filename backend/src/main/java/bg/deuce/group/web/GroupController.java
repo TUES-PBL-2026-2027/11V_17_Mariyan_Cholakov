@@ -48,6 +48,17 @@ public class GroupController {
     return groupService.join(userId(jwt), inviteCode);
   }
 
+  @DeleteMapping("/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+    groupService.delete(userId(jwt), id);
+  }
+
+  @PostMapping("/{id}/invite-code")
+  public GroupDetails replaceInviteCode(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+    return groupService.replaceInviteCode(userId(jwt), id);
+  }
+
   @GetMapping("/{id}/members")
   public List<Member> members(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
     return groupService.listMembers(userId(jwt), id);

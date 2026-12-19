@@ -50,4 +50,6 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
       ORDER BY g.name, g.id
       """)
   List<GroupSummary> findGroupsOf(@Param("userId") Long userId);
+
+  void deleteByGroupId(Long groupId);
 }

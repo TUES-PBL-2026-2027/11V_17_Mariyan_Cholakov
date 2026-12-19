@@ -4,6 +4,7 @@ import bg.deuce.game.domain.FeedRow;
 import bg.deuce.game.domain.FeedSearch;
 import bg.deuce.game.domain.GamePost;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -53,4 +54,8 @@ public interface GamePostRepository extends JpaRepository<GamePost, Long> {
           LIMIT :#{#search.limit()} OFFSET :#{#search.offset()}
           """)
   List<FeedRow> findFeed(@Param("search") FeedSearch search);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("SELECT g FROM GamePost g WHERE g.groupId = :groupId AND g.startsAt > :now")
+  List<GamePost> findUpcomingOfGroup(@Param("groupId") Long groupId, @Param("now") Instant now);
 }
