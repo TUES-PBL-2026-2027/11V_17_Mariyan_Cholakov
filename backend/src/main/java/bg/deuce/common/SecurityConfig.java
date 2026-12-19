@@ -2,6 +2,7 @@ package bg.deuce.common;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -12,7 +13,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
-/** Everything is closed except the health check and the sign-up and sign-in endpoints. */
+/**
+ * Everything is closed except the health check, the sign-up and sign-in endpoints and reading what
+ * is under /api/public.
+ */
 @Configuration
 public class SecurityConfig {
 
@@ -31,6 +35,8 @@ public class SecurityConfig {
         .authorizeHttpRequests(requests ->
             requests
                 .requestMatchers("/actuator/health/**", "/api/auth/**")
+                .permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/public/**")
                 .permitAll()
                 .anyRequest()
                 .authenticated())

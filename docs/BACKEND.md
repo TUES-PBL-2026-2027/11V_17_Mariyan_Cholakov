@@ -89,10 +89,25 @@ Parts 0–10 are the core and are not dropped. If time runs short, the bonus goe
 
 ## Part 5 – Feed and share card
 
-- `GET /api/games?near=me&levelMin=&levelMax=&from=&to=&groupId=`: open games within 5 km of the player's district (PostGIS `ST_DWithin`), sorted by time, paged.
-- `GET /api/public/games/{shareCode}`: public, no token, only what the preview card needs (time, club, level, free spots).
+No migration: the partial index on open games and the spatial index on clubs already exist.
 
-**Tests (integration):** a game 4 km away is in the feed and one 6 km away is not; cancelled and full games are hidden; the share card works without a token and exposes nothing private.
+**Feed:** `GET /api/games?near=me&levelMin=&levelMax=&from=&to=&groupId=&page=&size=`
+
+- Open games that have not started, at clubs within 5 km of the centre of the player's district (PostGIS `ST_DWithin`), sorted by start time, then id. One query returns a whole page.
+- Public games and the games of the caller's groups. `groupId` narrows to one group; a non-member gets the same 404 as for the group itself. The 5 km limit always applies, and a club without a location is never in the feed.
+- The caller's own games and the ones already joined are listed too. A player's level does not filter anything unless asked for.
+- `near` may be left out: `me` is the only mode. `levelMin`/`levelMax` (NTRP steps) keep games whose level range overlaps; `from`/`to` bound the start time, both ends included, within the years 2000–2100.
+- Pages count from 0; `size` is 20 by default and at most 50. The answer is `{items, page, size, hasNext}`.
+- Each item: id, club id and name, format, start, end, level range, free spots, capacity, group id, court booked, distance in km (one decimal).
+- A caller without a profile gets 404; a bad parameter gets 400.
+
+**Share card:** `GET /api/public/games/{shareCode}`, no token.
+
+- Only start, end, club name, format, level range, free spots and status: no ids, names, note or group. Holding the code is the permission, so it works for group games too. An unknown code is 404.
+- The status is the stored one, so a game that has started still reads as it did before; the start time tells the difference.
+- Security opens only `GET /api/public/**`.
+
+**Tests (integration):** a game 4 km away is in the feed and one 6 km away is not; cancelled, full and past games and other groups' games are hidden; the share card works without a token and has exactly those fields.
 
 ## Part 6 – Match domain
 
@@ -171,7 +186,7 @@ Pure domain and unit tests, no API yet.
 | 2 Profiles, districts, clubs | ☑ |
 | 3 Groups | ☑ |
 | 4 Game posts | ☑ |
-| 5 Feed and share card | ☐ |
+| 5 Feed and share card | ☑ |
 | 6 Match domain | ☐ |
 | 7 Results and auto-confirm | ☐ |
 | 8 Rating engine | ☐ |
