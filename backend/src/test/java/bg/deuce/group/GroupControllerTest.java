@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import bg.deuce.AuthTestSupport;
 import bg.deuce.DatabaseCleanup;
 import bg.deuce.TestcontainersConfiguration;
+import bg.deuce.common.InviteCodeGenerator;
 import bg.deuce.user.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

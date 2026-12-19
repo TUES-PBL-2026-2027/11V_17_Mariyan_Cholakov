@@ -19,4 +19,9 @@ public class ClubService {
   public List<Club> list(Long districtId) {
     return clubs.findByOptionalDistrict(districtId);
   }
+
+  @Transactional(readOnly = true)
+  public Club getById(Long id) {
+    return clubs.findById(id).orElseThrow(() -> new ClubNotFoundException(id));
+  }
 }

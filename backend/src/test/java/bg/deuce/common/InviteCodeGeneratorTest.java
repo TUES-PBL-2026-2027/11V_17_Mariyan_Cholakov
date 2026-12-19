@@ -1,4 +1,4 @@
-package bg.deuce.group;
+package bg.deuce.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

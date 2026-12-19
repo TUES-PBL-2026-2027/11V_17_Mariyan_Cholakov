@@ -1,5 +1,6 @@
 package bg.deuce.group;
 
+import bg.deuce.common.InviteCodeGenerator;
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -70,6 +71,11 @@ public class GroupService {
   public List<MemberResponse> listMembers(Long userId, Long groupId) {
     requireMembership(groupId, userId);
     return members.findMembers(groupId);
+  }
+
+  @Transactional(readOnly = true)
+  public boolean isMember(Long userId, Long groupId) {
+    return members.existsByGroupIdAndUserId(groupId, userId);
   }
 
   @Transactional(readOnly = true)

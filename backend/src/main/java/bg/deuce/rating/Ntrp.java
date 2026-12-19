@@ -23,8 +23,8 @@ public final class Ntrp {
       throw new InvalidNtrpException("NTRP is required");
     }
     boolean inRange = ntrp.compareTo(MIN) >= 0 && ntrp.compareTo(MAX) <= 0;
-    boolean onHalfStep = ntrp.multiply(TWO).remainder(BigDecimal.ONE).signum() == 0;
-    if (!inRange || !onHalfStep) {
+    // Range first: arithmetic on a value such as 1e999999999 would not finish.
+    if (!inRange || ntrp.multiply(TWO).remainder(BigDecimal.ONE).signum() != 0) {
       throw new InvalidNtrpException(
           "NTRP must be between %s and %s in steps of 0.5".formatted(MIN, MAX));
     }
