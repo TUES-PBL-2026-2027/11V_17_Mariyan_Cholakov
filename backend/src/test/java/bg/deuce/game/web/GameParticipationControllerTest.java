@@ -1,0 +1,323 @@
+package bg.deuce.game.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import bg.deuce.AuthTestSupport;
+import bg.deuce.DatabaseCleanup;
+import bg.deuce.TestcontainersConfiguration;
+import bg.deuce.game.domain.GameFullException;
+import bg.deuce.game.domain.GameNotFoundException;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest
+@AutoConfigureMockMvc
+class GameParticipationControllerTest {
+
+  private static final long UNKNOWN_ID = 999_999L;
+
+  @Autowired private MockMvcTester mvc;
+  @Autowired private JdbcTemplate jdbc;
+
+  private String ivan;
+  private String maria;
+  private String petar;
+
+  @BeforeEach
+  void setUp() {
+    cleanUp();
+    var auth = new AuthTestSupport(mvc);
+    ivan = auth.registerAndLogin("ivan@example.com", "Ivan");
+    maria = auth.registerAndLogin("maria@example.com", "Maria");
+    petar = auth.registerAndLogin("petar@example.com", "Petar");
+  }
+
+  @AfterEach
+  void cleanUp() {
+    new DatabaseCleanup(jdbc).clean();
+  }
+
+  @Test
+  void everyEndpoint_withoutToken_returnsUnauthorized() {
+    assertThat(mvc.post().uri("/api/games/1/join").exchange()).hasStatus(401);
+    assertThat(mvc.delete().uri("/api/games/1/join").exchange()).hasStatus(401);
+    assertThat(mvc.post().uri("/api/games/1/cancel").exchange()).hasStatus(401);
+  }
+
+  @Test
+  void everyEndpoint_unknownGame_returnsNotFound() {
+    assertThat(join(maria, UNKNOWN_ID)).hasStatus(404);
+    assertThat(leave(maria, UNKNOWN_ID)).hasStatus(404);
+    assertThat(cancel(maria, UNKNOWN_ID)).hasStatus(404);
+  }
+
+  @Test
+  void join_lastSpot_returnsFullGameAndRefusesTheNextPlayer() {
+    long id = createGame("SINGLES", null);
+
+    var joined = join(maria, id);
+
+    assertThat(joined).hasStatusOk();
+    assertThat(joined).bodyJson().extractingPath("$.status").isEqualTo("FULL");
+    assertThat(joined).bodyJson().extractingPath("$.freeSpots").isEqualTo(0);
+    assertThat(joined)
+        .bodyJson()
+        .extractingPath("$.participants[*].displayName")
+        .asList()
+        .containsExactly("Ivan", "Maria");
+    var refused = join(petar, id);
+    assertThat(refused).hasStatus(409);
+    assertThat(refused)
+        .bodyJson()
+        .extractingPath("$.detail")
+        .isEqualTo(new GameFullException().getMessage());
+  }
+
+  @Test
+  void join_twiceOrAsAuthor_returnsConflict() {
+    long id = createGame("DOUBLES", null);
+    assertThat(join(maria, id)).hasStatusOk();
+
+    assertThat(join(maria, id)).hasStatus(409);
+    assertThat(join(ivan, id)).hasStatus(409);
+    assertThat(rows(id)).isEqualTo(2);
+  }
+
+  @Test
+  void leave_fullGame_freesTheSpotAndKeepsTheRow() {
+    long id = createGame("SINGLES", null);
+    join(maria, id);
+
+    var left = leave(maria, id);
+
+    assertThat(left).hasStatusOk();
+    assertThat(left).bodyJson().extractingPath("$.status").isEqualTo("OPEN");
+    assertThat(left).bodyJson().extractingPath("$.freeSpots").isEqualTo(1);
+    assertThat(rows(id)).isEqualTo(2);
+    assertThat(leftRows(id)).isEqualTo(1);
+    assertThat(statusInDatabase(id)).isEqualTo("OPEN");
+    assertThat(join(petar, id)).hasStatusOk();
+    assertThat(join(maria, id)).hasStatus(409);
+  }
+
+  @Test
+  void join_afterLeaving_reusesTheRow() {
+    long id = createGame("SINGLES", null);
+    join(maria, id);
+    leave(maria, id);
+
+    var rejoined = join(maria, id);
+
+    assertThat(rejoined).hasStatusOk();
+    assertThat(rejoined).bodyJson().extractingPath("$.status").isEqualTo("FULL");
+    assertThat(rows(id)).isEqualTo(2);
+    assertThat(leftRows(id)).isZero();
+  }
+
+  @Test
+  void leave_whenNotInTheGameOrAsAuthor_returnsConflict() {
+    long id = createGame("DOUBLES", null);
+
+    assertThat(leave(maria, id)).hasStatus(409);
+    assertThat(leave(ivan, id)).hasStatus(409);
+    join(maria, id);
+    leave(maria, id);
+    assertThat(leave(maria, id)).hasStatus(409);
+  }
+
+  @Test
+  void cancel_byTheAuthor_closesTheGame() {
+    long id = createGame("DOUBLES", null);
+    join(maria, id);
+
+    var cancelled = cancel(ivan, id);
+
+    assertThat(cancelled).hasStatusOk();
+    assertThat(cancelled).bodyJson().extractingPath("$.status").isEqualTo("CANCELLED");
+    assertThat(statusInDatabase(id)).isEqualTo("CANCELLED");
+    assertThat(join(petar, id)).hasStatus(409);
+    assertThat(leave(maria, id)).hasStatus(409);
+    assertThat(cancel(ivan, id)).hasStatus(409);
+  }
+
+  @Test
+  void cancel_bySomeoneElse_returnsForbidden() {
+    long id = createGame("DOUBLES", null);
+    join(maria, id);
+
+    assertThat(cancel(maria, id)).hasStatus(403);
+    assertThat(statusInDatabase(id)).isEqualTo("OPEN");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "starts_at = now() - interval '1 hour'",
+        "status = 'PLAYED'",
+      })
+  void everyChange_onceStartedOrPlayed_returnsConflict(String change) {
+    long id = createGame("DOUBLES", null);
+    join(maria, id);
+    jdbc.update("UPDATE game_posts SET " + change + " WHERE id = ?", id);
+
+    assertThat(join(petar, id)).hasStatus(409);
+    assertThat(leave(maria, id)).hasStatus(409);
+    assertThat(cancel(ivan, id)).hasStatus(409);
+  }
+
+  @Test
+  void groupGame_nonMember_getsTheSameNotFoundForEveryChange() {
+    var group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
+    long id = createGame("DOUBLES", (long) idOf(group));
+
+    for (var response : List.of(join(maria, id), leave(maria, id), cancel(maria, id))) {
+      assertThat(response).hasStatus(404);
+      assertThat(response)
+          .bodyJson()
+          .extractingPath("$.detail")
+          .isEqualTo(new GameNotFoundException().getMessage());
+    }
+    var code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
+    send("POST", maria, "/api/groups/join/" + code, null);
+    assertThat(join(maria, id)).hasStatusOk();
+  }
+
+  @Test
+  void groupGame_playerRemovedFromTheGroup_canStillLeave() {
+    var group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
+    var code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
+    var joined = send("POST", maria, "/api/groups/join/" + code, null);
+    assertThat(joined).hasStatusOk();
+    long id = createGame("DOUBLES", (long) idOf(group));
+    assertThat(join(maria, id)).hasStatusOk();
+
+    var members = "/api/groups/" + idOf(group) + "/members/";
+    var mariaId = assertThat(send("GET", maria, "/api/me", null)).bodyJson().extractingPath("$.id");
+    assertThat(send("DELETE", ivan, members + mariaId.actual(), null)).hasStatus2xxSuccessful();
+
+    assertThat(leave(maria, id)).hasStatusOk();
+    assertThat(join(maria, id)).hasStatus(404);
+  }
+
+  @Test
+  void groupGame_authorWhoLeftTheGroup_canStillCancel() {
+    var group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
+    var code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
+    assertThat(send("POST", maria, "/api/groups/join/" + code, null)).hasStatusOk();
+    long id = createAs(maria, "DOUBLES", (long) idOf(group));
+
+    var mariaId = assertThat(send("GET", maria, "/api/me", null)).bodyJson().extractingPath("$.id");
+    var self = "/api/groups/" + idOf(group) + "/members/" + mariaId.actual();
+    assertThat(send("DELETE", maria, self, null)).hasStatus2xxSuccessful();
+
+    assertThat(cancel(maria, id)).hasStatusOk();
+  }
+
+  @Test
+  void join_twoPlayersForTheLastSpotAtTheSameTime_exactlyOneGetsIt()
+      throws InterruptedException, ExecutionException {
+    long id = createGame("SINGLES", null);
+    var start = new CountDownLatch(1);
+    var pool = Executors.newFixedThreadPool(2);
+    try {
+      List<Future<Integer>> results = new ArrayList<>();
+      for (String player : List.of(maria, petar)) {
+        results.add(
+            pool.submit(() -> {
+              start.await();
+              return join(player, id).getResponse().getStatus();
+            }));
+      }
+      start.countDown();
+
+      var statuses = List.of(results.get(0).get(), results.get(1).get());
+
+      assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+      assertThat(rows(id)).isEqualTo(2);
+    } finally {
+      pool.shutdownNow();
+    }
+  }
+
+  private long createGame(String format, Long groupId) {
+    return createAs(ivan, format, groupId);
+  }
+
+  private long createAs(String author, String format, Long groupId) {
+    var start = Instant.now().plus(Duration.ofDays(2)).truncatedTo(ChronoUnit.SECONDS);
+    var club = jdbc.queryForObject("SELECT min(id) FROM clubs", Long.class);
+    var body =
+        """
+        {"clubId": %d, "groupId": %s, "format": "%s", "startsAt": "%s", "endsAt": "%s",
+         "levelMin": 3.0, "levelMax": 4.0}
+        """
+            .formatted(club, groupId, format, start, start.plus(Duration.ofHours(1)));
+    var created = send("POST", author, "/api/games", body);
+    assertThat(created).hasStatus(201);
+    return idOf(created);
+  }
+
+  private MvcTestResult join(String token, long id) {
+    return send("POST", token, "/api/games/" + id + "/join", null);
+  }
+
+  private MvcTestResult leave(String token, long id) {
+    return send("DELETE", token, "/api/games/" + id + "/join", null);
+  }
+
+  private MvcTestResult cancel(String token, long id) {
+    return send("POST", token, "/api/games/" + id + "/cancel", null);
+  }
+
+  private MvcTestResult send(String method, String token, String uri, String json) {
+    var request = mvc.method(HttpMethod.valueOf(method)).uri(uri).header("Authorization", token);
+    if (json != null) {
+      request.contentType(MediaType.APPLICATION_JSON).content(json);
+    }
+    return request.exchange();
+  }
+
+  private int rows(long gameId) {
+    return count("SELECT count(*) FROM game_participants WHERE game_post_id = ?", gameId);
+  }
+
+  private int leftRows(long gameId) {
+    return count(
+        "SELECT count(*) FROM game_participants WHERE game_post_id = ? AND left_at IS NOT NULL",
+        gameId);
+  }
+
+  private int count(String sql, long gameId) {
+    return jdbc.queryForObject(sql, Integer.class, gameId);
+  }
+
+  private String statusInDatabase(long gameId) {
+    return jdbc.queryForObject("SELECT status FROM game_posts WHERE id = ?", String.class, gameId);
+  }
+
+  private static int idOf(MvcTestResult created) {
+    return (Integer) assertThat(created).bodyJson().extractingPath("$.id").actual();
+  }
+}

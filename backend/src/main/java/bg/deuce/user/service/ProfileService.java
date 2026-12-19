@@ -1,0 +1,68 @@
+package bg.deuce.user.service;
+
+import bg.deuce.club.service.DistrictService;
+import bg.deuce.rating.domain.Ntrp;
+import bg.deuce.rating.service.RatingService;
+import bg.deuce.user.domain.PlayerProfile;
+import bg.deuce.user.domain.Profile;
+import bg.deuce.user.domain.ProfileData;
+import bg.deuce.user.domain.ProfileNotFoundException;
+import bg.deuce.user.domain.ProfileSavedConcurrentlyException;
+import bg.deuce.user.repository.PlayerProfileRepository;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Creating and changing a player's own profile. */
+@Service
+public class ProfileService {
+
+  private final PlayerProfileRepository profiles;
+  private final DistrictService districts;
+  private final RatingService ratings;
+
+  public ProfileService(
+      PlayerProfileRepository profiles, DistrictService districts, RatingService ratings) {
+    this.profiles = profiles;
+    this.districts = districts;
+    this.ratings = ratings;
+  }
+
+  /**
+   * Creates the profile on the first call and updates it later. The starting rating is seeded only
+   * when the profile is created: if every edit re-seeded it, a player could reset their rating by
+   * changing their NTRP. Profile and rating are saved in one transaction.
+   */
+  @Transactional
+  public Profile save(Long userId, ProfileData data) {
+    // Validated first so a bad NTRP is refused before anything is read or written.
+    var ntrp = Ntrp.validate(data.ntrp());
+    var district = districts.getById(data.districtId());
+
+    var existing = profiles.findByUserId(userId);
+    if (existing.isPresent()) {
+      var profile = existing.get();
+      profile.update(ntrp, data.birthYear(), district);
+      return Profile.from(profile);
+    }
+    PlayerProfile created;
+    try {
+      // Flushed now so a clash with a parallel first save surfaces here and not at commit.
+      created =
+          profiles.saveAndFlush(PlayerProfile.create(userId, ntrp, data.birthYear(), district));
+    } catch (DataIntegrityViolationException e) {
+      // Both requests saw "no profile yet"; the unique index on user_id let only one through.
+      throw new ProfileSavedConcurrentlyException();
+    }
+    ratings.seedFor(userId, ntrp);
+    return Profile.from(created);
+  }
+
+  @Transactional(readOnly = true)
+  public Profile get(Long userId) {
+    return profiles
+        .findByUserId(userId)
+        .map(Profile::from)
+        .orElseThrow(ProfileNotFoundException::new);
+  }
+}
