@@ -182,9 +182,9 @@ class GroupAdminControllerTest {
     assertThat(response).hasStatus(204);
     assertThat(send("GET", maria, "/api/groups/" + groupId, null)).hasStatus(404);
     var mine = send("GET", maria, "/api/me/groups", null);
-    assertThat(mine).bodyJson().extractingPath("$").asList().isEmpty();
+    assertThat(mine).bodyJson().extractingPath("$").asArray().isEmpty();
     var members = send("GET", ivan, "/api/groups/" + groupId + "/members", null);
-    assertThat(members).bodyJson().extractingPath("$").asList().hasSize(2);
+    assertThat(members).bodyJson().extractingPath("$").asArray().hasSize(2);
   }
 
   @Test

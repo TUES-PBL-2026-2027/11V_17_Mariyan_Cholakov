@@ -81,8 +81,8 @@ class GameResultControllerTest {
     json.extractingPath("$.gamePostId").isEqualTo((int) game);
     json.extractingPath("$.enteredBy").isEqualTo((int) fixture.userId(maria));
     json.extractingPath("$.winnerSide").isEqualTo(1);
-    json.extractingPath("$.side1[*].displayName").asList().containsExactly("Maria");
-    json.extractingPath("$.side2[*].displayName").asList().containsExactly("Ivan");
+    json.extractingPath("$.side1[*].displayName").asArray().containsExactly("Maria");
+    json.extractingPath("$.side2[*].displayName").asArray().containsExactly("Ivan");
     json.extractingPath("$.sets[0].games1").isEqualTo(6);
     json.extractingPath("$.sets[1].games2").isEqualTo(3);
     json.extractingPath("$.canAnswer").isEqualTo(false);
@@ -126,12 +126,12 @@ class GameResultControllerTest {
     assertThat(response)
         .bodyJson()
         .extractingPath("$.side1[*].displayName")
-        .asList()
+        .asArray()
         .containsExactlyInAnyOrder("Ivan", "Petar");
     assertThat(response)
         .bodyJson()
         .extractingPath("$.side2[*].displayName")
-        .asList()
+        .asArray()
         .containsExactlyInAnyOrder("Maria", "Dana");
     assertThat(response).bodyJson().extractingPath("$.format").isEqualTo("DOUBLES");
   }

@@ -288,7 +288,7 @@ class FeedControllerTest {
     assertThat(response)
         .bodyJson()
         .extractingPath("$.items[*].id")
-        .asList()
+        .asArray()
         .containsExactlyElementsOf(List.of(ids));
   }
 

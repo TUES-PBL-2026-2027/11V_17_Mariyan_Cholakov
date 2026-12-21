@@ -74,7 +74,7 @@ class MatchReadControllerTest {
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$.id").isEqualTo((int) id);
     assertThat(response).bodyJson().extractingPath("$.side1[0].displayName").isEqualTo("Maria");
-    assertThat(response).bodyJson().extractingPath("$.sets").asList().hasSize(2);
+    assertThat(response).bodyJson().extractingPath("$.sets").asArray().hasSize(2);
   }
 
   @Test
@@ -127,7 +127,7 @@ class MatchReadControllerTest {
     assertThat(response)
         .bodyJson()
         .extractingPath("$.items[*].id")
-        .asList()
+        .asArray()
         .containsExactly((int) newest, (int) middle, (int) oldest);
     assertThat(response).bodyJson().extractingPath("$.hasNext").isEqualTo(false);
     assertThat(response).bodyJson().extractingPath("$.page").isEqualTo(0);
@@ -135,7 +135,7 @@ class MatchReadControllerTest {
     assertThat(fixture.send("GET", outsider, "/api/me/matches", null))
         .bodyJson()
         .extractingPath("$.items")
-        .asList()
+        .asArray()
         .isEmpty();
   }
 
@@ -152,17 +152,17 @@ class MatchReadControllerTest {
     assertThat(voidedOnly)
         .bodyJson()
         .extractingPath("$.items[*].id")
-        .asList()
+        .asArray()
         .containsExactly((int) voided);
     assertThat(waitingOnly)
         .bodyJson()
         .extractingPath("$.items[*].id")
-        .asList()
+        .asArray()
         .containsExactly((int) waiting);
     assertThat(fixture.send("GET", maria, "/api/me/matches?status=CONFIRMED", null))
         .bodyJson()
         .extractingPath("$.items")
-        .asList()
+        .asArray()
         .isEmpty();
   }
 
@@ -179,17 +179,17 @@ class MatchReadControllerTest {
     assertThat(first)
         .bodyJson()
         .extractingPath("$.items[*].id")
-        .asList()
+        .asArray()
         .containsExactly((int) newest, (int) middle);
     assertThat(first).bodyJson().extractingPath("$.hasNext").isEqualTo(true);
     assertThat(second)
         .bodyJson()
         .extractingPath("$.items[*].id")
-        .asList()
+        .asArray()
         .containsExactly((int) oldest);
     assertThat(second).bodyJson().extractingPath("$.hasNext").isEqualTo(false);
     assertThat(second).bodyJson().extractingPath("$.page").isEqualTo(1);
-    assertThat(beyond).bodyJson().extractingPath("$.items").asList().isEmpty();
+    assertThat(beyond).bodyJson().extractingPath("$.items").asArray().isEmpty();
   }
 
   @Test

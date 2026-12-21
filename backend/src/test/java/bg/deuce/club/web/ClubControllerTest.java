@@ -45,8 +45,8 @@ class ClubControllerTest {
     var response = get("/api/clubs");
 
     assertThat(response).hasStatusOk();
-    assertThat(response).bodyJson().extractingPath("$").asList().hasSize(CLUB_COUNT);
-    assertThat(response).bodyJson().extractingPath("$[*].id").asList().doesNotContainNull();
+    assertThat(response).bodyJson().extractingPath("$").asArray().hasSize(CLUB_COUNT);
+    assertThat(response).bodyJson().extractingPath("$[*].id").asArray().doesNotContainNull();
     @SuppressWarnings("unchecked")
     List<String> names =
         (List<String>) assertThat(response).bodyJson().extractingPath("$[*].name").actual();
@@ -64,7 +64,7 @@ class ClubControllerTest {
     assertThat(response)
         .bodyJson()
         .extractingPath("$[?(@.name == 'ТК Мир и Дружба')].districtId")
-        .asList()
+        .asArray()
         .containsExactly((Object) null);
   }
 
@@ -78,12 +78,12 @@ class ClubControllerTest {
     assertThat(response)
         .bodyJson()
         .extractingPath("$[*].name")
-        .asList()
+        .asArray()
         .containsExactly("15/40", "Спорт Олимпик - тенис");
     assertThat(response)
         .bodyJson()
         .extractingPath("$[*].districtId")
-        .asList()
+        .asArray()
         .containsOnly((int) slatinaId);
   }
 
@@ -92,7 +92,7 @@ class ClubControllerTest {
     var response = get("/api/clubs?districtId=" + UNKNOWN_DISTRICT_ID);
 
     assertThat(response).hasStatusOk();
-    assertThat(response).bodyJson().extractingPath("$").asList().isEmpty();
+    assertThat(response).bodyJson().extractingPath("$").asArray().isEmpty();
   }
 
   @Test

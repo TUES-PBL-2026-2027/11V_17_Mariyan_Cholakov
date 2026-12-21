@@ -89,7 +89,7 @@ class GameParticipationControllerTest {
     assertThat(joined)
         .bodyJson()
         .extractingPath("$.participants[*].displayName")
-        .asList()
+        .asArray()
         .containsExactly("Ivan", "Maria");
     var refused = join(petar, id);
     assertThat(refused).hasStatus(409);

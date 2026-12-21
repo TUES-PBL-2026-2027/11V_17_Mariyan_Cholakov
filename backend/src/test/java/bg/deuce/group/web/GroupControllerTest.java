@@ -81,7 +81,7 @@ class GroupControllerTest {
 
     var members = get(ivan, "/api/groups/" + idOf(response) + "/members");
     assertThat(members).hasStatusOk();
-    assertThat(members).bodyJson().extractingPath("$").asList().hasSize(1);
+    assertThat(members).bodyJson().extractingPath("$").asArray().hasSize(1);
     assertThat(members).bodyJson().extractingPath("$[0].displayName").isEqualTo("Ivan");
     assertThat(members).bodyJson().extractingPath("$[0].role").isEqualTo("ADMIN");
   }
@@ -120,12 +120,12 @@ class GroupControllerTest {
     assertThat(members)
         .bodyJson()
         .extractingPath("$[*].displayName")
-        .asList()
+        .asArray()
         .containsExactly("Ivan", "Maria");
     assertThat(members)
         .bodyJson()
         .extractingPath("$[*].role")
-        .asList()
+        .asArray()
         .containsExactly("ADMIN", "MEMBER");
     assertThat(members).bodyJson().extractingPath("$[1].joinedAt").isNotNull();
   }
@@ -189,17 +189,17 @@ class GroupControllerTest {
     assertThat(response)
         .bodyJson()
         .extractingPath("$[*].name")
-        .asList()
+        .asArray()
         .containsExactly("Alpha", "Beta");
     assertThat(response)
         .bodyJson()
         .extractingPath("$[*].role")
-        .asList()
+        .asArray()
         .containsExactly("MEMBER", "ADMIN");
     assertThat(response)
         .bodyJson()
         .extractingPath("$[*].memberCount")
-        .asList()
+        .asArray()
         .containsExactly(2, 1);
   }
 
@@ -208,7 +208,7 @@ class GroupControllerTest {
     var response = get(ivan, "/api/me/groups");
 
     assertThat(response).hasStatusOk();
-    assertThat(response).bodyJson().extractingPath("$").asList().isEmpty();
+    assertThat(response).bodyJson().extractingPath("$").asArray().isEmpty();
   }
 
   @Test

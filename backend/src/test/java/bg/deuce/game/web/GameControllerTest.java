@@ -92,7 +92,7 @@ class GameControllerTest {
     assertThat(response)
         .bodyJson()
         .extractingPath("$.participants[*].displayName")
-        .asList()
+        .asArray()
         .containsExactly("Ivan");
   }
 
@@ -124,7 +124,7 @@ class GameControllerTest {
 
     var response = get(ivan, id);
 
-    assertThat(response).bodyJson().extractingPath("$.participants").asList().isEmpty();
+    assertThat(response).bodyJson().extractingPath("$.participants").asArray().isEmpty();
     assertThat(response).bodyJson().extractingPath("$.freeSpots").isEqualTo(2);
   }
 

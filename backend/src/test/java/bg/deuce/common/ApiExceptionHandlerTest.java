@@ -2,6 +2,7 @@ package bg.deuce.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.Serial;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -34,6 +35,8 @@ class ApiExceptionHandlerTest {
   }
 
   private static class BrokenRuleException extends DomainException {
+
+    @Serial private static final long serialVersionUID = 1L;
 
     BrokenRuleException() {
       super("The game is full", HttpStatus.CONFLICT);

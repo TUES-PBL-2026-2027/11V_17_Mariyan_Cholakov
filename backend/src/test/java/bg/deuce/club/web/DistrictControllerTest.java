@@ -47,8 +47,8 @@ class DistrictControllerTest {
             .exchange();
 
     assertThat(response).hasStatusOk();
-    assertThat(response).bodyJson().extractingPath("$").asList().hasSize(SOFIA_DISTRICT_COUNT);
-    assertThat(response).bodyJson().extractingPath("$[*].id").asList().doesNotContainNull();
+    assertThat(response).bodyJson().extractingPath("$").asArray().hasSize(SOFIA_DISTRICT_COUNT);
+    assertThat(response).bodyJson().extractingPath("$[*].id").asArray().doesNotContainNull();
     List<?> names = (List<?>) assertThat(response).bodyJson().extractingPath("$[*].name").actual();
     assertThat(names).isSortedAccordingTo(Comparator.comparing(Object::toString));
     assertThat(names).doesNotContainNull().doesNotHaveDuplicates();

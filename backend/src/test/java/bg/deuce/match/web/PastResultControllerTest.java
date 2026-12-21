@@ -114,9 +114,9 @@ class PastResultControllerTest {
     assertThat(response)
         .bodyJson()
         .extractingPath("$.side1[*].displayName")
-        .asList()
+        .asArray()
         .containsExactlyInAnyOrder("Maria", "Admin");
-    assertThat(response).bodyJson().extractingPath("$.side2").asList().hasSize(2);
+    assertThat(response).bodyJson().extractingPath("$.side2").asArray().hasSize(2);
   }
 
   @Test
