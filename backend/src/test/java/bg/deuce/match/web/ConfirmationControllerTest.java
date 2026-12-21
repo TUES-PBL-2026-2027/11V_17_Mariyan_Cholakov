@@ -3,15 +3,20 @@ package bg.deuce.match.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.deuce.TestcontainersConfiguration;
+import bg.deuce.common.MatchConfirmedEvent;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.event.RecordApplicationEvents;
+import org.springframework.test.json.AbstractJsonContentAssert;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -28,10 +33,10 @@ class ConfirmationControllerTest extends ScoreAnswerTestBase {
   void confirm_byTheOpponent_confirmsTheMatch() {
     long match = singlesMatch(null);
 
-    var response = confirm(maria, match);
+    MvcTestResult response = confirm(maria, match);
 
     assertThat(response).hasStatusOk();
-    var json = assertThat(response).bodyJson();
+    AbstractJsonContentAssert<?> json = assertThat(response).bodyJson();
     json.extractingPath("$.status").isEqualTo("CONFIRMED");
     json.extractingPath("$.canAnswer").isEqualTo(false);
     json.extractingPath("$.confirmedAt").isNotNull();
@@ -99,7 +104,7 @@ class ConfirmationControllerTest extends ScoreAnswerTestBase {
 
     assertThat(confirm(maria, match)).hasStatusOk();
 
-    var event = confirmedEvents().getFirst();
+    MatchConfirmedEvent event = confirmedEvents().getFirst();
     assertThat(event.matchId()).isEqualTo(match);
     assertThat(event.format()).isEqualTo("SINGLES");
     assertThat(event.side1()).containsExactly(fixture.userId(ivan));
@@ -114,7 +119,7 @@ class ConfirmationControllerTest extends ScoreAnswerTestBase {
 
     assertThat(confirm(maria, match)).hasStatusOk();
 
-    var event = confirmedEvents().getFirst();
+    MatchConfirmedEvent event = confirmedEvents().getFirst();
     assertThat(event.format()).isEqualTo("DOUBLES");
     assertThat(event.side1())
         .containsExactlyInAnyOrder(fixture.userId(ivan), fixture.userId(petar));
@@ -127,14 +132,14 @@ class ConfirmationControllerTest extends ScoreAnswerTestBase {
       throws InterruptedException, ExecutionException {
     long match = singlesMatch(group);
     var start = new CountDownLatch(1);
-    var pool = Executors.newFixedThreadPool(2);
+    ExecutorService pool = Executors.newFixedThreadPool(2);
     try {
-      var confirming =
+      Future<Integer> confirming =
           pool.submit(() -> {
             start.await();
             return confirm(maria, match).getResponse().getStatus();
           });
-      var disputing =
+      Future<Integer> disputing =
           pool.submit(() -> {
             start.await();
             return dispute(maria, match, DIDNT_PLAY).getResponse().getStatus();

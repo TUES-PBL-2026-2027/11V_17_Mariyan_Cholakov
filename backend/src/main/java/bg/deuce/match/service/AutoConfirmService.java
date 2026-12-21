@@ -48,7 +48,7 @@ public class AutoConfirmService {
   // the database failing. That ends the run; the next run picks up whatever is still due.
   private int confirmBatch(List<Long> ids, Instant now) {
     var confirmed = 0;
-    for (var id : ids) {
+    for (Long id : ids) {
       if (confirmer.confirm(id, now)) {
         confirmed++;
       }

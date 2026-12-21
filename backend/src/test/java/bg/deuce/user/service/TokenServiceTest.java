@@ -12,6 +12,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -27,7 +28,7 @@ class TokenServiceTest {
 
   @Test
   void issueFor_user_producesSignedTokenWithIdAndExpiry() {
-    var service =
+    TokenService service =
         new TokenService(
             new NimbusJwtEncoder(new ImmutableSecret<>(key)), Clock.fixed(NOW, ZoneOffset.UTC));
     var user = User.withPassword("ivan@example.com", "hash", "Ivan");
@@ -37,9 +38,10 @@ class TokenServiceTest {
 
     // The decoder checks the signature, so this also proves the key and algorithm match. Expiry is
     // checked against the fixed clock below, not the real one, so the time validator is turned off.
-    var decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
+    NimbusJwtDecoder decoder =
+        NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
     decoder.setJwtValidator(jwt -> OAuth2TokenValidatorResult.success());
-    var jwt = decoder.decode(token);
+    Jwt jwt = decoder.decode(token);
     assertThat(jwt.getSubject()).isEqualTo("42");
     assertThat(jwt.getIssuedAt()).isEqualTo(NOW);
     assertThat(jwt.getExpiresAt()).isEqualTo(NOW.plus(TokenService.TOKEN_LIFETIME));

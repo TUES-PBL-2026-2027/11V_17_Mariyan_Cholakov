@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -74,7 +75,7 @@ class GameControllerTest {
 
   @Test
   void create_validSingles_returnsCreatedGameWithAuthorAsFirstPlayer() {
-    var response = create(ivan, validBody());
+    MvcTestResult response = create(ivan, validBody());
 
     assertThat(response).hasStatus(201);
     assertThat(response).bodyJson().extractingPath("$.format").isEqualTo("SINGLES");
@@ -98,13 +99,13 @@ class GameControllerTest {
 
   @Test
   void get_cityGame_isVisibleToAnyoneWithoutEmails() throws UnsupportedEncodingException {
-    var body = validBody();
+    Map<String, Object> body = validBody();
     body.put("format", "DOUBLES");
     body.put("courtBooked", true);
     body.put("note", "  Bring balls ");
-    var created = create(ivan, body);
+    MvcTestResult created = create(ivan, body);
 
-    var response = get(maria, idOf(created));
+    MvcTestResult response = get(maria, idOf(created));
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$.startsAt").isEqualTo(start.toString());
@@ -122,7 +123,7 @@ class GameControllerTest {
     int id = idOf(create(ivan, validBody()));
     jdbc.update("UPDATE game_participants SET left_at = now() WHERE game_post_id = ?", id);
 
-    var response = get(ivan, id);
+    MvcTestResult response = get(ivan, id);
 
     assertThat(response).bodyJson().extractingPath("$.participants").asArray().isEmpty();
     assertThat(response).bodyJson().extractingPath("$.freeSpots").isEqualTo(2);
@@ -135,13 +136,13 @@ class GameControllerTest {
 
   @Test
   void groupGame_isCreatedByMembersAndHiddenFromOthers() throws UnsupportedEncodingException {
-    var group = createGroup(ivan);
-    var body = validBody();
+    MvcTestResult group = createGroup(ivan);
+    Map<String, Object> body = validBody();
     body.put("groupId", idOf(group));
-    var created = create(ivan, body);
+    MvcTestResult created = create(ivan, body);
     assertThat(created).hasStatus(201);
 
-    var hidden = get(maria, idOf(created));
+    MvcTestResult hidden = get(maria, idOf(created));
 
     assertThat(hidden).hasStatus(404);
     assertThat(hidden)
@@ -149,7 +150,7 @@ class GameControllerTest {
         .extractingPath("$.detail")
         .isEqualTo(new GameNotFoundException().getMessage());
     assertThat(create(maria, body)).hasStatus(404);
-    var code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
+    Object code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
     assertThat(mvc.post().uri("/api/groups/join/" + code).header("Authorization", maria).exchange())
         .hasStatusOk();
     assertThat(get(maria, idOf(created))).hasStatusOk();
@@ -157,7 +158,7 @@ class GameControllerTest {
 
   @Test
   void create_unknownGroup_returnsNotFound() {
-    var body = validBody();
+    Map<String, Object> body = validBody();
     body.put("groupId", UNKNOWN_ID);
 
     assertThat(create(ivan, body)).hasStatus(404);
@@ -187,7 +188,7 @@ class GameControllerTest {
         "note, a\\u0000b"
       })
   void create_badField_returnsBadRequestAndSavesNothing(String field, String value) {
-    var body = validBody();
+    Map<String, Object> body = validBody();
     body.put(field, value);
 
     assertThat(create(ivan, body)).hasStatus(400);
@@ -196,7 +197,7 @@ class GameControllerTest {
 
   @Test
   void create_noteLongerThan300_returnsBadRequest() {
-    var body = validBody();
+    Map<String, Object> body = validBody();
     body.put("note", "x".repeat(GamePost.NOTE_MAX_LENGTH + 1));
 
     assertThat(create(ivan, body)).hasStatus(400);
@@ -204,7 +205,7 @@ class GameControllerTest {
 
   @Test
   void create_noteOfExactly300_isAccepted() {
-    var body = validBody();
+    Map<String, Object> body = validBody();
     body.put("note", "x".repeat(GamePost.NOTE_MAX_LENGTH));
 
     assertThat(create(ivan, body)).hasStatus(201);
@@ -222,7 +223,7 @@ class GameControllerTest {
   }
 
   private MvcTestResult create(String token, Map<String, Object> body) {
-    var fields =
+    List<String> fields =
         body.entrySet().stream()
             .map(field -> "\"%s\": %s".formatted(field.getKey(), json(field.getValue())))
             .toList();

@@ -69,7 +69,7 @@ class FeedControllerTest {
     int near = createGame(ivan, nearClub, start);
     createGame(ivan, farClub, start.plus(Duration.ofHours(2)));
 
-    var response = feed(maria);
+    MvcTestResult response = feed(maria);
 
     assertThat(response).hasStatusOk();
     assertIds(response, near);
@@ -110,21 +110,21 @@ class FeedControllerTest {
 
   @Test
   void feed_showsGroupGamesToMembersOnly() {
-    var group = createGroup(ivan);
+    MvcTestResult group = createGroup(ivan);
     int groupId = idOf(group);
     int cityGame = createGame(ivan, nearClub, start);
     int groupGame = createGame(ivan, nearClub, start.plus(Duration.ofHours(2)), 3.0, 4.0, groupId);
     createGame(ivan, farClub, start.plus(Duration.ofHours(4)), 3.0, 4.0, groupId);
 
     assertIds(feed(maria), cityGame);
-    var refused = feed(maria, "groupId", String.valueOf(groupId));
+    MvcTestResult refused = feed(maria, "groupId", String.valueOf(groupId));
     assertThat(refused).hasStatus(404);
     assertThat(refused)
         .bodyJson()
         .extractingPath("$.detail")
         .isEqualTo(new GroupNotFoundException().getMessage());
 
-    var code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
+    Object code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
     post(maria, "/api/groups/join/" + code);
 
     assertIds(feed(maria), cityGame, groupGame);
@@ -158,8 +158,8 @@ class FeedControllerTest {
     int soonA = createGame(ivan, nearClub, start);
     int soonB = createGame(maria, nearClub, start);
 
-    var first = feed(maria, "size", "2");
-    var second = feed(maria, "size", "2", "page", "1");
+    MvcTestResult first = feed(maria, "size", "2");
+    MvcTestResult second = feed(maria, "size", "2", "page", "1");
 
     assertIds(first, soonA, soonB);
     assertThat(first).bodyJson().extractingPath("$.hasNext").isEqualTo(true);
@@ -167,7 +167,7 @@ class FeedControllerTest {
     assertThat(second).bodyJson().extractingPath("$.hasNext").isEqualTo(false);
     assertThat(second).bodyJson().extractingPath("$.page").isEqualTo(1);
     assertThat(second).bodyJson().extractingPath("$.size").isEqualTo(2);
-    var beyond = feed(maria, "page", String.valueOf(Integer.MAX_VALUE), "size", "50");
+    MvcTestResult beyond = feed(maria, "page", String.valueOf(Integer.MAX_VALUE), "size", "50");
     assertThat(beyond).hasStatusOk();
     assertIds(beyond);
   }
@@ -195,9 +195,9 @@ class FeedControllerTest {
 
   @Test
   void feed_withoutProfile_returnsProfileNotFound() {
-    var petar = new AuthTestSupport(mvc).registerAndLogin("petar@example.com", "Petar");
+    String petar = new AuthTestSupport(mvc).registerAndLogin("petar@example.com", "Petar");
 
-    var response = feed(petar);
+    MvcTestResult response = feed(petar);
 
     assertThat(response).hasStatus(404);
     assertThat(response)
@@ -226,9 +226,9 @@ class FeedControllerTest {
   }
 
   private void createProfile(String token) {
-    var districtId =
+    Long districtId =
         jdbc.queryForObject("SELECT id FROM districts WHERE name = ?", Long.class, DISTRICT);
-    var response =
+    MvcTestResult response =
         mvc.put()
             .uri("/api/me/profile")
             .header("Authorization", token)
@@ -245,13 +245,13 @@ class FeedControllerTest {
 
   private int createGame(
       String token, long clubId, Instant startsAt, double min, double max, Integer groupId) {
-    var body =
+    String body =
         """
         {"clubId": %d, "format": "SINGLES", "startsAt": "%s", "endsAt": "%s",
          "levelMin": %s, "levelMax": %s, "groupId": %s}
         """
             .formatted(clubId, startsAt, startsAt.plus(Duration.ofHours(1)), min, max, groupId);
-    var response =
+    MvcTestResult response =
         mvc.post()
             .uri("/api/games")
             .header("Authorization", token)
@@ -277,7 +277,8 @@ class FeedControllerTest {
 
   /** Parameters come as name, value pairs. */
   private MvcTestResult feed(String token, String... parameters) {
-    var request = mvc.get().uri("/api/games").header("Authorization", token);
+    MockMvcTester.MockMvcRequestBuilder request =
+        mvc.get().uri("/api/games").header("Authorization", token);
     for (int i = 0; i < parameters.length; i += 2) {
       request.param(parameters[i], parameters[i + 1]);
     }

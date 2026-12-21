@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.AfterEach;
@@ -24,7 +25,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.json.AbstractJsonContentAssert;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -71,10 +74,10 @@ class GameResultControllerTest {
     long game = fixture.startedGame(ivan, "SINGLES", STARTED, maria);
     var before = Instant.now();
 
-    var response = fixture.enterResult(maria, game, "null", STRAIGHT_SETS);
+    MvcTestResult response = fixture.enterResult(maria, game, "null", STRAIGHT_SETS);
 
     assertThat(response).hasStatus(201);
-    var json = assertThat(response).bodyJson();
+    AbstractJsonContentAssert<?> json = assertThat(response).bodyJson();
     json.extractingPath("$.source").isEqualTo("GAME");
     json.extractingPath("$.format").isEqualTo("SINGLES");
     json.extractingPath("$.status").isEqualTo("AWAITING_CONFIRMATION");
@@ -86,7 +89,7 @@ class GameResultControllerTest {
     json.extractingPath("$.sets[0].games1").isEqualTo(6);
     json.extractingPath("$.sets[1].games2").isEqualTo(3);
     json.extractingPath("$.canAnswer").isEqualTo(false);
-    var deadline =
+    Instant deadline =
         Instant.parse(
             (String) assertThat(response).bodyJson().extractingPath("$.confirmDeadline").actual());
     assertThat(deadline)
@@ -100,14 +103,14 @@ class GameResultControllerTest {
   @Test
   void enterResult_matchTiebreakAndTiebreakSets_areKept() {
     long game = fixture.startedGame(ivan, "SINGLES", STARTED, maria);
-    var sets =
+    String sets =
         """
         [{"games1": 6, "games2": 7, "tiebreak1": 5, "tiebreak2": 7},
          {"games1": 6, "games2": 4},
          {"tiebreak1": 10, "tiebreak2": 8, "matchTiebreak": true}]
         """;
 
-    var response = fixture.enterResult(ivan, game, "null", sets);
+    MvcTestResult response = fixture.enterResult(ivan, game, "null", sets);
 
     assertThat(response).hasStatus(201);
     assertThat(response).bodyJson().extractingPath("$.sets[2].matchTiebreak").isEqualTo(true);
@@ -119,7 +122,7 @@ class GameResultControllerTest {
   void enterResult_doublesWithPartner_putsThePartnerOnTheCallersSide() {
     long game = fixture.startedGame(ivan, "DOUBLES", STARTED, maria, petar, dana);
 
-    var response =
+    MvcTestResult response =
         fixture.enterResult(ivan, game, String.valueOf(fixture.userId(petar)), STRAIGHT_SETS);
 
     assertThat(response).hasStatus(201);
@@ -148,7 +151,7 @@ class GameResultControllerTest {
   void enterResult_singlesWithPartner_returnsBadRequest() {
     long game = fixture.startedGame(ivan, "SINGLES", STARTED, maria);
 
-    var response =
+    MvcTestResult response =
         fixture.enterResult(ivan, game, String.valueOf(fixture.userId(maria)), STRAIGHT_SETS);
 
     assertThat(response).hasStatus(400);
@@ -158,7 +161,7 @@ class GameResultControllerTest {
   void enterResult_partnerNotInTheGame_returnsBadRequest() {
     long game = fixture.startedGame(ivan, "DOUBLES", STARTED, maria, petar, dana);
 
-    var response =
+    MvcTestResult response =
         fixture.enterResult(ivan, game, String.valueOf(fixture.userId(outsider)), STRAIGHT_SETS);
 
     assertThat(response).hasStatus(400);
@@ -168,7 +171,7 @@ class GameResultControllerTest {
   void enterResult_partnerIsTheCaller_returnsBadRequest() {
     long game = fixture.startedGame(ivan, "DOUBLES", STARTED, maria, petar, dana);
 
-    var response =
+    MvcTestResult response =
         fixture.enterResult(ivan, game, String.valueOf(fixture.userId(ivan)), STRAIGHT_SETS);
 
     assertThat(response).hasStatus(400);
@@ -198,7 +201,7 @@ class GameResultControllerTest {
     long game = fixture.startedGame(ivan, "SINGLES", STARTED, maria);
     fixture.moveStart(game, Instant.now().plus(Duration.ofHours(1)));
 
-    var response = fixture.enterResult(ivan, game, "null", STRAIGHT_SETS);
+    MvcTestResult response = fixture.enterResult(ivan, game, "null", STRAIGHT_SETS);
 
     assertThat(response).hasStatus(409);
     assertThat(response)
@@ -235,7 +238,7 @@ class GameResultControllerTest {
     long doubles = fixture.startedGame(ivan, "DOUBLES", STARTED, maria, petar);
 
     assertThat(fixture.enterResult(ivan, singles, "null", STRAIGHT_SETS)).hasStatus(409);
-    var response =
+    MvcTestResult response =
         fixture.enterResult(ivan, doubles, String.valueOf(fixture.userId(maria)), STRAIGHT_SETS);
     assertThat(response).hasStatus(409);
     assertThat(response)
@@ -259,7 +262,7 @@ class GameResultControllerTest {
 
     assertThat(fixture.enterResult(ivan, game, "null", "[{\"games1\": 6}]")).hasStatus(400);
     assertThat(fixture.enterResult(ivan, game, "null", "[{}]")).hasStatus(400);
-    var gamesInTiebreak =
+    String gamesInTiebreak =
         "[{\"games1\": 6, \"games2\": 4, \"tiebreak1\": 10, \"tiebreak2\": 8, \"matchTiebreak\": true}]";
     assertThat(fixture.enterResult(ivan, game, "null", gamesInTiebreak)).hasStatus(400);
   }
@@ -267,7 +270,7 @@ class GameResultControllerTest {
   @Test
   void enterResult_noSetsOrTooMany_returnsBadRequest() {
     long game = fixture.startedGame(ivan, "SINGLES", STARTED, maria);
-    var four =
+    String four =
         "[{\"games1\":6,\"games2\":0},{\"games1\":0,\"games2\":6},{\"games1\":6,\"games2\":0},{\"games1\":0,\"games2\":6}]";
 
     assertThat(fixture.enterResult(ivan, game, "null", "[]")).hasStatus(400);
@@ -280,7 +283,7 @@ class GameResultControllerTest {
     long game = fixture.startedGame(ivan, "SINGLES", STARTED, maria);
     assertThat(fixture.enterResult(ivan, game, "null", STRAIGHT_SETS)).hasStatus(201);
 
-    var again =
+    MvcTestResult again =
         fixture.enterResult(
             maria,
             game,
@@ -300,7 +303,7 @@ class GameResultControllerTest {
       throws InterruptedException, ExecutionException {
     long game = fixture.startedGame(ivan, "SINGLES", STARTED, maria);
     var start = new CountDownLatch(1);
-    var pool = Executors.newFixedThreadPool(2);
+    ExecutorService pool = Executors.newFixedThreadPool(2);
     try {
       List<Future<Integer>> results = new ArrayList<>();
       for (String player : List.of(ivan, maria)) {
@@ -330,7 +333,7 @@ class GameResultControllerTest {
     long game = fixture.startedGame(ivan, "SINGLES", STARTED, maria);
     jdbc.update("UPDATE game_posts SET group_id = ? WHERE id = ?", group, game);
 
-    var response = fixture.enterResult(ivan, game, "null", STRAIGHT_SETS);
+    MvcTestResult response = fixture.enterResult(ivan, game, "null", STRAIGHT_SETS);
 
     assertThat(response).hasStatus(201);
     assertThat(response).bodyJson().extractingPath("$.groupId").isEqualTo((int) group);

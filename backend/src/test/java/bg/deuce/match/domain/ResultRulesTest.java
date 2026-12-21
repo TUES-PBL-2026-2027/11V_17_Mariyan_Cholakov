@@ -18,14 +18,14 @@ class ResultRulesTest {
 
   @Test
   void sidesOfGameResult_singles_putsTheCallerFirst() {
-    var sides = ResultRules.sidesOfGameResult(singles(), 2L, null, AFTER_START);
+    MatchSides sides = ResultRules.sidesOfGameResult(singles(), 2L, null, AFTER_START);
 
     assertThat(sides).isEqualTo(new MatchSides(List.of(2L), List.of(1L)));
   }
 
   @Test
   void sidesOfGameResult_doubles_putsCallerAndPartnerTogether() {
-    var sides = ResultRules.sidesOfGameResult(doubles(), 1L, 3L, AFTER_START);
+    MatchSides sides = ResultRules.sidesOfGameResult(doubles(), 1L, 3L, AFTER_START);
 
     assertThat(sides).isEqualTo(new MatchSides(List.of(1L, 3L), List.of(2L, 4L)));
   }
@@ -68,7 +68,7 @@ class ResultRulesTest {
 
   @Test
   void sidesOfGameResult_lastMomentOfTheWindow_isAllowedAndOneSecondLaterIsNot() {
-    var edge = START.plus(MatchRules.RESULT_ENTRY_WINDOW);
+    Instant edge = START.plus(MatchRules.RESULT_ENTRY_WINDOW);
 
     assertThat(ResultRules.sidesOfGameResult(singles(), 1L, null, edge)).isNotNull();
     assertThatThrownBy(
@@ -78,7 +78,7 @@ class ResultRulesTest {
 
   @Test
   void sidesOfGameResult_cancelledGame_throws() {
-    var cancelled =
+    PlayedGame cancelled =
         new PlayedGame(5L, null, GameFormat.SINGLES, START, GameStatus.CANCELLED, List.of(1L, 2L));
 
     assertThatThrownBy(() -> ResultRules.sidesOfGameResult(cancelled, 1L, null, AFTER_START))
@@ -87,7 +87,7 @@ class ResultRulesTest {
 
   @Test
   void sidesOfGameResult_missingPlayers_throws() {
-    var half =
+    PlayedGame half =
         new PlayedGame(5L, null, GameFormat.DOUBLES, START, GameStatus.OPEN, List.of(1L, 2L, 3L));
 
     assertThatThrownBy(() -> ResultRules.sidesOfGameResult(half, 1L, 2L, AFTER_START))

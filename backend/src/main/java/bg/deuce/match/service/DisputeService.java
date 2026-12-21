@@ -11,6 +11,7 @@ import bg.deuce.match.domain.MatchNotFoundException;
 import bg.deuce.match.repository.DisputeRepository;
 import bg.deuce.match.repository.MatchRepository;
 import java.time.Clock;
+import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,13 +50,13 @@ public class DisputeService {
    */
   @Transactional
   public MatchDetails dispute(Long callerId, Long matchId, DisputeReport report) {
-    var now = clock.instant();
+    Instant now = clock.instant();
     // The group is locked before the match, in the same order as deleting a group (group, then its
     // disputed matches), so a dispute and a deletion at the same moment run one after the other.
     // Only the group id is read first: loading the match itself before the lock could leave a stale
     // copy in the session.
-    var liveGroup = matches.findGroupIdById(matchId).map(groupService::isActive).orElse(false);
-    var match = access.findForUpdate(callerId, matchId);
+    boolean liveGroup = matches.findGroupIdById(matchId).map(groupService::isActive).orElse(false);
+    Match match = access.findForUpdate(callerId, matchId);
     match.dispute(callerId, now);
     var dispute = Dispute.raise(match.getId(), callerId, report);
     if (!liveGroup) {
@@ -72,13 +73,13 @@ public class DisputeService {
    */
   @Transactional
   public MatchDetails resolve(Long adminId, Long matchId, DisputeResolution outcome) {
-    var now = clock.instant();
-    var match = matches.findByIdForUpdate(matchId).orElseThrow(MatchNotFoundException::new);
+    Instant now = clock.instant();
+    Match match = matches.findByIdForUpdate(matchId).orElseThrow(MatchNotFoundException::new);
     if (match.getGroupId() == null) {
       throw new MatchNotFoundException();
     }
     groupService.requireAdmin(adminId, match.getGroupId());
-    var dispute = disputeOf(match);
+    Dispute dispute = disputeOf(match);
     outcome.applyTo(match, dispute, now);
     dispute.resolve(outcome, adminId, now);
     if (match.isConfirmed()) {

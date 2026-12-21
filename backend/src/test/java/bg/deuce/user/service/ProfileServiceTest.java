@@ -16,6 +16,7 @@ import bg.deuce.club.service.DistrictService;
 import bg.deuce.rating.domain.InvalidNtrpException;
 import bg.deuce.rating.service.RatingService;
 import bg.deuce.user.domain.PlayerProfile;
+import bg.deuce.user.domain.Profile;
 import bg.deuce.user.domain.ProfileData;
 import bg.deuce.user.domain.ProfileNotFoundException;
 import bg.deuce.user.domain.ProfileSavedConcurrentlyException;
@@ -48,7 +49,7 @@ class ProfileServiceTest {
   void save_firstCall_createsProfileAndSeedsRatingOnce() {
     when(profiles.findByUserId(USER_ID)).thenReturn(Optional.empty());
 
-    var saved = service.save(USER_ID, request("3.5", 1990));
+    Profile saved = service.save(USER_ID, request("3.5", 1990));
 
     assertThat(saved.ntrp()).isEqualByComparingTo("3.5");
     assertThat(saved.birthYear()).isEqualTo(1990);
@@ -58,12 +59,12 @@ class ProfileServiceTest {
 
   @Test
   void save_secondCall_updatesFieldsAndDoesNotSeedAgain() {
-    var existing =
+    PlayerProfile existing =
         PlayerProfile.create(
             USER_ID, new ProfileData(new BigDecimal("3.5"), 1990, district.getId()), district);
     when(profiles.findByUserId(USER_ID)).thenReturn(Optional.of(existing));
 
-    var saved = service.save(USER_ID, request("4.5", 1985));
+    Profile saved = service.save(USER_ID, request("4.5", 1985));
 
     assertThat(saved.ntrp()).isEqualByComparingTo("4.5");
     assertThat(existing.getNtrp()).isEqualByComparingTo("4.5");

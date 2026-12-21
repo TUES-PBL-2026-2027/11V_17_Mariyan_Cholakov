@@ -1,10 +1,12 @@
 package bg.deuce.match.service;
 
+import bg.deuce.match.domain.Match;
 import bg.deuce.match.domain.MatchDetails;
 import bg.deuce.match.domain.MatchFilter;
 import bg.deuce.match.domain.MatchPage;
 import bg.deuce.match.repository.MatchRepository;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,7 +33,7 @@ public class MatchQueryService {
 
   @Transactional(readOnly = true)
   public MatchPage listOf(Long userId, MatchFilter filter) {
-    var slice =
+    Slice<Match> slice =
         matches.findOfPlayer(
             userId, filter.statuses(), PageRequest.of(filter.page(), filter.size()));
     return new MatchPage(

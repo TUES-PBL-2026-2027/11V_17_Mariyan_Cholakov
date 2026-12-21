@@ -1,6 +1,7 @@
 package bg.deuce.game.domain;
 
 import bg.deuce.rating.domain.Ntrp;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -18,11 +19,11 @@ public final class GameRules {
    * the microseconds the database keeps, so what is checked here is exactly what is saved.
    */
   public static NewGame check(NewGame game, Instant now) {
-    var startsAt = game.startsAt().truncatedTo(ChronoUnit.MICROS);
-    var endsAt = game.endsAt().truncatedTo(ChronoUnit.MICROS);
+    Instant startsAt = game.startsAt().truncatedTo(ChronoUnit.MICROS);
+    Instant endsAt = game.endsAt().truncatedTo(ChronoUnit.MICROS);
     requireValidSchedule(startsAt, endsAt, now);
-    var levelMin = Ntrp.validate(game.levelMin());
-    var levelMax = Ntrp.validate(game.levelMax());
+    BigDecimal levelMin = Ntrp.validate(game.levelMin());
+    BigDecimal levelMax = Ntrp.validate(game.levelMax());
     if (levelMin.compareTo(levelMax) > 0) {
       throw new InvalidGameException("The lowest level cannot be above the highest");
     }

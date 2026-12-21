@@ -45,10 +45,10 @@ class MeControllerTest {
 
   @Test
   void me_afterRegisterAndLogin_returnsSameUser() {
-    var registered = register("ivan@example.com", "Ivan");
+    MvcTestResult registered = register("ivan@example.com", "Ivan");
     String token = loginToken("ivan@example.com");
 
-    var response = getMe("Bearer " + token);
+    MvcTestResult response = getMe("Bearer " + token);
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$.email").isEqualTo("ivan@example.com");
@@ -70,7 +70,7 @@ class MeControllerTest {
 
   @Test
   void me_tokenSignedWithOtherSecret_returnsUnauthorized() {
-    var id = idOf(register("ivan@example.com", "Ivan"));
+    Long id = idOf(register("ivan@example.com", "Ivan"));
     String forged = tokenFor(id, "another-secret-that-is-long-enough!!", Duration.ofHours(1));
 
     assertThat(getMe("Bearer " + forged)).hasStatus(401);
@@ -93,7 +93,7 @@ class MeControllerTest {
 
   @Test
   void me_expiredToken_returnsUnauthorized() {
-    var id = idOf(register("ivan@example.com", "Ivan"));
+    Long id = idOf(register("ivan@example.com", "Ivan"));
     // Expired well beyond the decoder's small allowed clock skew.
     String expired = tokenFor(id, secret, Duration.ofHours(-2));
 
@@ -102,7 +102,7 @@ class MeControllerTest {
 
   @Test
   void me_validTokenForDeletedUser_returnsUnauthorized() {
-    var id = idOf(register("ivan@example.com", "Ivan"));
+    Long id = idOf(register("ivan@example.com", "Ivan"));
     String token = loginToken("ivan@example.com");
     users.deleteById(id);
 
@@ -130,7 +130,7 @@ class MeControllerTest {
   }
 
   private String loginToken(String email) {
-    var response =
+    MvcTestResult response =
         post(
             "/api/auth/login",
             """
@@ -157,13 +157,13 @@ class MeControllerTest {
     var key = new SecretKeySpec(signingSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     var encoder = new NimbusJwtEncoder(new ImmutableSecret<>(key));
     Instant expiresAt = Instant.now().plus(validFor);
-    var claims =
+    JwtClaimsSet claims =
         JwtClaimsSet.builder()
             .subject(subject)
             .issuedAt(expiresAt.minus(Duration.ofHours(24)))
             .expiresAt(expiresAt)
             .build();
-    var header = JwsHeader.with(MacAlgorithm.HS256).build();
+    JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
     return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
   }
 }

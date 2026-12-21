@@ -16,7 +16,7 @@ class GamePostTest {
 
   @Test
   void join_lastPlace_makesTheGameFull() {
-    var game = game(GameFormat.SINGLES);
+    GamePost game = game(GameFormat.SINGLES);
 
     game.join(false, 1, NOW);
 
@@ -25,7 +25,7 @@ class GamePostTest {
 
   @Test
   void join_withPlacesLeft_keepsTheGameOpen() {
-    var game = game(GameFormat.DOUBLES);
+    GamePost game = game(GameFormat.DOUBLES);
 
     game.join(false, 2, NOW);
 
@@ -34,21 +34,21 @@ class GamePostTest {
 
   @Test
   void join_fullGame_throws() {
-    var game = game(GameFormat.SINGLES);
+    GamePost game = game(GameFormat.SINGLES);
 
     assertThatThrownBy(() -> game.join(false, 2, NOW)).isInstanceOf(GameFullException.class);
   }
 
   @Test
   void join_twice_throws() {
-    var game = game(GameFormat.DOUBLES);
+    GamePost game = game(GameFormat.DOUBLES);
 
     assertThatThrownBy(() -> game.join(true, 2, NOW)).isInstanceOf(AlreadyJoinedException.class);
   }
 
   @Test
   void leave_fullGame_opensItAgain() {
-    var game = game(GameFormat.SINGLES);
+    GamePost game = game(GameFormat.SINGLES);
     game.join(false, 1, NOW);
 
     game.leave(PLAYER_ID, true, NOW);
@@ -58,7 +58,7 @@ class GamePostTest {
 
   @Test
   void leave_byTheAuthor_throws() {
-    var game = game(GameFormat.SINGLES);
+    GamePost game = game(GameFormat.SINGLES);
 
     assertThatThrownBy(() -> game.leave(AUTHOR_ID, true, NOW))
         .isInstanceOf(AuthorCannotLeaveException.class);
@@ -66,7 +66,7 @@ class GamePostTest {
 
   @Test
   void leave_whenNotInTheGame_throws() {
-    var game = game(GameFormat.SINGLES);
+    GamePost game = game(GameFormat.SINGLES);
 
     assertThatThrownBy(() -> game.leave(PLAYER_ID, false, NOW))
         .isInstanceOf(NotInGameException.class);
@@ -74,7 +74,7 @@ class GamePostTest {
 
   @Test
   void cancel_byTheAuthor_cancels() {
-    var game = game(GameFormat.SINGLES);
+    GamePost game = game(GameFormat.SINGLES);
 
     game.cancel(AUTHOR_ID, NOW);
 
@@ -83,7 +83,7 @@ class GamePostTest {
 
   @Test
   void cancel_bySomeoneElse_throws() {
-    var game = game(GameFormat.SINGLES);
+    GamePost game = game(GameFormat.SINGLES);
 
     assertThatThrownBy(() -> game.cancel(PLAYER_ID, NOW))
         .isInstanceOf(NotGameAuthorException.class);
@@ -91,7 +91,7 @@ class GamePostTest {
 
   @Test
   void everyChange_afterCancelling_throws() {
-    var game = game(GameFormat.DOUBLES);
+    GamePost game = game(GameFormat.DOUBLES);
     game.cancel(AUTHOR_ID, NOW);
 
     assertClosed(game, NOW);
@@ -111,7 +111,7 @@ class GamePostTest {
   }
 
   private static GamePost game(GameFormat format) {
-    var terms =
+    NewGame terms =
         new NewGame(
             1L,
             null,

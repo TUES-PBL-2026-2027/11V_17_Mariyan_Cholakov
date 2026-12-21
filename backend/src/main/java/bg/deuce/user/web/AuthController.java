@@ -31,7 +31,7 @@ public class AuthController {
 
   @PostMapping("/login")
   public TokenResponse login(@Valid @RequestBody LoginRequest request) {
-    var account = userService.authenticate(request.email(), request.password());
+    Account account = userService.authenticate(request.email(), request.password());
     return new TokenResponse(tokenService.issueFor(account.id()));
   }
 }

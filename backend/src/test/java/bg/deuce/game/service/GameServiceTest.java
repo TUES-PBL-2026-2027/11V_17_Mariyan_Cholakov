@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import bg.deuce.club.domain.Club;
 import bg.deuce.club.service.ClubService;
 import bg.deuce.common.InviteCodeGenerator;
+import bg.deuce.game.domain.GameDetails;
 import bg.deuce.game.domain.GameFormat;
 import bg.deuce.game.domain.GamePost;
 import bg.deuce.game.domain.NewGame;
@@ -69,7 +70,7 @@ class GameServiceTest {
     when(codes.next()).thenReturn("TAKEN00000", "FREE000000");
     when(games.existsByShareCode("TAKEN00000")).thenReturn(true);
 
-    var details = service.create(7L, GAME);
+    GameDetails details = service.create(7L, GAME);
 
     assertThat(details.shareCode()).isEqualTo("FREE000000");
     verify(codes, times(2)).next();

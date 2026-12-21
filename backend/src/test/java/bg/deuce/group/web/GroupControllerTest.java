@@ -66,7 +66,7 @@ class GroupControllerTest {
 
   @Test
   void create_validRequest_returnsCreatedGroupWithCodeAndCreatorAsAdmin() {
-    var response = createGroup(ivan, "  Sunday Club ", "Friendly games");
+    MvcTestResult response = createGroup(ivan, "  Sunday Club ", "Friendly games");
 
     assertThat(response).hasStatus(201);
     assertThat(response).bodyJson().extractingPath("$.name").isEqualTo("Sunday Club");
@@ -79,7 +79,7 @@ class GroupControllerTest {
     assertThat(response).bodyJson().extractingPath("$.memberCount").isEqualTo(1);
     assertThat(response).bodyJson().extractingPath("$.myRole").isEqualTo("ADMIN");
 
-    var members = get(ivan, "/api/groups/" + idOf(response) + "/members");
+    MvcTestResult members = get(ivan, "/api/groups/" + idOf(response) + "/members");
     assertThat(members).hasStatusOk();
     assertThat(members).bodyJson().extractingPath("$").asArray().hasSize(1);
     assertThat(members).bodyJson().extractingPath("$[0].displayName").isEqualTo("Ivan");
@@ -109,14 +109,14 @@ class GroupControllerTest {
 
   @Test
   void join_withCode_addsMemberAndCountsTwo() {
-    var created = createGroup(ivan, "Club", null);
+    MvcTestResult created = createGroup(ivan, "Club", null);
 
-    var joined = post(maria, "/api/groups/join/" + codeOf(created));
+    MvcTestResult joined = post(maria, "/api/groups/join/" + codeOf(created));
 
     assertThat(joined).hasStatusOk();
     assertThat(joined).bodyJson().extractingPath("$.memberCount").isEqualTo(2);
     assertThat(joined).bodyJson().extractingPath("$.myRole").isEqualTo("MEMBER");
-    var members = get(ivan, "/api/groups/" + idOf(created) + "/members");
+    MvcTestResult members = get(ivan, "/api/groups/" + idOf(created) + "/members");
     assertThat(members)
         .bodyJson()
         .extractingPath("$[*].displayName")
@@ -132,7 +132,7 @@ class GroupControllerTest {
 
   @Test
   void join_twice_returnsConflict() {
-    var created = createGroup(ivan, "Club", null);
+    MvcTestResult created = createGroup(ivan, "Club", null);
     post(maria, "/api/groups/join/" + codeOf(created));
 
     assertThat(post(maria, "/api/groups/join/" + codeOf(created))).hasStatus(409);
@@ -140,7 +140,7 @@ class GroupControllerTest {
 
   @Test
   void join_creatorWithOwnCode_returnsConflict() {
-    var created = createGroup(ivan, "Club", null);
+    MvcTestResult created = createGroup(ivan, "Club", null);
 
     assertThat(post(ivan, "/api/groups/join/" + codeOf(created))).hasStatus(409);
   }
@@ -152,10 +152,10 @@ class GroupControllerTest {
 
   @Test
   void get_asMember_returnsGroupWithOwnRole() {
-    var created = createGroup(ivan, "Club", "About");
+    MvcTestResult created = createGroup(ivan, "Club", "About");
     post(maria, "/api/groups/join/" + codeOf(created));
 
-    var response = get(maria, "/api/groups/" + idOf(created));
+    MvcTestResult response = get(maria, "/api/groups/" + idOf(created));
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$.name").isEqualTo("Club");
@@ -165,7 +165,7 @@ class GroupControllerTest {
 
   @Test
   void get_asNonMember_returnsNotFound() {
-    var created = createGroup(ivan, "Club", null);
+    MvcTestResult created = createGroup(ivan, "Club", null);
 
     assertThat(get(maria, "/api/groups/" + idOf(created))).hasStatus(404);
     assertThat(get(maria, "/api/groups/" + idOf(created) + "/members")).hasStatus(404);
@@ -180,10 +180,10 @@ class GroupControllerTest {
   @Test
   void myGroups_ofUserInTwoGroups_listsBothByNameWithRoles() {
     createGroup(ivan, "Beta", null);
-    var alpha = createGroup(maria, "Alpha", null);
+    MvcTestResult alpha = createGroup(maria, "Alpha", null);
     post(ivan, "/api/groups/join/" + codeOf(alpha));
 
-    var response = get(ivan, "/api/me/groups");
+    MvcTestResult response = get(ivan, "/api/me/groups");
 
     assertThat(response).hasStatusOk();
     assertThat(response)
@@ -205,7 +205,7 @@ class GroupControllerTest {
 
   @Test
   void myGroups_ofUserWithNoGroups_returnsEmptyList() {
-    var response = get(ivan, "/api/me/groups");
+    MvcTestResult response = get(ivan, "/api/me/groups");
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$").asArray().isEmpty();
@@ -213,7 +213,7 @@ class GroupControllerTest {
 
   @Test
   void deleteUser_removesTheirMemberships() {
-    var created = createGroup(ivan, "Club", null);
+    MvcTestResult created = createGroup(ivan, "Club", null);
     post(maria, "/api/groups/join/" + codeOf(created));
     assertThat(memberCount()).isEqualTo(2);
 
@@ -254,7 +254,7 @@ class GroupControllerTest {
 
   @Test
   void create_nameWithNulCharacter_isBadRequest() {
-    var response =
+    MvcTestResult response =
         mvc.post()
             .uri("/api/groups")
             .header("Authorization", ivan)

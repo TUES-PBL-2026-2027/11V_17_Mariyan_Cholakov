@@ -23,7 +23,7 @@ public record FeedItem(
   private static final int METERS_TO_KM_SHIFT = 3;
 
   public static FeedItem from(FeedRow row) {
-    var format = row.getFormat();
+    GameFormat format = row.getFormat();
     return new FeedItem(
         row.getId(),
         row.getClubId(),

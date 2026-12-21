@@ -18,7 +18,7 @@ public final class ResultRules {
   public static MatchSides sidesOfGameResult(
       PlayedGame game, Long callerId, Long partnerId, Instant now) {
     requireResultAllowed(game, now);
-    var others = game.activePlayerIds().stream().filter(id -> !id.equals(callerId)).toList();
+    List<Long> others = game.activePlayerIds().stream().filter(id -> !id.equals(callerId)).toList();
     return game.format() == GameFormat.SINGLES
         ? singlesSides(callerId, partnerId, others)
         : doublesSides(callerId, partnerId, others);
@@ -69,7 +69,7 @@ public final class ResultRules {
     if (!others.contains(partnerId)) {
       throw new InvalidMatchException("Your partner must be another player of the game");
     }
-    var opponents = others.stream().filter(id -> !id.equals(partnerId)).toList();
+    List<Long> opponents = others.stream().filter(id -> !id.equals(partnerId)).toList();
     return new MatchSides(List.of(callerId, partnerId), opponents);
   }
 }

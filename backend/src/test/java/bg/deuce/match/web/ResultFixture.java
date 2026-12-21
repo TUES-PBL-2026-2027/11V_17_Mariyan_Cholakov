@@ -32,7 +32,8 @@ final class ResultFixture {
   }
 
   MvcTestResult send(String method, String token, String uri, String json) {
-    var request = mvc.method(HttpMethod.valueOf(method)).uri(uri).header("Authorization", token);
+    MockMvcTester.MockMvcRequestBuilder request =
+        mvc.method(HttpMethod.valueOf(method)).uri(uri).header("Authorization", token);
     if (json != null) {
       request.contentType(MediaType.APPLICATION_JSON).content(json);
     }
@@ -54,9 +55,10 @@ final class ResultFixture {
 
   /** A game that started the given time ago; the others join it. */
   long startedGame(String author, String format, Duration startedAgo, String... others) {
-    var future = Instant.now().plus(Duration.ofDays(2)).plus(Duration.ofHours(2L * gamesCreated++));
-    var club = jdbc.queryForObject("SELECT min(id) FROM clubs", Long.class);
-    var body =
+    Instant future =
+        Instant.now().plus(Duration.ofDays(2)).plus(Duration.ofHours(2L * gamesCreated++));
+    Long club = jdbc.queryForObject("SELECT min(id) FROM clubs", Long.class);
+    String body =
         """
         {"clubId": %d, "format": "%s", "startsAt": "%s", "endsAt": "%s",
          "levelMin": 3.0, "levelMax": 4.0}
@@ -66,10 +68,10 @@ final class ResultFixture {
                 format,
                 future.truncatedTo(ChronoUnit.SECONDS),
                 future.truncatedTo(ChronoUnit.SECONDS).plus(Duration.ofHours(1)));
-    var created = send("POST", author, "/api/games", body);
+    MvcTestResult created = send("POST", author, "/api/games", body);
     assertThat(created).hasStatus(201);
     long id = idOf(created);
-    for (var other : List.of(others)) {
+    for (String other : List.of(others)) {
       assertThat(send("POST", other, "/api/games/" + id + "/join", null)).hasStatusOk();
     }
     moveStart(id, Instant.now().minus(startedAgo));
@@ -93,20 +95,20 @@ final class ResultFixture {
   }
 
   long createGroup(String admin) {
-    var group = send("POST", admin, "/api/groups", "{\"name\": \"Club\"}");
+    MvcTestResult group = send("POST", admin, "/api/groups", "{\"name\": \"Club\"}");
     assertThat(group).hasStatus(201);
     return idOf(group);
   }
 
   void joinGroup(String token, long groupId) {
-    var code =
+    String code =
         jdbc.queryForObject("SELECT invite_code FROM groups WHERE id = ?", String.class, groupId);
     assertThat(send("POST", token, "/api/groups/join/" + code, null)).hasStatusOk();
   }
 
   MvcTestResult enterPastResult(
       String token, long groupId, String format, Instant playedAt, String side1, String side2) {
-    var body =
+    String body =
         """
         {"format": "%s", "playedAt": "%s", "side1": %s, "side2": %s, "sets": %s}
         """

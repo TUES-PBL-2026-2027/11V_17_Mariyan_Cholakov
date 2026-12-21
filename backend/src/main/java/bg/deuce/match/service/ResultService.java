@@ -1,11 +1,13 @@
 package bg.deuce.match.service;
 
+import bg.deuce.game.domain.PlayedGame;
 import bg.deuce.game.service.GameService;
 import bg.deuce.group.service.GroupService;
 import bg.deuce.match.domain.GameResult;
 import bg.deuce.match.domain.InvalidMatchException;
 import bg.deuce.match.domain.Match;
 import bg.deuce.match.domain.MatchDetails;
+import bg.deuce.match.domain.MatchSides;
 import bg.deuce.match.domain.MatchSource;
 import bg.deuce.match.domain.NewMatch;
 import bg.deuce.match.domain.PastResult;
@@ -14,6 +16,8 @@ import bg.deuce.match.domain.ResultRules;
 import bg.deuce.match.repository.MatchRepository;
 import bg.deuce.user.service.ProfileService;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
 import java.util.stream.Stream;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -51,13 +55,13 @@ public class ResultService {
    */
   @Transactional
   public MatchDetails enterGameResult(Long callerId, Long gameId, GameResult result) {
-    var now = clock.instant();
-    var game = gameService.lockForResult(callerId, gameId);
+    Instant now = clock.instant();
+    PlayedGame game = gameService.lockForResult(callerId, gameId);
     if (matches.existsByGamePostId(gameId)) {
       throw new ResultAlreadyEnteredException();
     }
-    var sides = ResultRules.sidesOfGameResult(game, callerId, result.partnerId(), now);
-    var entered =
+    MatchSides sides = ResultRules.sidesOfGameResult(game, callerId, result.partnerId(), now);
+    NewMatch entered =
         new NewMatch(
             MatchSource.GAME,
             gameId,
@@ -74,13 +78,13 @@ public class ResultService {
   /** Only an admin of the group; the admin need not be one of the players. */
   @Transactional
   public MatchDetails enterPastResult(Long adminId, Long groupId, PastResult result) {
-    var now = clock.instant();
+    Instant now = clock.instant();
     groupService.requireAdmin(adminId, groupId);
     ResultRules.requireNotTooOld(result.playedAt(), now);
-    var players = Stream.concat(result.side1().stream(), result.side2().stream()).toList();
+    List<Long> players = Stream.concat(result.side1().stream(), result.side2().stream()).toList();
     players.forEach(this::requireProfile);
     players.forEach(playerId -> requireMemberOf(groupId, playerId));
-    var entered =
+    NewMatch entered =
         new NewMatch(
             MatchSource.PAST_RESULT,
             null,

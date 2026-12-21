@@ -61,7 +61,7 @@ abstract class ScoreAnswerTestBase {
     member = auth.registerPlayer("member@example.com", "Member", district);
     outsider = auth.registerPlayer("outsider@example.com", "Outsider", district);
     group = fixture.createGroup(admin);
-    for (var token : List.of(ivan, maria, petar, dana, member)) {
+    for (String token : List.of(ivan, maria, petar, dana, member)) {
       fixture.joinGroup(token, group);
     }
   }
@@ -81,7 +81,7 @@ abstract class ScoreAnswerTestBase {
     if (groupId != null) {
       jdbc.update("UPDATE game_posts SET group_id = ? WHERE id = ?", groupId, game);
     }
-    var entered = fixture.enterResult(enterer, game, "null", STRAIGHT_SETS);
+    MvcTestResult entered = fixture.enterResult(enterer, game, "null", STRAIGHT_SETS);
     assertThat(entered).hasStatus(201);
     return ResultFixture.idOf(entered);
   }
@@ -90,7 +90,7 @@ abstract class ScoreAnswerTestBase {
   long doublesMatch() {
     long game = fixture.startedGame(ivan, "DOUBLES", Duration.ofHours(2), maria, petar, dana);
     var partner = String.valueOf(fixture.userId(petar));
-    var entered = fixture.enterResult(ivan, game, partner, STRAIGHT_SETS);
+    MvcTestResult entered = fixture.enterResult(ivan, game, partner, STRAIGHT_SETS);
     assertThat(entered).hasStatus(201);
     return ResultFixture.idOf(entered);
   }

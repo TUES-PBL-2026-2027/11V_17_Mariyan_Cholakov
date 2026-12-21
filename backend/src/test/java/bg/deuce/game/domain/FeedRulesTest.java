@@ -14,7 +14,7 @@ class FeedRulesTest {
 
   @Test
   void check_nothingGiven_fillsDefaults() {
-    var filter = FeedRules.check(new FeedFilter(null, null, null, null, null, null, null));
+    FeedFilter filter = FeedRules.check(new FeedFilter(null, null, null, null, null, null, null));
 
     assertThat(filter.levelMin()).isEqualByComparingTo("2.5");
     assertThat(filter.levelMax()).isEqualByComparingTo("5.0");
@@ -26,7 +26,7 @@ class FeedRulesTest {
 
   @Test
   void check_levelsInTheWrongOrder_throws() {
-    var filter =
+    FeedFilter filter =
         new FeedFilter(new BigDecimal("4.0"), new BigDecimal("3.0"), null, null, null, null, null);
 
     assertRefused(filter);

@@ -22,7 +22,7 @@ public final class Score {
       throw new InvalidScoreException(
           "A match has between %d and %d sets".formatted(MIN_SETS, MAX_SETS));
     }
-    var copy = List.copyOf(sets);
+    List<MatchSet> copy = List.copyOf(sets);
     requireMatchTiebreakOnlyAsDecider(copy);
     requireDecidedAtTheEnd(copy);
     return new Score(copy);
@@ -39,7 +39,7 @@ public final class Score {
 
   private static void requireMatchTiebreakOnlyAsDecider(List<MatchSet> sets) {
     for (var index = 0; index < sets.size(); index++) {
-      var isDecider = index == MAX_SETS - 1;
+      boolean isDecider = index == MAX_SETS - 1;
       if (sets.get(index).isMatchTiebreak() && !isDecider) {
         throw new InvalidScoreException("A match tiebreak can only replace the third set");
       }
@@ -47,7 +47,7 @@ public final class Score {
   }
 
   private static void requireDecidedAtTheEnd(List<MatchSet> sets) {
-    var before = sets.subList(0, sets.size() - 1);
+    List<MatchSet> before = sets.subList(0, sets.size() - 1);
     if (isDecided(before)) {
       throw new InvalidScoreException("No set can be played after the match is decided");
     }

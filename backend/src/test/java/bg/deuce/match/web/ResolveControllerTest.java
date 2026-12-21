@@ -3,11 +3,14 @@ package bg.deuce.match.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.deuce.TestcontainersConfiguration;
+import bg.deuce.common.MatchConfirmedEvent;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.event.RecordApplicationEvents;
+import org.springframework.test.json.AbstractJsonContentAssert;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -24,10 +27,10 @@ class ResolveControllerTest extends ScoreAnswerTestBase {
   void resolve_keptScore_resolvesTheMatchAndPublishesTheEvent() {
     long match = disputedGroupMatch(WRONG_SCORE_WITH_PROPOSAL);
 
-    var response = resolve(admin, match, "KEPT_SCORE");
+    MvcTestResult response = resolve(admin, match, "KEPT_SCORE");
 
     assertThat(response).hasStatusOk();
-    var json = assertThat(response).bodyJson();
+    AbstractJsonContentAssert<?> json = assertThat(response).bodyJson();
     json.extractingPath("$.status").isEqualTo("RESOLVED");
     json.extractingPath("$.winnerSide").isEqualTo(1);
     json.extractingPath("$.sets[0].games1").isEqualTo(6);
@@ -39,7 +42,7 @@ class ResolveControllerTest extends ScoreAnswerTestBase {
                 "SELECT resolved_by FROM disputes WHERE match_id = ?", Long.class, match))
         .isEqualTo(fixture.userId(admin));
     assertThat(confirmedEvents()).hasSize(1);
-    var event = confirmedEvents().getFirst();
+    MatchConfirmedEvent event = confirmedEvents().getFirst();
     assertThat(event.matchId()).isEqualTo(match);
     assertThat(event.winnerSide()).isEqualTo(1);
     assertThat(event.confirmedAt()).isEqualTo(confirmedAtOf(match));
@@ -49,10 +52,10 @@ class ResolveControllerTest extends ScoreAnswerTestBase {
   void resolve_usedProposal_replacesTheSetsFlipsTheWinnerAndPublishesTheEvent() {
     long match = disputedGroupMatch(WRONG_SCORE_WITH_PROPOSAL);
 
-    var response = resolve(admin, match, "USED_PROPOSAL");
+    MvcTestResult response = resolve(admin, match, "USED_PROPOSAL");
 
     assertThat(response).hasStatusOk();
-    var json = assertThat(response).bodyJson();
+    AbstractJsonContentAssert<?> json = assertThat(response).bodyJson();
     json.extractingPath("$.status").isEqualTo("RESOLVED");
     json.extractingPath("$.winnerSide").isEqualTo(2);
     json.extractingPath("$.sets[0].games1").isEqualTo(2);
@@ -68,7 +71,7 @@ class ResolveControllerTest extends ScoreAnswerTestBase {
   void resolve_voided_voidsTheMatchWithoutAnEvent() {
     long match = disputedGroupMatch(WRONG_SCORE_WITH_PROPOSAL);
 
-    var response = resolve(admin, match, "VOIDED");
+    MvcTestResult response = resolve(admin, match, "VOIDED");
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$.status").isEqualTo("VOIDED");
@@ -153,7 +156,7 @@ class ResolveControllerTest extends ScoreAnswerTestBase {
 
   @Test
   void resolve_anAdminWhoPlayedInTheMatch_mayResolveIt() {
-    var promoted =
+    MvcTestResult promoted =
         fixture.send(
             "PATCH",
             admin,
@@ -171,7 +174,7 @@ class ResolveControllerTest extends ScoreAnswerTestBase {
   @Test
   void resolve_missingOrUnknownOutcome_returnsBadRequest() {
     long match = disputedGroupMatch(DIDNT_PLAY);
-    var uri = "/api/matches/" + match + "/resolve";
+    String uri = "/api/matches/" + match + "/resolve";
 
     assertThat(fixture.send("POST", admin, uri, "{}")).hasStatus(400);
     assertThat(fixture.send("POST", admin, uri, "{\"outcome\": \"SPLIT\"}")).hasStatus(400);

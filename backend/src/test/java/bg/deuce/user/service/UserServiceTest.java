@@ -41,9 +41,9 @@ class UserServiceTest {
   void register_newEmail_storesHashedPasswordAndLowercaseEmail() {
     service.register("  Ivan@Example.COM ", PASSWORD, " Ivan ");
 
-    var captor = ArgumentCaptor.forClass(User.class);
+    ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
     verify(users).saveAndFlush(captor.capture());
-    var saved = captor.getValue();
+    User saved = captor.getValue();
     assertThat(saved.getEmail()).isEqualTo("ivan@example.com");
     assertThat(saved.getDisplayName()).isEqualTo("Ivan");
     assertThat(saved.getPasswordHash()).isNotEqualTo(PASSWORD);
@@ -94,7 +94,7 @@ class UserServiceTest {
 
   @Test
   void authenticate_accountWithoutPassword_throwsInvalidCredentials() {
-    var googleOnly = mock(User.class);
+    User googleOnly = mock(User.class);
     when(googleOnly.getPasswordHash()).thenReturn(null);
     when(users.findByEmail("g@example.com")).thenReturn(Optional.of(googleOnly));
 

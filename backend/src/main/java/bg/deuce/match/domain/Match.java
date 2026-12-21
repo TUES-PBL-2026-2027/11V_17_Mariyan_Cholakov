@@ -91,8 +91,8 @@ public class Match extends BaseEntity {
 
   /** Checks the match and returns it waiting for the other side to confirm the score. */
   public static Match record(NewMatch match, Instant now) {
-    var playedAt = microseconds(match.playedAt());
-    var recordedAt = microseconds(now);
+    Instant playedAt = microseconds(match.playedAt());
+    Instant recordedAt = microseconds(now);
     requireValidSource(match);
     requireValidPlayers(match);
     requirePlayedBy(playedAt, recordedAt);
@@ -204,11 +204,11 @@ public class Match extends BaseEntity {
    * (a group admin adding an old result), every player is.
    */
   boolean isOnAnsweringSide(Long userId) {
-    var side = sideOf(userId);
+    OptionalInt side = sideOf(userId);
     if (side.isEmpty()) {
       return false;
     }
-    var entererSide = sideOf(enteredBy);
+    OptionalInt entererSide = sideOf(enteredBy);
     return entererSide.isEmpty() || entererSide.getAsInt() != side.getAsInt();
   }
 
@@ -227,14 +227,14 @@ public class Match extends BaseEntity {
   }
 
   private static void requireValidSource(NewMatch match) {
-    var fromGame = match.source() == MatchSource.GAME;
+    boolean fromGame = match.source() == MatchSource.GAME;
     if (fromGame != (match.gamePostId() != null)) {
       throw new InvalidMatchException("A game post belongs to a match from a game, and only to it");
     }
   }
 
   private static void requireValidPlayers(NewMatch match) {
-    var perSide = match.format().playersPerSide();
+    int perSide = match.format().playersPerSide();
     if (match.side1().size() != perSide || match.side2().size() != perSide) {
       throw new InvalidMatchException(
           "A %s match has %d player(s) on each side".formatted(match.format(), perSide));

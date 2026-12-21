@@ -67,7 +67,7 @@ public class GroupService {
   /** Whoever holds the code may join; this is the one way a non-member gets to see a group. */
   @Transactional
   public GroupDetails join(Long userId, String inviteCode) {
-    var group = groups.findByInviteCode(inviteCode).orElseThrow(GroupNotFoundException::new);
+    Group group = groups.findByInviteCode(inviteCode).orElseThrow(GroupNotFoundException::new);
     if (members.existsByGroupIdAndUserId(group.getId(), userId)) {
       throw new AlreadyMemberException();
     }
@@ -83,8 +83,8 @@ public class GroupService {
 
   @Transactional(readOnly = true)
   public GroupDetails get(Long userId, Long groupId) {
-    var membership = requireMembership(groupId, userId);
-    var group = groups.findById(groupId).orElseThrow(GroupNotFoundException::new);
+    GroupMember membership = requireMembership(groupId, userId);
+    Group group = groups.findById(groupId).orElseThrow(GroupNotFoundException::new);
     return GroupDetails.of(group, membership.getRole(), members.countByGroupId(groupId));
   }
 
@@ -127,7 +127,7 @@ public class GroupService {
   public Member changeRole(Long callerId, Long groupId, RoleChange change) {
     lockGroup(groupId);
     GroupRules.requireAdmin(requireMembership(groupId, callerId));
-    var target = requireTarget(groupId, change.targetId());
+    GroupMember target = requireTarget(groupId, change.targetId());
     GroupRules.checkRoleChange(
         target, change.newRole(), members.countByGroupIdAndRole(groupId, GroupRole.ADMIN));
     target.changeRole(change.newRole());
@@ -142,10 +142,10 @@ public class GroupService {
   @Transactional
   public void removeMember(Long callerId, Long groupId, Long targetId) {
     lockGroup(groupId);
-    var caller = requireMembership(groupId, callerId);
+    GroupMember caller = requireMembership(groupId, callerId);
     // Checked before looking the target up, so a plain member cannot probe who is in the group.
     GroupRules.requireMayRemove(caller, targetId);
-    var target = callerId.equals(targetId) ? caller : requireTarget(groupId, targetId);
+    GroupMember target = callerId.equals(targetId) ? caller : requireTarget(groupId, targetId);
     GroupRules.checkRemoval(target, members.countByGroupIdAndRole(groupId, GroupRole.ADMIN));
     members.delete(target);
     members.flush();
@@ -154,7 +154,7 @@ public class GroupService {
   /** Only an admin. Every membership ends, and listeners deal with what belonged to the group. */
   @Transactional
   public void delete(Long callerId, Long groupId) {
-    var group = lockGroup(groupId);
+    Group group = lockGroup(groupId);
     GroupRules.requireAdmin(requireMembership(groupId, callerId));
     group.delete(clock.instant());
     members.deleteByGroupId(groupId);
@@ -164,8 +164,8 @@ public class GroupService {
   /** Only an admin. Removes the way back in for anyone who still has the old code. */
   @Transactional
   public GroupDetails replaceInviteCode(Long callerId, Long groupId) {
-    var group = lockGroup(groupId);
-    var caller = requireMembership(groupId, callerId);
+    Group group = lockGroup(groupId);
+    GroupMember caller = requireMembership(groupId, callerId);
     GroupRules.requireAdmin(caller);
     group.replaceInviteCode(freeInviteCode());
     try {

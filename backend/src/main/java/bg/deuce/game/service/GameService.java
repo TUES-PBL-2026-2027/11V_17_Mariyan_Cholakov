@@ -1,5 +1,6 @@
 package bg.deuce.game.service;
 
+import bg.deuce.club.domain.Club;
 import bg.deuce.club.service.ClubService;
 import bg.deuce.common.InviteCodeGenerator;
 import bg.deuce.game.domain.GameDetails;
@@ -19,6 +20,8 @@ import bg.deuce.group.service.GroupService;
 import bg.deuce.user.service.ProfileService;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,30 +60,30 @@ public class GameService {
   /** The author is the first player, saved in the same transaction as the game. */
   @Transactional
   public GameDetails create(Long authorId, NewGame requested) {
-    var newGame = GameRules.check(requested, clock.instant());
+    NewGame newGame = GameRules.check(requested, clock.instant());
     requireProfile(authorId);
     if (newGame.groupId() != null && !groupService.isMember(authorId, newGame.groupId())) {
       throw new GroupNotFoundException();
     }
-    var club = clubService.getById(newGame.clubId());
+    Club club = clubService.getById(newGame.clubId());
     requireFree(authorId, newGame.startsAt(), newGame.endsAt());
-    var game = save(GamePost.open(authorId, freeShareCode(), newGame));
+    GamePost game = save(GamePost.open(authorId, freeShareCode(), newGame));
     participants.save(GameParticipant.of(game.getId(), authorId));
     return GameDetails.of(game, club.getName(), participants.findPlayers(game.getId()));
   }
 
   @Transactional(readOnly = true)
   public GameDetails get(Long userId, Long gameId) {
-    var game = games.findById(gameId).orElseThrow(GameNotFoundException::new);
+    GamePost game = games.findById(gameId).orElseThrow(GameNotFoundException::new);
     requireVisible(game, userId);
     return details(game);
   }
 
   @Transactional
   public GameDetails join(Long userId, Long gameId) {
-    var game = lockVisible(userId, gameId);
+    GamePost game = lockVisible(userId, gameId);
     requireProfile(userId);
-    var existing = participants.findByGamePostIdAndUserId(gameId, userId);
+    Optional<GameParticipant> existing = participants.findByGamePostIdAndUserId(gameId, userId);
     game.join(
         existing.filter(GameParticipant::isActive).isPresent(),
         participants.countByGamePostIdAndLeftAtIsNull(gameId),
@@ -93,10 +96,10 @@ public class GameService {
 
   @Transactional
   public GameDetails leave(Long userId, Long gameId) {
-    var game = lockVisible(userId, gameId);
-    var active =
+    GamePost game = lockVisible(userId, gameId);
+    Optional<GameParticipant> active =
         participants.findByGamePostIdAndUserId(gameId, userId).filter(GameParticipant::isActive);
-    var now = clock.instant();
+    Instant now = clock.instant();
     game.leave(userId, active.isPresent(), now);
     active.ifPresent(participant -> participant.leave(now));
     return details(game);
@@ -104,7 +107,7 @@ public class GameService {
 
   @Transactional
   public GameDetails cancel(Long userId, Long gameId) {
-    var game = lockVisible(userId, gameId);
+    GamePost game = lockVisible(userId, gameId);
     game.cancel(userId, clock.instant());
     return details(game);
   }
@@ -116,8 +119,8 @@ public class GameService {
    */
   @Transactional
   public PlayedGame lockForResult(Long userId, Long gameId) {
-    var game = games.findByIdForUpdate(gameId).orElseThrow(GameNotFoundException::new);
-    var playerIds = participants.findPlayers(gameId).stream().map(Player::userId).toList();
+    GamePost game = games.findByIdForUpdate(gameId).orElseThrow(GameNotFoundException::new);
+    List<Long> playerIds = participants.findPlayers(gameId).stream().map(Player::userId).toList();
     if (!playerIds.contains(userId)) {
       throw new GameNotFoundException();
     }
@@ -137,7 +140,7 @@ public class GameService {
   }
 
   private GamePost lockVisible(Long userId, Long gameId) {
-    var game = games.findByIdForUpdate(gameId).orElseThrow(GameNotFoundException::new);
+    GamePost game = games.findByIdForUpdate(gameId).orElseThrow(GameNotFoundException::new);
     requireVisible(game, userId);
     return game;
   }
@@ -161,7 +164,7 @@ public class GameService {
   }
 
   private GameDetails details(GamePost game) {
-    var club = clubService.getById(game.getClubId());
+    Club club = clubService.getById(game.getClubId());
     return GameDetails.of(game, club.getName(), participants.findPlayers(game.getId()));
   }
 

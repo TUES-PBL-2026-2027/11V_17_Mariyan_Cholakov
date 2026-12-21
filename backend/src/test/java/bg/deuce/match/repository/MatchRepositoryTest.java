@@ -24,6 +24,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,15 +64,15 @@ class MatchRepositoryTest {
 
   @Test
   void save_pastResult_keepsSetsInOrderPlayersAndWinner() {
-    var score =
+    Score score =
         Score.of(
             List.of(
                 MatchSet.withTiebreak(6, 7, new Tiebreak(5, 7)),
                 MatchSet.of(6, 4),
                 MatchSet.matchTiebreak(10, 8)));
-    var saved = matches.saveAndFlush(Match.record(pastResult(score), NOW));
+    Match saved = matches.saveAndFlush(Match.record(pastResult(score), NOW));
 
-    var reloaded = matches.findById(saved.getId()).orElseThrow();
+    Match reloaded = matches.findById(saved.getId()).orElseThrow();
 
     assertThat(reloaded.score()).isEqualTo(score);
     assertThat(reloaded.getWinnerSide()).isEqualTo(1);
@@ -89,11 +91,11 @@ class MatchRepositoryTest {
 
   @Test
   void save_matchTiebreak_storesNoGames() {
-    var score =
+    Score score =
         Score.of(List.of(MatchSet.of(6, 4), MatchSet.of(3, 6), MatchSet.matchTiebreak(10, 8)));
-    var saved = matches.saveAndFlush(Match.record(pastResult(score), NOW));
+    Match saved = matches.saveAndFlush(Match.record(pastResult(score), NOW));
 
-    var row =
+    Map<String, Object> row =
         jdbc.queryForMap(
             "SELECT games_side1, tiebreak_side1, is_match_tiebreak FROM match_sets"
                 + " WHERE match_id = ? AND set_no = 3",
@@ -106,9 +108,9 @@ class MatchRepositoryTest {
 
   @Test
   void save_gameMatch_isTiedToTheGamePost() {
-    var clubId = jdbc.queryForObject("SELECT id FROM clubs LIMIT 1", Long.class);
-    var start = NOW.plus(Duration.ofDays(1));
-    var terms =
+    Long clubId = jdbc.queryForObject("SELECT id FROM clubs LIMIT 1", Long.class);
+    Instant start = NOW.plus(Duration.ofDays(1));
+    NewGame terms =
         new NewGame(
             clubId,
             null,
@@ -119,9 +121,9 @@ class MatchRepositoryTest {
             new BigDecimal("4.0"),
             false,
             null);
-    var post = games.saveAndFlush(GamePost.open(first, "ABCDEFGHJK", terms));
+    GamePost post = games.saveAndFlush(GamePost.open(first, "ABCDEFGHJK", terms));
     var score = Score.of(List.of(MatchSet.of(6, 3), MatchSet.of(6, 4)));
-    var game =
+    NewMatch game =
         new NewMatch(
             MatchSource.GAME,
             post.getId(),
@@ -133,9 +135,9 @@ class MatchRepositoryTest {
             List.of(second),
             score);
 
-    var saved = matches.saveAndFlush(Match.record(game, NOW));
+    Match saved = matches.saveAndFlush(Match.record(game, NOW));
 
-    var reloaded = matches.findById(saved.getId()).orElseThrow();
+    Match reloaded = matches.findById(saved.getId()).orElseThrow();
     assertThat(reloaded.getSource()).isEqualTo(MatchSource.GAME);
     assertThat(reloaded.getGamePostId()).isEqualTo(post.getId());
     assertThat(reloaded.canAnswer(second)).isTrue();
@@ -146,7 +148,7 @@ class MatchRepositoryTest {
     var match = Match.record(pastResult(simpleScore()), NOW);
     match.confirm(second, NOW.plusSeconds(60));
 
-    var reloaded = matches.findById(matches.saveAndFlush(match).getId()).orElseThrow();
+    Match reloaded = matches.findById(matches.saveAndFlush(match).getId()).orElseThrow();
 
     assertThat(reloaded.getStatus()).isEqualTo(MatchStatus.CONFIRMED);
     assertThat(reloaded.getConfirmedBy()).isEqualTo(second);
@@ -158,7 +160,7 @@ class MatchRepositoryTest {
     var match = Match.record(pastResult(simpleScore()), NOW);
     match.autoConfirm(NOW.plus(Duration.ofHours(48)));
 
-    var reloaded = matches.findById(matches.saveAndFlush(match).getId()).orElseThrow();
+    Match reloaded = matches.findById(matches.saveAndFlush(match).getId()).orElseThrow();
 
     assertThat(reloaded.getStatus()).isEqualTo(MatchStatus.CONFIRMED);
     assertThat(reloaded.getConfirmedBy()).isNull();
@@ -170,7 +172,7 @@ class MatchRepositoryTest {
     var match = Match.record(pastResult(simpleScore()), NOW);
     match.dispute(second, NOW);
 
-    var reloaded = matches.findById(matches.saveAndFlush(match).getId()).orElseThrow();
+    Match reloaded = matches.findById(matches.saveAndFlush(match).getId()).orElseThrow();
 
     assertThat(reloaded.getStatus()).isEqualTo(MatchStatus.DISPUTED);
     assertThat(reloaded.getConfirmedAt()).isNull();
@@ -180,12 +182,12 @@ class MatchRepositoryTest {
   void save_resolvedMatchWithCorrectedScore_replacesTheSets() {
     var match = Match.record(pastResult(simpleScore()), NOW);
     match.dispute(second, NOW);
-    var corrected =
+    Score corrected =
         Score.of(List.of(MatchSet.of(4, 6), MatchSet.of(6, 3), MatchSet.matchTiebreak(8, 10)));
     match.resolve(corrected, NOW.plusSeconds(5));
 
-    var saved = matches.saveAndFlush(match);
-    var reloaded = matches.findById(saved.getId()).orElseThrow();
+    Match saved = matches.saveAndFlush(match);
+    Match reloaded = matches.findById(saved.getId()).orElseThrow();
 
     assertThat(reloaded.getStatus()).isEqualTo(MatchStatus.RESOLVED);
     assertThat(reloaded.score()).isEqualTo(corrected);
@@ -203,7 +205,7 @@ class MatchRepositoryTest {
     match.dispute(second, NOW);
     match.voidMatch();
 
-    var reloaded = matches.findById(matches.saveAndFlush(match).getId()).orElseThrow();
+    Match reloaded = matches.findById(matches.saveAndFlush(match).getId()).orElseThrow();
 
     assertThat(reloaded.getStatus()).isEqualTo(MatchStatus.VOIDED);
     assertThat(reloaded.getConfirmedAt()).isNull();
@@ -211,11 +213,11 @@ class MatchRepositoryTest {
 
   @Test
   void findByIdForUpdate_returnsTheMatchWithItsSetsAndPlayers() {
-    var saved = matches.saveAndFlush(Match.record(pastResult(simpleScore()), NOW));
+    Match saved = matches.saveAndFlush(Match.record(pastResult(simpleScore()), NOW));
 
-    var locked =
+    Integer locked =
         transaction.execute(status -> {
-          var match = matches.findByIdForUpdate(saved.getId()).orElseThrow();
+          Match match = matches.findByIdForUpdate(saved.getId()).orElseThrow();
           return match.score().sets().size() + match.getPlayers().size();
         });
 
@@ -224,14 +226,14 @@ class MatchRepositoryTest {
 
   @Test
   void findByIdForUpdate_unknownMatch_isEmpty() {
-    var found = transaction.execute(status -> matches.findByIdForUpdate(-1L));
+    Optional<Match> found = transaction.execute(status -> matches.findByIdForUpdate(-1L));
 
     assertThat(found).isEmpty();
   }
 
   @Test
   void existsByGamePostId_onlyForAMatchTiedToThatGame() {
-    var saved = matches.saveAndFlush(Match.record(pastResult(simpleScore()), NOW));
+    Match saved = matches.saveAndFlush(Match.record(pastResult(simpleScore()), NOW));
 
     assertThat(saved.getGamePostId()).isNull();
     assertThat(matches.existsByGamePostId(-1L)).isFalse();

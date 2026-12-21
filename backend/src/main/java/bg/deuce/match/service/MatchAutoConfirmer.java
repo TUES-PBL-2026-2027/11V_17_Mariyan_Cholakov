@@ -1,7 +1,9 @@
 package bg.deuce.match.service;
 
+import bg.deuce.match.domain.Match;
 import bg.deuce.match.repository.MatchRepository;
 import java.time.Instant;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,11 +25,11 @@ public class MatchAutoConfirmer {
    */
   @Transactional
   public boolean confirm(Long matchId, Instant now) {
-    var due = matches.findDueForUpdate(matchId, now);
+    Optional<Match> due = matches.findDueForUpdate(matchId, now);
     if (due.isEmpty()) {
       return false;
     }
-    var match = due.get();
+    Match match = due.get();
     match.autoConfirm(now);
     confirmedPublisher.publish(match);
     return true;

@@ -25,7 +25,7 @@ public final class AuthTestSupport {
         {"email": "%s", "password": "%s", "displayName": "%s"}
         """
             .formatted(email, PASSWORD, displayName));
-    var login =
+    MvcTestResult login =
         post(
             "/api/auth/login",
             """
@@ -37,8 +37,8 @@ public final class AuthTestSupport {
 
   /** Posting and joining games needs a profile. */
   public String registerPlayer(String email, String displayName, long districtId) {
-    var token = registerAndLogin(email, displayName);
-    var saved =
+    String token = registerAndLogin(email, displayName);
+    MvcTestResult saved =
         mvc.put()
             .uri("/api/me/profile")
             .header("Authorization", token)

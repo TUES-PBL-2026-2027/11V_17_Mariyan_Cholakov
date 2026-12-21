@@ -40,7 +40,7 @@ class DistrictControllerTest {
 
   @Test
   void list_withToken_returnsAll24DistrictsOrderedByName() {
-    var response =
+    MvcTestResult response =
         mvc.get()
             .uri("/api/districts")
             .header("Authorization", "Bearer " + registerAndLogin())
@@ -66,7 +66,7 @@ class DistrictControllerTest {
         {"email": "%s", "password": "%s", "displayName": "Ivan"}
         """
             .formatted(EMAIL, PASSWORD));
-    var login = post("/api/auth/login", credentials);
+    MvcTestResult login = post("/api/auth/login", credentials);
     return (String) assertThat(login).bodyJson().extractingPath("$.token").actual();
   }
 

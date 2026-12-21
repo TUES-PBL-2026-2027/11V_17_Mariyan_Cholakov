@@ -3,6 +3,7 @@ package bg.deuce.game.service;
 import bg.deuce.game.domain.FeedFilter;
 import bg.deuce.game.domain.FeedItem;
 import bg.deuce.game.domain.FeedPage;
+import bg.deuce.game.domain.FeedRow;
 import bg.deuce.game.domain.FeedRules;
 import bg.deuce.game.domain.FeedSearch;
 import bg.deuce.game.repository.GamePostRepository;
@@ -10,6 +11,7 @@ import bg.deuce.group.domain.GroupNotFoundException;
 import bg.deuce.group.service.GroupService;
 import bg.deuce.user.service.ProfileService;
 import java.time.Clock;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,13 +37,14 @@ public class FeedService {
 
   @Transactional(readOnly = true)
   public FeedPage list(Long userId, FeedFilter requested) {
-    var filter = FeedRules.check(requested);
-    var districtId = profileService.get(userId).districtId();
+    FeedFilter filter = FeedRules.check(requested);
+    Long districtId = profileService.get(userId).districtId();
     if (filter.groupId() != null && !groupService.isMember(userId, filter.groupId())) {
       throw new GroupNotFoundException();
     }
-    var rows = games.findFeed(new FeedSearch(userId, districtId, clock.instant(), filter));
-    var items = rows.stream().limit(filter.size()).map(FeedItem::from).toList();
+    List<FeedRow> rows =
+        games.findFeed(new FeedSearch(userId, districtId, clock.instant(), filter));
+    List<FeedItem> items = rows.stream().limit(filter.size()).map(FeedItem::from).toList();
     return new FeedPage(items, filter.page(), filter.size(), rows.size() > filter.size());
   }
 }

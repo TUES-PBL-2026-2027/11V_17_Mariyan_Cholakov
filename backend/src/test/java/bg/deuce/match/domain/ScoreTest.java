@@ -33,7 +33,7 @@ class ScoreTest {
 
   @Test
   void of_threeSetsWithNormalDecider_winnerWonTheThird() {
-    var score =
+    Score score =
         Score.of(List.of(SIDE1_WINS, SIDE2_WINS, MatchSet.withTiebreak(6, 7, new Tiebreak(4, 7))));
 
     assertThat(score.winnerSide()).isEqualTo(2);
@@ -89,14 +89,14 @@ class ScoreTest {
 
   @Test
   void of_fourSets_throws() {
-    var sets = List.of(SIDE1_WINS, SIDE2_WINS, SIDE1_WINS, SIDE2_WINS);
+    List<MatchSet> sets = List.of(SIDE1_WINS, SIDE2_WINS, SIDE1_WINS, SIDE2_WINS);
 
     assertThatThrownBy(() -> Score.of(sets)).isInstanceOf(InvalidScoreException.class);
   }
 
   @Test
   void sets_returnsUnmodifiableCopy() {
-    var source = new ArrayList<>(List.of(SIDE1_WINS));
+    ArrayList<MatchSet> source = new ArrayList<>(List.of(SIDE1_WINS));
     var score = Score.of(source);
     source.add(SIDE1_WINS);
 

@@ -1,5 +1,6 @@
 package bg.deuce.user.service;
 
+import bg.deuce.club.domain.District;
 import bg.deuce.club.service.DistrictService;
 import bg.deuce.rating.domain.Ntrp;
 import bg.deuce.rating.service.RatingService;
@@ -9,6 +10,7 @@ import bg.deuce.user.domain.ProfileData;
 import bg.deuce.user.domain.ProfileNotFoundException;
 import bg.deuce.user.domain.ProfileSavedConcurrentlyException;
 import bg.deuce.user.repository.PlayerProfileRepository;
+import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,11 +39,11 @@ public class ProfileService {
   public Profile save(Long userId, ProfileData data) {
     // Validated first so a bad NTRP is refused before anything is read or written.
     var valid = new ProfileData(Ntrp.validate(data.ntrp()), data.birthYear(), data.districtId());
-    var district = districts.getById(valid.districtId());
+    District district = districts.getById(valid.districtId());
 
-    var existing = profiles.findByUserId(userId);
+    Optional<PlayerProfile> existing = profiles.findByUserId(userId);
     if (existing.isPresent()) {
-      var profile = existing.get();
+      PlayerProfile profile = existing.get();
       profile.update(valid, district);
       return Profile.from(profile);
     }

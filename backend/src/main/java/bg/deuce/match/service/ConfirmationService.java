@@ -1,5 +1,6 @@
 package bg.deuce.match.service;
 
+import bg.deuce.match.domain.Match;
 import bg.deuce.match.domain.MatchDetails;
 import java.time.Clock;
 import org.springframework.stereotype.Service;
@@ -31,7 +32,7 @@ public class ConfirmationService {
    */
   @Transactional
   public MatchDetails confirm(Long callerId, Long matchId) {
-    var match = access.findForUpdate(callerId, matchId);
+    Match match = access.findForUpdate(callerId, matchId);
     match.confirm(callerId, clock.instant());
     confirmedPublisher.publish(match);
     return assembler.assemble(match, callerId);

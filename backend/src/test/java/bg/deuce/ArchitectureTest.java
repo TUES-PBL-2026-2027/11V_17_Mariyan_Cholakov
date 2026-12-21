@@ -68,7 +68,7 @@ class ArchitectureTest {
       slices().matching("bg.deuce.(*)..").should().beFreeOfCycles();
 
   private static ArchCondition<JavaClass> notUseAnotherFeaturesRepository() {
-    var isRepository =
+    DescribedPredicate<JavaClass> isRepository =
         DescribedPredicate.describe(
             "is a repository",
             (JavaClass c) ->

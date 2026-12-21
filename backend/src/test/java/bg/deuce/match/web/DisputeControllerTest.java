@@ -8,6 +8,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.event.RecordApplicationEvents;
+import org.springframework.test.json.AbstractJsonContentAssert;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -24,10 +26,10 @@ class DisputeControllerTest extends ScoreAnswerTestBase {
   void dispute_byTheOpponentOfAGroupMatch_marksItDisputedAndReturnsTheDispute() {
     long match = singlesMatch(group);
 
-    var response = dispute(maria, match, WRONG_SCORE_WITH_PROPOSAL);
+    MvcTestResult response = dispute(maria, match, WRONG_SCORE_WITH_PROPOSAL);
 
     assertThat(response).hasStatusOk();
-    var json = assertThat(response).bodyJson();
+    AbstractJsonContentAssert<?> json = assertThat(response).bodyJson();
     json.extractingPath("$.status").isEqualTo("DISPUTED");
     json.extractingPath("$.canAnswer").isEqualTo(false);
     json.extractingPath("$.dispute.reason").isEqualTo("WRONG_SCORE");
@@ -45,8 +47,8 @@ class DisputeControllerTest extends ScoreAnswerTestBase {
     long match = singlesMatch(group);
     assertThat(dispute(maria, match, WRONG_SCORE_WITH_PROPOSAL)).hasStatusOk();
 
-    var single = fixture.send("GET", member, "/api/matches/" + match, null);
-    var list = fixture.send("GET", ivan, "/api/me/matches?status=DISPUTED", null);
+    MvcTestResult single = fixture.send("GET", member, "/api/matches/" + match, null);
+    MvcTestResult list = fixture.send("GET", ivan, "/api/me/matches?status=DISPUTED", null);
 
     assertThat(single).bodyJson().extractingPath("$.dispute.reason").isEqualTo("WRONG_SCORE");
     assertThat(list)
@@ -59,7 +61,7 @@ class DisputeControllerTest extends ScoreAnswerTestBase {
   void dispute_withoutAProposalForAReasonThatDoesNotNeedOne_isAccepted() {
     long match = singlesMatch(group);
 
-    var response = dispute(maria, match, DIDNT_PLAY);
+    MvcTestResult response = dispute(maria, match, DIDNT_PLAY);
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$.dispute.proposedSets").isNull();
@@ -87,7 +89,7 @@ class DisputeControllerTest extends ScoreAnswerTestBase {
   void dispute_withEmptyOrTooManyProposedSets_returnsBadRequest() {
     long match = singlesMatch(group);
     var four = "{\"games1\":6,\"games2\":0}";
-    var tooMany = "[" + String.join(",", four, four, four, four) + "]";
+    String tooMany = "[" + String.join(",", four, four, four, four) + "]";
 
     assertThat(dispute(maria, match, "{\"reason\": \"OTHER\", \"proposedSets\": []}"))
         .hasStatus(400);
@@ -158,7 +160,7 @@ class DisputeControllerTest extends ScoreAnswerTestBase {
   void dispute_aMatchOutsideAnyGroup_isVoidedAtOnce() {
     long match = singlesMatch(null);
 
-    var response = dispute(maria, match, WRONG_SCORE_WITH_PROPOSAL);
+    MvcTestResult response = dispute(maria, match, WRONG_SCORE_WITH_PROPOSAL);
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$.status").isEqualTo("VOIDED");
@@ -176,7 +178,7 @@ class DisputeControllerTest extends ScoreAnswerTestBase {
     long match = singlesMatch(group);
     assertThat(fixture.send("DELETE", admin, "/api/groups/" + group, null)).hasStatus(204);
 
-    var response = dispute(maria, match, DIDNT_PLAY);
+    MvcTestResult response = dispute(maria, match, DIDNT_PLAY);
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$.status").isEqualTo("VOIDED");

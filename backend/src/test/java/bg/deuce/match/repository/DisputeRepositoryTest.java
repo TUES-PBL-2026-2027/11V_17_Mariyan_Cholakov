@@ -76,20 +76,20 @@ class DisputeRepositoryTest {
 
   @Test
   void save_proposedSets_roundTripThroughJsonbWithEveryKindOfSet() {
-    var proposal =
+    Score proposal =
         Score.of(
             List.of(
                 MatchSet.withTiebreak(6, 7, new Tiebreak(5, 7)),
                 MatchSet.of(6, 4),
                 MatchSet.matchTiebreak(8, 10)));
-    var saved =
+    Dispute saved =
         disputes.saveAndFlush(
             Dispute.raise(
                 matchId,
                 second,
                 new DisputeReport(DisputeReason.WRONG_SCORE, "see you", proposal)));
 
-    var reloaded = disputes.findByMatchId(matchId).orElseThrow();
+    Dispute reloaded = disputes.findByMatchId(matchId).orElseThrow();
 
     assertThat(reloaded.getId()).isEqualTo(saved.getId());
     assertThat(reloaded.getProposedSets())
@@ -111,12 +111,12 @@ class DisputeRepositoryTest {
 
   @Test
   void save_withoutProposal_storesNullAndResolutionRoundTrips() {
-    var dispute =
+    Dispute dispute =
         Dispute.raise(matchId, second, new DisputeReport(DisputeReason.DIDNT_PLAY, null, null));
     dispute.resolve(DisputeResolution.VOIDED, null, NOW);
     disputes.saveAndFlush(dispute);
 
-    var reloaded = disputes.findByMatchId(matchId).orElseThrow();
+    Dispute reloaded = disputes.findByMatchId(matchId).orElseThrow();
 
     assertThat(reloaded.getProposedSets()).isNull();
     assertThat(reloaded.proposal()).isEmpty();

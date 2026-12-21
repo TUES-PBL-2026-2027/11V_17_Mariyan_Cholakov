@@ -3,6 +3,7 @@ package bg.deuce.user.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.deuce.TestcontainersConfiguration;
+import bg.deuce.rating.domain.Rating;
 import bg.deuce.rating.repository.RatingRepository;
 import bg.deuce.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,7 +46,7 @@ class ProfileControllerTest {
 
   @Test
   void put_withoutToken_returnsUnauthorized() {
-    var response =
+    MvcTestResult response =
         mvc.put()
             .uri(PROFILE_URI)
             .contentType(MediaType.APPLICATION_JSON)
@@ -62,14 +63,14 @@ class ProfileControllerTest {
 
   @Test
   void put_validProfile_returnsProfileAndSeedsRating() {
-    var response = put(body("4.0", 1990, districtId));
+    MvcTestResult response = put(body("4.0", 1990, districtId));
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$.ntrp").isEqualTo(4.0);
     assertThat(response).bodyJson().extractingPath("$.birthYear").isEqualTo(1990);
     assertThat(response).bodyJson().extractingPath("$.districtId").isEqualTo((int) districtId);
     assertThat(response).bodyJson().extractingPath("$.districtName").isEqualTo("Слатина");
-    var rating = ratings.findByUserId(currentUserId()).orElseThrow();
+    Rating rating = ratings.findByUserId(currentUserId()).orElseThrow();
     assertThat(rating.getRating()).isEqualByComparingTo("1650");
     assertThat(rating.getDeviation()).isEqualByComparingTo("350");
     assertThat(rating.getVolatility()).isEqualByComparingTo("0.06");
@@ -114,14 +115,14 @@ class ProfileControllerTest {
   @Test
   void put_twiceWithDifferentNtrp_updatesProfileAndKeepsRating() {
     put(body("3.0", 1990, districtId));
-    var second = put(body("5.0", 1991, districtId));
+    MvcTestResult second = put(body("5.0", 1991, districtId));
 
     assertThat(second).hasStatusOk();
     assertThat(count("player_profiles")).isEqualTo(1);
     assertThat(count("ratings")).isEqualTo(1);
     assertThat(ratings.findByUserId(currentUserId()).orElseThrow().getRating())
         .isEqualByComparingTo("1350");
-    var shown = get();
+    MvcTestResult shown = get();
     assertThat(shown).bodyJson().extractingPath("$.ntrp").isEqualTo(5.0);
     assertThat(shown).bodyJson().extractingPath("$.birthYear").isEqualTo(1991);
   }
@@ -135,7 +136,7 @@ class ProfileControllerTest {
   void get_afterPut_returnsProfile() {
     put(body("3.5", 1990, districtId));
 
-    var response = get();
+    MvcTestResult response = get();
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$.districtName").isEqualTo("Слатина");
@@ -191,7 +192,7 @@ class ProfileControllerTest {
   }
 
   private String loginToken() {
-    var login =
+    MvcTestResult login =
         post(
             "/api/auth/login",
             """

@@ -87,8 +87,8 @@ public class MatchSet {
 
   /** The side, 1 or 2, that won the set. */
   public int winnerSide() {
-    var first = matchTiebreak ? tiebreakSide1 : gamesSide1;
-    var second = matchTiebreak ? tiebreakSide2 : gamesSide2;
+    Integer first = matchTiebreak ? tiebreakSide1 : gamesSide1;
+    Integer second = matchTiebreak ? tiebreakSide2 : gamesSide2;
     return first > second ? 1 : 2;
   }
 
@@ -117,13 +117,13 @@ public class MatchSet {
   }
 
   private static void requireValidGames(int games1, int games2) {
-    var winner = Math.max(games1, games2);
-    var loser = Math.min(games1, games2);
+    int winner = Math.max(games1, games2);
+    int loser = Math.min(games1, games2);
     if (loser < 0) {
       throw new InvalidScoreException("Games cannot be negative");
     }
-    var winsByLead = winner == GAMES_TO_WIN_SET && loser <= GAMES_TO_WIN_SET - MIN_POINT_LEAD;
-    var winsLate =
+    boolean winsByLead = winner == GAMES_TO_WIN_SET && loser <= GAMES_TO_WIN_SET - MIN_POINT_LEAD;
+    boolean winsLate =
         winner == MAX_GAMES_IN_SET && (loser == GAMES_TO_WIN_SET - 1 || loser == TIEBREAK_AT);
     if (!winsByLead && !winsLate) {
       throw new InvalidScoreException(
@@ -132,14 +132,14 @@ public class MatchSet {
   }
 
   private static void requireValidPoints(Tiebreak tiebreak, int pointsToWin) {
-    var winner = Math.max(tiebreak.points1(), tiebreak.points2());
-    var loser = Math.min(tiebreak.points1(), tiebreak.points2());
-    var lead = winner - loser;
+    int winner = Math.max(tiebreak.points1(), tiebreak.points2());
+    int loser = Math.min(tiebreak.points1(), tiebreak.points2());
+    int lead = winner - loser;
     if (loser < 0) {
       throw new InvalidScoreException("Tiebreak points cannot be negative");
     }
-    var reachedTarget = winner >= pointsToWin && lead >= MIN_POINT_LEAD;
-    var endedAtOnce = winner == pointsToWin || lead == MIN_POINT_LEAD;
+    boolean reachedTarget = winner >= pointsToWin && lead >= MIN_POINT_LEAD;
+    boolean endedAtOnce = winner == pointsToWin || lead == MIN_POINT_LEAD;
     if (!reachedTarget || !endedAtOnce) {
       throw new InvalidScoreException(
           "%d-%d is not a possible tiebreak to %d"

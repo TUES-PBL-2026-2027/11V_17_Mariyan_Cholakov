@@ -20,7 +20,7 @@ class GameRulesTest {
 
   @Test
   void check_validGame_returnsLevelsInTheStoredScale() {
-    var checked = GameRules.check(game(START, END, "3", "4.50"), NOW);
+    NewGame checked = GameRules.check(game(START, END, "3", "4.50"), NOW);
 
     assertThat(checked.levelMin()).isEqualTo(new BigDecimal("3.0"));
     assertThat(checked.levelMax()).isEqualTo(new BigDecimal("4.5"));
@@ -34,7 +34,7 @@ class GameRulesTest {
 
   @Test
   void check_startInThePast_throws() {
-    var past = NOW.minusSeconds(1);
+    Instant past = NOW.minusSeconds(1);
 
     assertThatThrownBy(() -> GameRules.check(game(past, END, "3.0", "4.0"), NOW))
         .isInstanceOf(InvalidGameException.class);
@@ -42,7 +42,7 @@ class GameRulesTest {
 
   @Test
   void check_startMoreThanAYearAhead_throws() {
-    var start = NOW.plus(GameRules.MAX_ADVANCE).plusSeconds(1);
+    Instant start = NOW.plus(GameRules.MAX_ADVANCE).plusSeconds(1);
 
     assertThatThrownBy(() -> GameRules.check(game(start, start.plusSeconds(60), "3.0", "4.0"), NOW))
         .isInstanceOf(InvalidGameException.class);
@@ -52,7 +52,7 @@ class GameRulesTest {
   @ParameterizedTest
   @ValueSource(longs = {-1_000_000_000, 0, 1})
   void check_endNotAfterStart_throws(long nanosAfterStart) {
-    var end = START.plusNanos(nanosAfterStart);
+    Instant end = START.plusNanos(nanosAfterStart);
 
     assertThatThrownBy(() -> GameRules.check(game(START, end, "3.0", "4.0"), NOW))
         .isInstanceOf(InvalidGameException.class);
@@ -60,7 +60,7 @@ class GameRulesTest {
 
   @Test
   void check_longerThanTheMaximum_throws() {
-    var end = START.plus(GameRules.MAX_DURATION).plusSeconds(1);
+    Instant end = START.plus(GameRules.MAX_DURATION).plusSeconds(1);
 
     assertThatThrownBy(() -> GameRules.check(game(START, end, "3.0", "4.0"), NOW))
         .isInstanceOf(InvalidGameException.class);
@@ -82,7 +82,7 @@ class GameRulesTest {
   @ParameterizedTest
   @CsvSource({"2.5, 2.5", "5.0, 5.0", "2.5, 5.0"})
   void check_boundaryLevels_areAccepted(String min, String max) {
-    var checked = GameRules.check(game(START, END, min, max), NOW);
+    NewGame checked = GameRules.check(game(START, END, min, max), NOW);
 
     assertThat(checked.levelMin()).isEqualByComparingTo(min);
     assertThat(checked.levelMax()).isEqualByComparingTo(max);

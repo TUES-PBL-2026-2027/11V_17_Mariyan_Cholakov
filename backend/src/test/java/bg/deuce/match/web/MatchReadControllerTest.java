@@ -16,6 +16,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -69,7 +70,7 @@ class MatchReadControllerTest {
   void get_byAPlayer_returnsTheMatch() {
     long id = pastMatch(Duration.ofDays(3));
 
-    var response = fixture.send("GET", maria, "/api/matches/" + id, null);
+    MvcTestResult response = fixture.send("GET", maria, "/api/matches/" + id, null);
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$.id").isEqualTo((int) id);
@@ -81,7 +82,7 @@ class MatchReadControllerTest {
   void get_byAGroupMemberWhoDidNotPlay_returnsTheMatchButTheyCannotAnswer() {
     long id = pastMatch(Duration.ofDays(3));
 
-    var response = fixture.send("GET", groupMember, "/api/matches/" + id, null);
+    MvcTestResult response = fixture.send("GET", groupMember, "/api/matches/" + id, null);
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$.canAnswer").isEqualTo(false);
@@ -121,7 +122,7 @@ class MatchReadControllerTest {
     long newest = pastMatch(Duration.ofDays(1));
     long middle = pastMatch(Duration.ofDays(5));
 
-    var response = fixture.send("GET", maria, "/api/me/matches", null);
+    MvcTestResult response = fixture.send("GET", maria, "/api/me/matches", null);
 
     assertThat(response).hasStatusOk();
     assertThat(response)
@@ -145,8 +146,8 @@ class MatchReadControllerTest {
     long voided = pastMatch(Duration.ofDays(4));
     jdbc.update("UPDATE matches SET status = 'VOIDED' WHERE id = ?", voided);
 
-    var voidedOnly = fixture.send("GET", maria, "/api/me/matches?status=VOIDED", null);
-    var waitingOnly =
+    MvcTestResult voidedOnly = fixture.send("GET", maria, "/api/me/matches?status=VOIDED", null);
+    MvcTestResult waitingOnly =
         fixture.send("GET", maria, "/api/me/matches?status=AWAITING_CONFIRMATION", null);
 
     assertThat(voidedOnly)
@@ -172,9 +173,9 @@ class MatchReadControllerTest {
     long middle = pastMatch(Duration.ofDays(2));
     long oldest = pastMatch(Duration.ofDays(3));
 
-    var first = fixture.send("GET", maria, "/api/me/matches?size=2", null);
-    var second = fixture.send("GET", maria, "/api/me/matches?size=2&page=1", null);
-    var beyond = fixture.send("GET", maria, "/api/me/matches?size=2&page=5", null);
+    MvcTestResult first = fixture.send("GET", maria, "/api/me/matches?size=2", null);
+    MvcTestResult second = fixture.send("GET", maria, "/api/me/matches?size=2&page=1", null);
+    MvcTestResult beyond = fixture.send("GET", maria, "/api/me/matches?size=2&page=5", null);
 
     assertThat(first)
         .bodyJson()
@@ -217,7 +218,7 @@ class MatchReadControllerTest {
   }
 
   private long pastMatch(Duration ago) {
-    var response =
+    MvcTestResult response =
         fixture.enterPastResult(
             admin,
             group,

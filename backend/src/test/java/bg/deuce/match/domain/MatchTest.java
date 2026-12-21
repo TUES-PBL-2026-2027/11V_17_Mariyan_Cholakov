@@ -36,21 +36,21 @@ class MatchTest {
 
   @Test
   void record_singlesWithTwoOnASide_throws() {
-    var match = withPlayers(MatchFormat.SINGLES, List.of(1L, 2L), List.of(3L));
+    NewMatch match = withPlayers(MatchFormat.SINGLES, List.of(1L, 2L), List.of(3L));
 
     assertThatThrownBy(() -> Match.record(match, NOW)).isInstanceOf(InvalidMatchException.class);
   }
 
   @Test
   void record_doublesWithOneOnASide_throws() {
-    var match = withPlayers(MatchFormat.DOUBLES, List.of(1L, 2L), List.of(3L));
+    NewMatch match = withPlayers(MatchFormat.DOUBLES, List.of(1L, 2L), List.of(3L));
 
     assertThatThrownBy(() -> Match.record(match, NOW)).isInstanceOf(InvalidMatchException.class);
   }
 
   @Test
   void record_noPlayers_throws() {
-    var match = withPlayers(MatchFormat.SINGLES, List.of(), List.of());
+    NewMatch match = withPlayers(MatchFormat.SINGLES, List.of(), List.of());
 
     assertThatThrownBy(() -> Match.record(match, NOW)).isInstanceOf(InvalidMatchException.class);
   }
@@ -64,21 +64,21 @@ class MatchTest {
 
   @Test
   void record_sameUserTwiceInDoubles_throws() {
-    var match = doubles(List.of(1L, 2L), List.of(3L, 1L));
+    NewMatch match = doubles(List.of(1L, 2L), List.of(3L, 1L));
 
     assertThatThrownBy(() -> Match.record(match, NOW)).isInstanceOf(InvalidMatchException.class);
   }
 
   @Test
   void record_gameWithoutGamePost_throws() {
-    var match = from(MatchSource.GAME, null, 1L);
+    NewMatch match = from(MatchSource.GAME, null, 1L);
 
     assertThatThrownBy(() -> Match.record(match, NOW)).isInstanceOf(InvalidMatchException.class);
   }
 
   @Test
   void record_pastResultWithGamePost_throws() {
-    var match = from(MatchSource.PAST_RESULT, 7L, 1L);
+    NewMatch match = from(MatchSource.PAST_RESULT, 7L, 1L);
 
     assertThatThrownBy(() -> Match.record(match, NOW)).isInstanceOf(InvalidMatchException.class);
   }
@@ -92,7 +92,7 @@ class MatchTest {
 
   @Test
   void record_playedInTheFuture_throws() {
-    var match = playedAt(NOW.plusSeconds(1));
+    NewMatch match = playedAt(NOW.plusSeconds(1));
 
     assertThatThrownBy(() -> Match.record(match, NOW))
         .isInstanceOf(InvalidMatchException.class)

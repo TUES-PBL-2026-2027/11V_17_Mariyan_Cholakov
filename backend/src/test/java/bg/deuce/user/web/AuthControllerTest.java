@@ -33,7 +33,7 @@ class AuthControllerTest {
 
   @Test
   void register_validRequest_returnsCreatedUserWithoutPassword() {
-    var response = register("Ivan@Example.com", "correct horse", "Ivan");
+    MvcTestResult response = register("Ivan@Example.com", "correct horse", "Ivan");
 
     assertThat(response).hasStatus(201);
     assertThat(response).bodyJson().extractingPath("$.email").isEqualTo("ivan@example.com");
@@ -67,11 +67,11 @@ class AuthControllerTest {
   void login_correctPassword_returnsValidToken() {
     register("ivan@example.com", "correct horse", "Ivan");
 
-    var response = login("Ivan@Example.com", "correct horse");
+    MvcTestResult response = login("Ivan@Example.com", "correct horse");
 
     assertThat(response).hasStatusOk();
     String token = (String) assertThat(response).bodyJson().extractingPath("$.token").actual();
-    var userId = users.findByEmail("ivan@example.com").orElseThrow().getId();
+    Long userId = users.findByEmail("ivan@example.com").orElseThrow().getId();
     assertThat(jwtDecoder.decode(token).getSubject()).isEqualTo(String.valueOf(userId));
   }
 
@@ -115,7 +115,7 @@ class AuthControllerTest {
       },
       quoteCharacter = '~')
   void textWithNulCharacter_isBadRequest(String uri, String body) {
-    var response =
+    MvcTestResult response =
         mvc.post()
             .uri(uri)
             .contentType(MediaType.APPLICATION_JSON)

@@ -73,7 +73,7 @@ class MatchStateTransitionTest {
   @MethodSource("table")
   void transition_everyStatusAndAction_followsTheTable(
       MatchStatus from, Action action, MatchStatus expected) {
-    var match = matchIn(from);
+    Match match = matchIn(from);
 
     if (expected == null) {
       assertThatThrownBy(() -> action.run.accept(match))
@@ -93,7 +93,7 @@ class MatchStateTransitionTest {
 
   @Test
   void confirm_byTheEnterer_throws() {
-    var match = awaiting();
+    Match match = awaiting();
 
     assertThatThrownBy(() -> match.confirm(ENTERER, NOW))
         .isInstanceOf(CannotAnswerScoreException.class);
@@ -119,7 +119,7 @@ class MatchStateTransitionTest {
 
   @Test
   void confirmAndDispute_byANonPlayer_throw() {
-    var match = awaiting();
+    Match match = awaiting();
 
     assertThatThrownBy(() -> match.confirm(99L, NOW))
         .isInstanceOf(CannotAnswerScoreException.class);
@@ -129,7 +129,7 @@ class MatchStateTransitionTest {
 
   @Test
   void confirm_byANonPlayerWhenAlreadyConfirmed_throwsIllegalTransition() {
-    var match = matchIn(MatchStatus.CONFIRMED);
+    Match match = matchIn(MatchStatus.CONFIRMED);
 
     assertThatThrownBy(() -> match.confirm(99L, NOW))
         .isInstanceOf(IllegalMatchTransitionException.class);
@@ -137,7 +137,7 @@ class MatchStateTransitionTest {
 
   @Test
   void confirm_twice_throws() {
-    var match = awaiting();
+    Match match = awaiting();
     match.confirm(OPPONENT, NOW);
 
     assertThatThrownBy(() -> match.confirm(OPPONENT, NOW))
@@ -147,7 +147,7 @@ class MatchStateTransitionTest {
 
   @Test
   void dispute_confirmedMatch_throws() {
-    var match = matchIn(MatchStatus.CONFIRMED);
+    Match match = matchIn(MatchStatus.CONFIRMED);
 
     assertThatThrownBy(() -> match.dispute(OPPONENT, NOW))
         .isInstanceOf(IllegalMatchTransitionException.class);
@@ -155,7 +155,7 @@ class MatchStateTransitionTest {
 
   @Test
   void confirm_setsWhoAndWhen() {
-    var match = awaiting();
+    Match match = awaiting();
 
     match.confirm(OPPONENT, NOW.plusSeconds(60));
 
@@ -166,7 +166,7 @@ class MatchStateTransitionTest {
 
   @Test
   void autoConfirm_oneMinuteBeforeTheDeadline_throws() {
-    var match = awaiting();
+    Match match = awaiting();
 
     assertThatThrownBy(() -> match.autoConfirm(DEADLINE.minus(Duration.ofMinutes(1))))
         .isInstanceOf(IllegalMatchTransitionException.class)
@@ -176,7 +176,7 @@ class MatchStateTransitionTest {
 
   @Test
   void autoConfirm_atExactlyFortyEightHours_confirmsWithoutAConfirmer() {
-    var match = awaiting();
+    Match match = awaiting();
 
     match.autoConfirm(NOW.plus(Duration.ofHours(48)));
 
@@ -187,7 +187,7 @@ class MatchStateTransitionTest {
 
   @Test
   void autoConfirm_afterTheDeadline_confirms() {
-    var match = awaiting();
+    Match match = awaiting();
 
     match.autoConfirm(DEADLINE.plus(Duration.ofHours(5)));
 
@@ -196,7 +196,7 @@ class MatchStateTransitionTest {
 
   @Test
   void dispute_byTheOpponent_isNotConfirmedYet() {
-    var match = matchIn(MatchStatus.DISPUTED);
+    Match match = matchIn(MatchStatus.DISPUTED);
 
     assertThat(match.isConfirmed()).isFalse();
     assertThat(match.getConfirmedAt()).isNull();
@@ -204,7 +204,7 @@ class MatchStateTransitionTest {
 
   @Test
   void resolve_withCorrectedScore_replacesSetsAndFlipsWinner() {
-    var match = matchIn(MatchStatus.DISPUTED);
+    Match match = matchIn(MatchStatus.DISPUTED);
 
     match.resolve(SIDE2_WINS, NOW.plusSeconds(30));
 
@@ -218,7 +218,7 @@ class MatchStateTransitionTest {
 
   @Test
   void resolve_keepingTheScore_keepsSetsAndWinner() {
-    var match = matchIn(MatchStatus.DISPUTED);
+    Match match = matchIn(MatchStatus.DISPUTED);
 
     match.resolve(null, NOW);
 
@@ -229,7 +229,7 @@ class MatchStateTransitionTest {
 
   @Test
   void voidMatch_disputedMatch_hasNoConfirmedAtAndDoesNotCount() {
-    var match = matchIn(MatchStatus.DISPUTED);
+    Match match = matchIn(MatchStatus.DISPUTED);
 
     match.voidMatch();
 
@@ -252,7 +252,7 @@ class MatchStateTransitionTest {
 
   @Test
   void transition_storesTimeInMicroseconds() {
-    var match = awaiting();
+    Match match = awaiting();
 
     match.confirm(OPPONENT, Instant.parse("2026-12-20T11:00:00.123456789Z"));
 
@@ -260,7 +260,7 @@ class MatchStateTransitionTest {
   }
 
   static Match matchIn(MatchStatus status) {
-    var match = awaiting();
+    Match match = awaiting();
     switch (status) {
       case AWAITING_CONFIRMATION -> {}
       case CONFIRMED -> match.confirm(OPPONENT, NOW);

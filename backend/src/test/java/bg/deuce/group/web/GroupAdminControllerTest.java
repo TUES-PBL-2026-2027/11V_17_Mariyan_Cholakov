@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.AfterEach;
@@ -53,7 +54,7 @@ class GroupAdminControllerTest {
     mariaId = userId("maria@example.com");
     petarId = userId("petar@example.com");
     // Ivan creates the group (ADMIN); Maria and Petar join as MEMBER.
-    var created = createGroup(ivan);
+    MvcTestResult created = createGroup(ivan);
     groupId = (Integer) assertThat(created).bodyJson().extractingPath("$.id").actual();
     String code = (String) assertThat(created).bodyJson().extractingPath("$.inviteCode").actual();
     send("POST", maria, "/api/groups/join/" + code, null);
@@ -67,7 +68,7 @@ class GroupAdminControllerTest {
 
   @Test
   void changeRole_withoutToken_returnsUnauthorized() {
-    var response =
+    MvcTestResult response =
         mvc.patch()
             .uri(memberUri(mariaId))
             .contentType(MediaType.APPLICATION_JSON)
@@ -84,7 +85,7 @@ class GroupAdminControllerTest {
 
   @Test
   void changeRole_adminPromotesMember_returnsUpdatedMember() {
-    var response = changeRole(ivan, mariaId, "ADMIN");
+    MvcTestResult response = changeRole(ivan, mariaId, "ADMIN");
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$.userId").isEqualTo((int) mariaId);
@@ -106,14 +107,14 @@ class GroupAdminControllerTest {
 
   @Test
   void changeRole_nonMemberCaller_returnsNotFound() {
-    var stranger = new AuthTestSupport(mvc).registerAndLogin("stranger@example.com", "Stranger");
+    String stranger = new AuthTestSupport(mvc).registerAndLogin("stranger@example.com", "Stranger");
 
     assertThat(changeRole(stranger, mariaId, "ADMIN")).hasStatus(404);
   }
 
   @Test
   void changeRole_unknownGroup_returnsNotFound() {
-    var response =
+    MvcTestResult response =
         send("PATCH", ivan, "/api/groups/" + UNKNOWN_ID + "/members/" + mariaId, roleBody("ADMIN"));
 
     assertThat(response).hasStatus(404);
@@ -158,14 +159,14 @@ class GroupAdminControllerTest {
       throws InterruptedException, ExecutionException {
     changeRole(ivan, mariaId, "ADMIN");
     var start = new CountDownLatch(1);
-    var pool = Executors.newFixedThreadPool(2);
+    ExecutorService pool = Executors.newFixedThreadPool(2);
     try {
       List<Future<Integer>> results = new ArrayList<>();
       results.add(pool.submit(() -> demoteSelfWhenReady(start, ivan, ivanId)));
       results.add(pool.submit(() -> demoteSelfWhenReady(start, maria, mariaId)));
       start.countDown();
 
-      var statuses = List.of(results.get(0).get(), results.get(1).get());
+      List<Integer> statuses = List.of(results.get(0).get(), results.get(1).get());
 
       // The row lock makes them run one after the other, so whichever goes second sees one admin.
       assertThat(statuses).containsExactlyInAnyOrder(200, 409);
@@ -177,13 +178,13 @@ class GroupAdminControllerTest {
 
   @Test
   void removeMember_adminRemovesMember_returnsNoContentAndMemberIsGone() {
-    var response = send("DELETE", ivan, memberUri(mariaId), null);
+    MvcTestResult response = send("DELETE", ivan, memberUri(mariaId), null);
 
     assertThat(response).hasStatus(204);
     assertThat(send("GET", maria, "/api/groups/" + groupId, null)).hasStatus(404);
-    var mine = send("GET", maria, "/api/me/groups", null);
+    MvcTestResult mine = send("GET", maria, "/api/me/groups", null);
     assertThat(mine).bodyJson().extractingPath("$").asArray().isEmpty();
-    var members = send("GET", ivan, "/api/groups/" + groupId + "/members", null);
+    MvcTestResult members = send("GET", ivan, "/api/groups/" + groupId + "/members", null);
     assertThat(members).bodyJson().extractingPath("$").asArray().hasSize(2);
   }
 
@@ -221,7 +222,7 @@ class GroupAdminControllerTest {
 
   @Test
   void removeMember_nonMemberCaller_returnsNotFound() {
-    var stranger = new AuthTestSupport(mvc).registerAndLogin("stranger@example.com", "Stranger");
+    String stranger = new AuthTestSupport(mvc).registerAndLogin("stranger@example.com", "Stranger");
 
     assertThat(send("DELETE", stranger, memberUri(mariaId), null)).hasStatus(404);
   }
@@ -249,7 +250,7 @@ class GroupAdminControllerTest {
   }
 
   private MvcTestResult send(String method, String token, String uri, String json) {
-    var request = mvc.method(HttpMethod.valueOf(method)).uri(uri);
+    MockMvcTester.MockMvcRequestBuilder request = mvc.method(HttpMethod.valueOf(method)).uri(uri);
     request.header("Authorization", token);
     if (json != null) {
       request.contentType(MediaType.APPLICATION_JSON).content(json);

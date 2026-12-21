@@ -19,13 +19,13 @@ public final class FeedRules {
 
   /** Returns the filter with every default filled in (except the group), or throws. */
   public static FeedFilter check(FeedFilter filter) {
-    var levelMin = level(filter.levelMin(), Ntrp.MIN);
-    var levelMax = level(filter.levelMax(), Ntrp.MAX);
+    BigDecimal levelMin = level(filter.levelMin(), Ntrp.MIN);
+    BigDecimal levelMax = level(filter.levelMax(), Ntrp.MAX);
     if (levelMin.compareTo(levelMax) > 0) {
       throw new InvalidFeedFilterException("The lowest level cannot be above the highest");
     }
-    var from = date(filter.from(), EARLIEST_DATE);
-    var to = date(filter.to(), LATEST_DATE);
+    Instant from = date(filter.from(), EARLIEST_DATE);
+    Instant to = date(filter.to(), LATEST_DATE);
     if (from.isAfter(to)) {
       throw new InvalidFeedFilterException("\"from\" cannot be after \"to\"");
     }

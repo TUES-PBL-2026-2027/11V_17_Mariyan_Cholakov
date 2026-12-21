@@ -15,7 +15,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.json.AbstractJsonContentAssert;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -68,14 +70,14 @@ class PastResultControllerTest {
 
   @Test
   void enterPastResult_byAnAdminWhoDoesNotPlay_createsAMatchEitherPlayerCanAnswer() {
-    var playedAt = Instant.now().minus(LONG_AGO);
+    Instant playedAt = Instant.now().minus(LONG_AGO);
 
-    var response =
+    MvcTestResult response =
         fixture.enterPastResult(
             admin, group, "SINGLES", playedAt, "[" + mariaId + "]", "[" + petarId + "]");
 
     assertThat(response).hasStatus(201);
-    var json = assertThat(response).bodyJson();
+    AbstractJsonContentAssert<?> json = assertThat(response).bodyJson();
     json.extractingPath("$.source").isEqualTo("PAST_RESULT");
     json.extractingPath("$.groupId").isEqualTo((int) group);
     json.extractingPath("$.gamePostId").isEqualTo(null);
@@ -85,7 +87,7 @@ class PastResultControllerTest {
     json.extractingPath("$.side2[0].displayName").isEqualTo("Petar");
     json.extractingPath("$.winnerSide").isEqualTo(1);
     json.extractingPath("$.canAnswer").isEqualTo(false);
-    var id = ResultFixture.idOf(response);
+    long id = ResultFixture.idOf(response);
     assertThat(fixture.send("GET", maria, "/api/matches/" + id, null))
         .bodyJson()
         .extractingPath("$.canAnswer")
@@ -101,7 +103,7 @@ class PastResultControllerTest {
     var memberId = String.valueOf(fixture.userId(member));
     var adminId = String.valueOf(fixture.userId(admin));
 
-    var response =
+    MvcTestResult response =
         fixture.enterPastResult(
             admin,
             group,
@@ -121,7 +123,7 @@ class PastResultControllerTest {
 
   @Test
   void enterPastResult_byAPlainMember_returnsForbidden() {
-    var response =
+    MvcTestResult response =
         fixture.enterPastResult(
             maria,
             group,
@@ -136,7 +138,7 @@ class PastResultControllerTest {
 
   @Test
   void enterPastResult_byANonMemberOrForAnUnknownGroup_returnsNotFound() {
-    var playedAt = Instant.now().minus(LONG_AGO);
+    Instant playedAt = Instant.now().minus(LONG_AGO);
 
     assertThat(
             fixture.enterPastResult(
@@ -152,7 +154,7 @@ class PastResultControllerTest {
   void enterPastResult_deletedGroup_returnsNotFound() {
     assertThat(fixture.send("DELETE", admin, "/api/groups/" + group, null)).hasStatus(204);
 
-    var response =
+    MvcTestResult response =
         fixture.enterPastResult(
             admin,
             group,
@@ -168,7 +170,7 @@ class PastResultControllerTest {
   void enterPastResult_playerNotInTheGroup_returnsBadRequest() {
     var outsiderId = String.valueOf(fixture.userId(outsider));
 
-    var response =
+    MvcTestResult response =
         fixture.enterPastResult(
             admin,
             group,
@@ -183,7 +185,7 @@ class PastResultControllerTest {
 
   @Test
   void enterPastResult_unknownUserId_returnsNotFoundNotServerError() {
-    var response =
+    MvcTestResult response =
         fixture.enterPastResult(
             admin,
             group,
@@ -197,11 +199,11 @@ class PastResultControllerTest {
 
   @Test
   void enterPastResult_memberWithoutProfile_returnsNotFound() {
-    var newcomer = new AuthTestSupport(mvc).registerAndLogin("new@example.com", "New");
+    String newcomer = new AuthTestSupport(mvc).registerAndLogin("new@example.com", "New");
     fixture.joinGroup(newcomer, group);
     var newcomerId = String.valueOf(fixture.userId(newcomer));
 
-    var response =
+    MvcTestResult response =
         fixture.enterPastResult(
             admin,
             group,
@@ -215,7 +217,7 @@ class PastResultControllerTest {
 
   @Test
   void enterPastResult_futureTime_returnsBadRequest() {
-    var response =
+    MvcTestResult response =
         fixture.enterPastResult(
             admin,
             group,
@@ -229,8 +231,8 @@ class PastResultControllerTest {
 
   @Test
   void enterPastResult_olderThanAYear_returnsBadRequest() {
-    var tooOld = Instant.now().minus(Duration.ofDays(366));
-    var lastDay = Instant.now().minus(Duration.ofDays(364));
+    Instant tooOld = Instant.now().minus(Duration.ofDays(366));
+    Instant lastDay = Instant.now().minus(Duration.ofDays(364));
 
     assertThat(
             fixture.enterPastResult(
@@ -244,7 +246,7 @@ class PastResultControllerTest {
 
   @Test
   void enterPastResult_wrongNumberOfPlayersOrSamePlayerTwice_returnsBadRequest() {
-    var playedAt = Instant.now().minus(LONG_AGO);
+    Instant playedAt = Instant.now().minus(LONG_AGO);
 
     assertThat(
             fixture.enterPastResult(
@@ -265,17 +267,17 @@ class PastResultControllerTest {
 
   @Test
   void enterPastResult_badBody_returnsBadRequest() {
-    var uri = "/api/groups/" + group + "/past-results";
+    String uri = "/api/groups/" + group + "/past-results";
 
     assertThat(fixture.send("POST", admin, uri, "{}")).hasStatus(400);
-    var impossible =
+    String impossible =
         """
         {"format": "SINGLES", "playedAt": "%s", "side1": [%s], "side2": [%s],
          "sets": [{"games1": 6, "games2": 5}]}
         """
             .formatted(Instant.now().minus(LONG_AGO), mariaId, petarId);
     assertThat(fixture.send("POST", admin, uri, impossible)).hasStatus(400);
-    var noSets = impossible.replace("[{\"games1\": 6, \"games2\": 5}]", "[]");
+    String noSets = impossible.replace("[{\"games1\": 6, \"games2\": 5}]", "[]");
     assertThat(fixture.send("POST", admin, uri, noSets)).hasStatus(400);
   }
 

@@ -27,13 +27,13 @@ public class TokenService {
   /** The user id is the token subject, so later requests need no database lookup to know who. */
   public String issueFor(Long userId) {
     Instant now = clock.instant();
-    var claims =
+    JwtClaimsSet claims =
         JwtClaimsSet.builder()
             .subject(String.valueOf(userId))
             .issuedAt(now)
             .expiresAt(now.plus(TOKEN_LIFETIME))
             .build();
-    var header = JwsHeader.with(MacAlgorithm.HS256).build();
+    JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
     return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
   }
 }

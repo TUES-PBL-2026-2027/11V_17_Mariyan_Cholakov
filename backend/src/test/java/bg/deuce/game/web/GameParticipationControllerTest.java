@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.AfterEach;
@@ -29,6 +30,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.json.JsonPathValueAssert;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -81,7 +83,7 @@ class GameParticipationControllerTest {
   void join_lastSpot_returnsFullGameAndRefusesTheNextPlayer() {
     long id = createGame("SINGLES", null);
 
-    var joined = join(maria, id);
+    MvcTestResult joined = join(maria, id);
 
     assertThat(joined).hasStatusOk();
     assertThat(joined).bodyJson().extractingPath("$.status").isEqualTo("FULL");
@@ -91,7 +93,7 @@ class GameParticipationControllerTest {
         .extractingPath("$.participants[*].displayName")
         .asArray()
         .containsExactly("Ivan", "Maria");
-    var refused = join(petar, id);
+    MvcTestResult refused = join(petar, id);
     assertThat(refused).hasStatus(409);
     assertThat(refused)
         .bodyJson()
@@ -114,7 +116,7 @@ class GameParticipationControllerTest {
     long id = createGame("SINGLES", null);
     join(maria, id);
 
-    var left = leave(maria, id);
+    MvcTestResult left = leave(maria, id);
 
     assertThat(left).hasStatusOk();
     assertThat(left).bodyJson().extractingPath("$.status").isEqualTo("OPEN");
@@ -132,7 +134,7 @@ class GameParticipationControllerTest {
     join(maria, id);
     leave(maria, id);
 
-    var rejoined = join(maria, id);
+    MvcTestResult rejoined = join(maria, id);
 
     assertThat(rejoined).hasStatusOk();
     assertThat(rejoined).bodyJson().extractingPath("$.status").isEqualTo("FULL");
@@ -156,7 +158,7 @@ class GameParticipationControllerTest {
     long id = createGame("DOUBLES", null);
     join(maria, id);
 
-    var cancelled = cancel(ivan, id);
+    MvcTestResult cancelled = cancel(ivan, id);
 
     assertThat(cancelled).hasStatusOk();
     assertThat(cancelled).bodyJson().extractingPath("$.status").isEqualTo("CANCELLED");
@@ -193,32 +195,33 @@ class GameParticipationControllerTest {
 
   @Test
   void groupGame_nonMember_getsTheSameNotFoundForEveryChange() {
-    var group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
+    MvcTestResult group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
     long id = createGame("DOUBLES", (long) idOf(group));
 
-    for (var response : List.of(join(maria, id), leave(maria, id), cancel(maria, id))) {
+    for (MvcTestResult response : List.of(join(maria, id), leave(maria, id), cancel(maria, id))) {
       assertThat(response).hasStatus(404);
       assertThat(response)
           .bodyJson()
           .extractingPath("$.detail")
           .isEqualTo(new GameNotFoundException().getMessage());
     }
-    var code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
+    Object code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
     send("POST", maria, "/api/groups/join/" + code, null);
     assertThat(join(maria, id)).hasStatusOk();
   }
 
   @Test
   void groupGame_playerRemovedFromTheGroup_canStillLeave() {
-    var group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
-    var code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
-    var joined = send("POST", maria, "/api/groups/join/" + code, null);
+    MvcTestResult group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
+    Object code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
+    MvcTestResult joined = send("POST", maria, "/api/groups/join/" + code, null);
     assertThat(joined).hasStatusOk();
     long id = createGame("DOUBLES", (long) idOf(group));
     assertThat(join(maria, id)).hasStatusOk();
 
-    var members = "/api/groups/" + idOf(group) + "/members/";
-    var mariaId = assertThat(send("GET", maria, "/api/me", null)).bodyJson().extractingPath("$.id");
+    String members = "/api/groups/" + idOf(group) + "/members/";
+    JsonPathValueAssert mariaId =
+        assertThat(send("GET", maria, "/api/me", null)).bodyJson().extractingPath("$.id");
     assertThat(send("DELETE", ivan, members + mariaId.actual(), null)).hasStatus2xxSuccessful();
 
     assertThat(leave(maria, id)).hasStatusOk();
@@ -227,13 +230,14 @@ class GameParticipationControllerTest {
 
   @Test
   void groupGame_authorWhoLeftTheGroup_canStillCancel() {
-    var group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
-    var code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
+    MvcTestResult group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
+    Object code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
     assertThat(send("POST", maria, "/api/groups/join/" + code, null)).hasStatusOk();
     long id = createAs(maria, "DOUBLES", (long) idOf(group));
 
-    var mariaId = assertThat(send("GET", maria, "/api/me", null)).bodyJson().extractingPath("$.id");
-    var self = "/api/groups/" + idOf(group) + "/members/" + mariaId.actual();
+    JsonPathValueAssert mariaId =
+        assertThat(send("GET", maria, "/api/me", null)).bodyJson().extractingPath("$.id");
+    String self = "/api/groups/" + idOf(group) + "/members/" + mariaId.actual();
     assertThat(send("DELETE", maria, self, null)).hasStatus2xxSuccessful();
 
     assertThat(cancel(maria, id)).hasStatusOk();
@@ -245,7 +249,7 @@ class GameParticipationControllerTest {
     long second = createAt(petar, firstStart().plus(Duration.ofMinutes(30)));
     assertThat(join(maria, first)).hasStatusOk();
 
-    var refused = join(maria, second);
+    MvcTestResult refused = join(maria, second);
 
     assertThat(refused).hasStatus(409);
     assertThat(refused)
@@ -275,7 +279,7 @@ class GameParticipationControllerTest {
   @Test
   void createAndJoin_withoutProfile_areRefused() {
     long id = createAt(ivan, firstStart());
-    var newcomer = new AuthTestSupport(mvc).registerAndLogin("new@example.com", "New");
+    String newcomer = new AuthTestSupport(mvc).registerAndLogin("new@example.com", "New");
 
     assertThat(join(newcomer, id)).hasStatus(404);
     assertThat(post(newcomer, "SINGLES", null, firstStart())).hasStatus(404);
@@ -284,9 +288,9 @@ class GameParticipationControllerTest {
   @Test
   void join_twoOverlappingGamesAtOnce_onlyOneSucceeds()
       throws InterruptedException, ExecutionException {
-    var ids = List.of(createAt(ivan, firstStart()), createAt(petar, firstStart()));
+    List<Long> ids = List.of(createAt(ivan, firstStart()), createAt(petar, firstStart()));
     var start = new CountDownLatch(1);
-    var pool = Executors.newFixedThreadPool(2);
+    ExecutorService pool = Executors.newFixedThreadPool(2);
     try {
       List<Future<Integer>> results = new ArrayList<>();
       for (long id : ids) {
@@ -310,7 +314,7 @@ class GameParticipationControllerTest {
       throws InterruptedException, ExecutionException {
     long id = createGame("SINGLES", null);
     var start = new CountDownLatch(1);
-    var pool = Executors.newFixedThreadPool(2);
+    ExecutorService pool = Executors.newFixedThreadPool(2);
     try {
       List<Future<Integer>> results = new ArrayList<>();
       for (String player : List.of(maria, petar)) {
@@ -322,7 +326,7 @@ class GameParticipationControllerTest {
       }
       start.countDown();
 
-      var statuses = List.of(results.get(0).get(), results.get(1).get());
+      List<Integer> statuses = List.of(results.get(0).get(), results.get(1).get());
 
       assertThat(statuses).containsExactlyInAnyOrder(200, 409);
       assertThat(rows(id)).isEqualTo(2);
@@ -337,14 +341,14 @@ class GameParticipationControllerTest {
 
   private long createAs(String author, String format, Long groupId) {
     // Each game gets its own time, so one player can post several.
-    var start = firstStart().plus(Duration.ofHours(2 * gamesCreated++));
-    var created = post(author, format, groupId, start);
+    Instant start = firstStart().plus(Duration.ofHours(2 * gamesCreated++));
+    MvcTestResult created = post(author, format, groupId, start);
     assertThat(created).hasStatus(201);
     return idOf(created);
   }
 
   private long createAt(String author, Instant start) {
-    var created = post(author, "SINGLES", null, start);
+    MvcTestResult created = post(author, "SINGLES", null, start);
     assertThat(created).hasStatus(201);
     return idOf(created);
   }
@@ -354,8 +358,8 @@ class GameParticipationControllerTest {
   }
 
   private MvcTestResult post(String author, String format, Long groupId, Instant start) {
-    var club = jdbc.queryForObject("SELECT min(id) FROM clubs", Long.class);
-    var body =
+    Long club = jdbc.queryForObject("SELECT min(id) FROM clubs", Long.class);
+    String body =
         """
         {"clubId": %d, "groupId": %s, "format": "%s", "startsAt": "%s", "endsAt": "%s",
          "levelMin": 3.0, "levelMax": 4.0}
@@ -377,7 +381,8 @@ class GameParticipationControllerTest {
   }
 
   private MvcTestResult send(String method, String token, String uri, String json) {
-    var request = mvc.method(HttpMethod.valueOf(method)).uri(uri).header("Authorization", token);
+    MockMvcTester.MockMvcRequestBuilder request =
+        mvc.method(HttpMethod.valueOf(method)).uri(uri).header("Authorization", token);
     if (json != null) {
       request.contentType(MediaType.APPLICATION_JSON).content(json);
     }
@@ -408,11 +413,11 @@ class GameParticipationControllerTest {
 
   @Test
   void deleteGroup_cancelsItsUpcomingGamesAndClosesTheGroup() {
-    var group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
-    var code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
+    MvcTestResult group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
+    Object code = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
     assertThat(send("POST", maria, "/api/groups/join/" + code, null)).hasStatusOk();
     long id = createAs(maria, "DOUBLES", (long) idOf(group));
-    var uri = "/api/groups/" + idOf(group);
+    String uri = "/api/groups/" + idOf(group);
 
     assertThat(send("DELETE", maria, uri, null)).hasStatus(403);
     assertThat(send("DELETE", petar, uri, null)).hasStatus(404);
@@ -429,16 +434,16 @@ class GameParticipationControllerTest {
 
   @Test
   void replaceInviteCode_oldCodeStopsWorking() {
-    var group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
-    var oldCode = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
+    MvcTestResult group = send("POST", ivan, "/api/groups", "{\"name\": \"Club\"}");
+    Object oldCode = assertThat(group).bodyJson().extractingPath("$.inviteCode").actual();
     assertThat(send("POST", maria, "/api/groups/join/" + oldCode, null)).hasStatusOk();
-    var uri = "/api/groups/" + idOf(group) + "/invite-code";
+    String uri = "/api/groups/" + idOf(group) + "/invite-code";
     assertThat(send("POST", maria, uri, null)).hasStatus(403);
 
-    var replaced = send("POST", ivan, uri, null);
+    MvcTestResult replaced = send("POST", ivan, uri, null);
 
     assertThat(replaced).hasStatusOk();
-    var newCode = assertThat(replaced).bodyJson().extractingPath("$.inviteCode").actual();
+    Object newCode = assertThat(replaced).bodyJson().extractingPath("$.inviteCode").actual();
     assertThat(newCode).isNotEqualTo(oldCode);
     assertThat(send("POST", petar, "/api/groups/join/" + oldCode, null)).hasStatus(404);
     assertThat(send("POST", petar, "/api/groups/join/" + newCode, null)).hasStatusOk();

@@ -9,6 +9,7 @@ import bg.deuce.user.repository.UserRepository;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -48,7 +49,7 @@ public class UserService {
 
   @Transactional(readOnly = true)
   public Account authenticate(String email, String password) {
-    var user = users.findByEmail(normalize(email));
+    Optional<User> user = users.findByEmail(normalize(email));
     // Google-only accounts have no password hash, so they cannot sign in this way.
     String hash = user.map(User::getPasswordHash).orElse(decoyHash);
     boolean matches = hash != null && passwordEncoder.matches(password, hash);

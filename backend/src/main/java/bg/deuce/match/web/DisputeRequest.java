@@ -5,6 +5,7 @@ import bg.deuce.match.domain.Dispute;
 import bg.deuce.match.domain.DisputeReason;
 import bg.deuce.match.domain.DisputeReport;
 import bg.deuce.match.domain.MatchRules;
+import bg.deuce.match.domain.Score;
 import bg.deuce.match.domain.SetScore;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -23,7 +24,7 @@ public record DisputeRequest(
     @Size(min = 1, max = MatchRules.MAX_SETS) List<@NotNull @Valid SetScore> proposedSets) {
 
   DisputeReport toReport() {
-    var proposal = proposedSets == null ? null : SetScore.toScore(proposedSets);
+    Score proposal = proposedSets == null ? null : SetScore.toScore(proposedSets);
     return new DisputeReport(reason, comment, proposal);
   }
 }

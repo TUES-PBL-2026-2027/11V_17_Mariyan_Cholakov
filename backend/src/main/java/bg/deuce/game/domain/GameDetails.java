@@ -25,7 +25,7 @@ public record GameDetails(
     List<Player> participants) {
 
   public static GameDetails of(GamePost game, String clubName, List<Player> players) {
-    var format = game.getFormat();
+    GameFormat format = game.getFormat();
     return new GameDetails(
         game.getId(),
         game.getAuthorId(),

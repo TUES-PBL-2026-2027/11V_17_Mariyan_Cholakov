@@ -3,6 +3,7 @@ package bg.deuce.club.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.deuce.TestcontainersConfiguration;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -37,7 +38,7 @@ class DistrictSeedTest {
 
   @Test
   void seededDistricts_haveCentreInsideSofiaArea() {
-    var outside =
+    List<String> outside =
         jdbc.queryForList(
             """
             SELECT name FROM districts

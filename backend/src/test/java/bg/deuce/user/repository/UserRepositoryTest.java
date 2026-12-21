@@ -30,7 +30,7 @@ class UserRepositoryTest {
 
   @Test
   void save_newUser_assignsIdAndCreatedAt() {
-    var saved = users.saveAndFlush(User.withPassword(EMAIL, "hash", "Ivan"));
+    User saved = users.saveAndFlush(User.withPassword(EMAIL, "hash", "Ivan"));
 
     assertThat(saved.getId()).isNotNull();
     assertThat(saved.getCreatedAt()).isNotNull();

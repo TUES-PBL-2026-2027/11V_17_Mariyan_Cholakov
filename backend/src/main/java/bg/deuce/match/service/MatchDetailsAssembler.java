@@ -30,13 +30,13 @@ public class MatchDetailsAssembler {
   }
 
   public List<MatchDetails> assembleAll(List<Match> matches, Long viewerId) {
-    var playerIds =
+    List<Long> playerIds =
         matches.stream()
             .flatMap(match -> Stream.concat(match.side1().stream(), match.side2().stream()))
             .distinct()
             .toList();
     var viewer = new MatchViewer(viewerId, userService.displayNames(playerIds));
-    var disputeOf = disputesOf(matches);
+    Map<Long, Dispute> disputeOf = disputesOf(matches);
     return matches.stream()
         .map(match -> MatchDetails.of(match, disputeOf.get(match.getId()), viewer))
         .toList();
@@ -44,7 +44,7 @@ public class MatchDetailsAssembler {
 
   // One query for all the matches; most have no dispute.
   private Map<Long, Dispute> disputesOf(List<Match> matches) {
-    var ids = matches.stream().map(Match::getId).toList();
+    List<Long> ids = matches.stream().map(Match::getId).toList();
     return disputes.findByMatchIdIn(ids).stream()
         .collect(Collectors.toMap(Dispute::getMatchId, Function.identity()));
   }

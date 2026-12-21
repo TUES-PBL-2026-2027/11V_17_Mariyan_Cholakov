@@ -2,6 +2,7 @@ package bg.deuce;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,7 +36,7 @@ class ApplicationStartupTest {
 
   @Test
   void migrations_onEmptyDatabase_installExtensions() {
-    var extensions = jdbc.queryForList("SELECT extname FROM pg_extension", String.class);
+    List<String> extensions = jdbc.queryForList("SELECT extname FROM pg_extension", String.class);
 
     assertThat(extensions).contains("postgis", "btree_gist", "citext");
   }

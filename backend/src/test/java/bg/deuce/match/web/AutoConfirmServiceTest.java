@@ -3,12 +3,14 @@ package bg.deuce.match.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.deuce.TestcontainersConfiguration;
+import bg.deuce.common.MatchConfirmedEvent;
 import bg.deuce.match.domain.MatchRules;
 import bg.deuce.match.service.AutoConfirmJob;
 import bg.deuce.match.service.AutoConfirmService;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -46,7 +48,7 @@ class AutoConfirmServiceTest extends ScoreAnswerTestBase {
   @Test
   void confirmDue_exactlyAtTheDeadline_confirmsWithoutAPlayer() {
     long match = singlesMatch(null);
-    var deadline = deadlineOf(match);
+    Instant deadline = deadlineOf(match);
 
     int confirmed = autoConfirm.confirmDue(deadline);
 
@@ -61,7 +63,7 @@ class AutoConfirmServiceTest extends ScoreAnswerTestBase {
   @Test
   void deadline_isFortyEightHoursAfterTheEntry() {
     long match = singlesMatch(null);
-    var enteredAt =
+    Instant enteredAt =
         jdbc.queryForObject("SELECT created_at FROM matches WHERE id = ?", Timestamp.class, match)
             .toInstant();
 
@@ -75,7 +77,7 @@ class AutoConfirmServiceTest extends ScoreAnswerTestBase {
     assertThat(confirm(maria, confirmedByPlayer)).hasStatusOk();
     long disputed = disputedGroupMatch(DIDNT_PLAY);
     int eventsBefore = confirmedEvents().size();
-    var confirmedAt = confirmedAtOf(confirmedByPlayer);
+    Instant confirmedAt = confirmedAtOf(confirmedByPlayer);
 
     int confirmed = autoConfirm.confirmDue(deadlineOf(disputed).plus(Duration.ofDays(30)));
 
@@ -115,7 +117,7 @@ class AutoConfirmServiceTest extends ScoreAnswerTestBase {
 
     autoConfirm.confirmDue(deadlineOf(second).plus(Duration.ofMinutes(1)));
 
-    var published = confirmedEvents().stream().skip(eventsBefore).toList();
+    List<MatchConfirmedEvent> published = confirmedEvents().stream().skip(eventsBefore).toList();
     assertThat(published)
         .extracting(event -> event.matchId())
         .containsExactlyInAnyOrder(first, second);
@@ -124,7 +126,7 @@ class AutoConfirmServiceTest extends ScoreAnswerTestBase {
   @Test
   void confirmDue_calledAgain_confirmsNothingMore() {
     long match = singlesMatch(null);
-    var due = deadlineOf(match);
+    Instant due = deadlineOf(match);
     autoConfirm.confirmDue(due);
 
     assertThat(autoConfirm.confirmDue(due)).isZero();

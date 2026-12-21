@@ -50,9 +50,9 @@ class PublicGameControllerTest {
 
   @Test
   void shareCard_withoutToken_returnsExactlyThePublicFields() {
-    var created = createGame(null);
+    MvcTestResult created = createGame(null);
 
-    var response = card(shareCodeOf(created));
+    MvcTestResult response = card(shareCodeOf(created));
 
     assertThat(response).hasStatusOk();
     assertThat(response)
@@ -78,7 +78,7 @@ class PublicGameControllerTest {
 
   @Test
   void shareCard_ofGroupGame_isShown() {
-    var group =
+    MvcTestResult group =
         mvc.post()
             .uri("/api/groups")
             .header("Authorization", ivan)
@@ -86,7 +86,7 @@ class PublicGameControllerTest {
             .content("{\"name\": \"Club\"}")
             .exchange();
 
-    var created = createGame(field(group, "id"));
+    MvcTestResult created = createGame(field(group, "id"));
 
     assertThat(card(shareCodeOf(created))).hasStatusOk();
   }
@@ -103,14 +103,14 @@ class PublicGameControllerTest {
   }
 
   private MvcTestResult createGame(Object groupId) {
-    var clubId = jdbc.queryForObject("SELECT min(id) FROM clubs", Long.class);
-    var body =
+    Long clubId = jdbc.queryForObject("SELECT min(id) FROM clubs", Long.class);
+    String body =
         """
         {"clubId": %d, "format": "DOUBLES", "startsAt": "%s", "endsAt": "%s",
          "levelMin": 3.0, "levelMax": 4.0, "note": "Secret", "groupId": %s}
         """
             .formatted(clubId, start, start.plus(Duration.ofHours(1)), groupId);
-    var response =
+    MvcTestResult response =
         mvc.post()
             .uri("/api/games")
             .header("Authorization", ivan)

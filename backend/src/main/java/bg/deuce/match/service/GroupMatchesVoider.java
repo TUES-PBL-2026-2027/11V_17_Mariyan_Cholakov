@@ -8,6 +8,7 @@ import bg.deuce.match.repository.DisputeRepository;
 import bg.deuce.match.repository.MatchRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -33,11 +34,11 @@ public class GroupMatchesVoider {
 
   @EventListener
   public void onGroupDeleted(GroupDeletedEvent event) {
-    var disputed = matches.findDisputedOfGroupForUpdate(event.groupId());
-    var disputeOf =
+    List<Match> disputed = matches.findDisputedOfGroupForUpdate(event.groupId());
+    Map<Long, Dispute> disputeOf =
         disputes.findByMatchIdIn(disputed.stream().map(Match::getId).toList()).stream()
             .collect(Collectors.toMap(Dispute::getMatchId, Function.identity()));
-    var now = clock.instant();
+    Instant now = clock.instant();
     disputed.forEach(match -> voidWithDispute(match, disputeOf, now));
   }
 

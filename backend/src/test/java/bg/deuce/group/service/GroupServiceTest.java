@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import bg.deuce.common.InviteCodeGenerator;
 import bg.deuce.group.domain.AlreadyMemberException;
 import bg.deuce.group.domain.Group;
+import bg.deuce.group.domain.GroupDetails;
 import bg.deuce.group.domain.GroupMember;
 import bg.deuce.group.domain.GroupNotFoundException;
 import bg.deuce.group.domain.GroupRole;
@@ -56,7 +57,7 @@ class GroupServiceTest {
 
   @Test
   void create_validRequest_makesCreatorAdminAndTrimsText() {
-    var details = service.create(USER_ID, "  Sunday Club ", "   ");
+    GroupDetails details = service.create(USER_ID, "  Sunday Club ", "   ");
 
     assertThat(details.name()).isEqualTo("Sunday Club");
     assertThat(details.description()).isNull();
@@ -64,7 +65,7 @@ class GroupServiceTest {
     verify(groups).saveAndFlush(argThat(g -> g.getCreatedBy().equals(USER_ID)));
     assertThat(details.myRole()).isEqualTo(GroupRole.ADMIN);
     assertThat(details.memberCount()).isEqualTo(1);
-    var saved = ArgumentCaptor.forClass(GroupMember.class);
+    ArgumentCaptor<GroupMember> saved = ArgumentCaptor.forClass(GroupMember.class);
     verify(members).save(saved.capture());
     assertThat(saved.getValue().getUserId()).isEqualTo(USER_ID);
     assertThat(saved.getValue().getRole()).isEqualTo(GroupRole.ADMIN);
@@ -75,7 +76,7 @@ class GroupServiceTest {
     when(codes.next()).thenReturn("TAKEN00000", CODE);
     when(groups.existsByInviteCode("TAKEN00000")).thenReturn(true);
 
-    var details = service.create(USER_ID, "Club", null);
+    GroupDetails details = service.create(USER_ID, "Club", null);
 
     assertThat(details.inviteCode()).isEqualTo(CODE);
     verify(codes, times(2)).next();
@@ -106,11 +107,11 @@ class GroupServiceTest {
     when(groups.findByInviteCode(CODE)).thenReturn(Optional.of(group));
     when(members.countByGroupId(any())).thenReturn(2L);
 
-    var details = service.join(USER_ID, CODE);
+    GroupDetails details = service.join(USER_ID, CODE);
 
     assertThat(details.myRole()).isEqualTo(GroupRole.MEMBER);
     assertThat(details.memberCount()).isEqualTo(2);
-    var saved = ArgumentCaptor.forClass(GroupMember.class);
+    ArgumentCaptor<GroupMember> saved = ArgumentCaptor.forClass(GroupMember.class);
     verify(members).saveAndFlush(saved.capture());
     assertThat(saved.getValue().getUserId()).isEqualTo(USER_ID);
     assertThat(saved.getValue().getRole()).isEqualTo(GroupRole.MEMBER);
@@ -174,7 +175,7 @@ class GroupServiceTest {
     var shown = new Member(OTHER_USER_ID, "Maria", GroupRole.ADMIN, null);
     when(members.findMember(GROUP_ID, OTHER_USER_ID)).thenReturn(Optional.of(shown));
 
-    var result =
+    Member result =
         service.changeRole(USER_ID, GROUP_ID, new RoleChange(OTHER_USER_ID, GroupRole.ADMIN));
 
     assertThat(target.getRole()).isEqualTo(GroupRole.ADMIN);
@@ -223,7 +224,7 @@ class GroupServiceTest {
 
   @Test
   void changeRole_soleAdminDemotesSelf_throwsLastAdminAndKeepsRole() {
-    var caller = givenGroupWithCaller(GroupRole.ADMIN);
+    GroupMember caller = givenGroupWithCaller(GroupRole.ADMIN);
     when(members.countByGroupIdAndRole(GROUP_ID, GroupRole.ADMIN)).thenReturn(1L);
 
     assertThatThrownBy(
@@ -234,7 +235,7 @@ class GroupServiceTest {
 
   @Test
   void changeRole_adminDemotesSelfWithAnotherAdmin_isAllowed() {
-    var caller = givenGroupWithCaller(GroupRole.ADMIN);
+    GroupMember caller = givenGroupWithCaller(GroupRole.ADMIN);
     when(members.countByGroupIdAndRole(GROUP_ID, GroupRole.ADMIN)).thenReturn(2L);
     when(members.findMember(GROUP_ID, USER_ID))
         .thenReturn(Optional.of(new Member(USER_ID, "Ivan", GroupRole.MEMBER, null)));
@@ -268,7 +269,7 @@ class GroupServiceTest {
 
   @Test
   void removeMember_memberLeaves_deletesOwnMembership() {
-    var caller = givenGroupWithCaller(GroupRole.MEMBER);
+    GroupMember caller = givenGroupWithCaller(GroupRole.MEMBER);
 
     service.removeMember(USER_ID, GROUP_ID, USER_ID);
 

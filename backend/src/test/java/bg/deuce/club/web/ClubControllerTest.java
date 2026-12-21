@@ -42,7 +42,7 @@ class ClubControllerTest {
 
   @Test
   void list_noFilter_returnsAllClubsOrderedByName() {
-    var response = get("/api/clubs");
+    MvcTestResult response = get("/api/clubs");
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$").asArray().hasSize(CLUB_COUNT);
@@ -59,7 +59,7 @@ class ClubControllerTest {
 
   @Test
   void list_noFilter_giveNullDistrictIdToClubWithoutDistrict() {
-    var response = get("/api/clubs");
+    MvcTestResult response = get("/api/clubs");
 
     assertThat(response)
         .bodyJson()
@@ -72,7 +72,7 @@ class ClubControllerTest {
   void list_filterBySlatina_returnsOnlyItsClubs() {
     long slatinaId = districtId("Слатина");
 
-    var response = get("/api/clubs?districtId=" + slatinaId);
+    MvcTestResult response = get("/api/clubs?districtId=" + slatinaId);
 
     assertThat(response).hasStatusOk();
     assertThat(response)
@@ -89,7 +89,7 @@ class ClubControllerTest {
 
   @Test
   void list_unknownDistrictId_returnsEmptyList() {
-    var response = get("/api/clubs?districtId=" + UNKNOWN_DISTRICT_ID);
+    MvcTestResult response = get("/api/clubs?districtId=" + UNKNOWN_DISTRICT_ID);
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$").asArray().isEmpty();
@@ -115,7 +115,7 @@ class ClubControllerTest {
         {"email": "%s", "password": "%s", "displayName": "Ivan"}
         """
             .formatted(EMAIL, PASSWORD));
-    var login =
+    MvcTestResult login =
         post(
             "/api/auth/login",
             """

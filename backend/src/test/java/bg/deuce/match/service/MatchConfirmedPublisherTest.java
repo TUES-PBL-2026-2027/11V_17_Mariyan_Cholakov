@@ -23,7 +23,7 @@ class MatchConfirmedPublisherTest {
   @Test
   void eventOf_doubles_carriesFormatSidesWinnerAndConfirmationTime() {
     var score = Score.of(List.of(MatchSet.of(3, 6), MatchSet.of(4, 6)));
-    var match =
+    Match match =
         Match.record(
             new NewMatch(
                 MatchSource.PAST_RESULT,
@@ -38,7 +38,7 @@ class MatchConfirmedPublisherTest {
             NOW);
     match.confirm(3L, NOW.plusSeconds(60));
 
-    var event = MatchConfirmedPublisher.eventOf(match);
+    MatchConfirmedEvent event = MatchConfirmedPublisher.eventOf(match);
 
     assertThat(event)
         .isEqualTo(
@@ -53,8 +53,8 @@ class MatchConfirmedPublisherTest {
 
   @Test
   void publish_sendsTheEventOfTheMatch() {
-    var events = mock(ApplicationEventPublisher.class);
-    var match =
+    ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    Match match =
         Match.record(
             new NewMatch(
                 MatchSource.PAST_RESULT,

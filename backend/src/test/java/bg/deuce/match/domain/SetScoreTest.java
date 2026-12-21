@@ -10,21 +10,21 @@ class SetScoreTest {
 
   @Test
   void toMatchSet_gamesOnly_isAPlainSet() {
-    var set = new SetScore(6, 4, null, null, false).toMatchSet();
+    MatchSet set = new SetScore(6, 4, null, null, false).toMatchSet();
 
     assertThat(set).isEqualTo(MatchSet.of(6, 4));
   }
 
   @Test
   void toMatchSet_gamesWithTiebreak_isATiebreakSet() {
-    var set = new SetScore(6, 7, 5, 7, false).toMatchSet();
+    MatchSet set = new SetScore(6, 7, 5, 7, false).toMatchSet();
 
     assertThat(set).isEqualTo(MatchSet.withTiebreak(6, 7, new Tiebreak(5, 7)));
   }
 
   @Test
   void toMatchSet_matchTiebreak_hasNoGames() {
-    var set = new SetScore(null, null, 10, 8, true).toMatchSet();
+    MatchSet set = new SetScore(null, null, 10, 8, true).toMatchSet();
 
     assertThat(set).isEqualTo(MatchSet.matchTiebreak(10, 8));
   }
@@ -73,7 +73,7 @@ class SetScoreTest {
 
   @Test
   void of_roundTripsEveryKindOfSet() {
-    for (var set :
+    for (MatchSet set :
         List.of(
             MatchSet.of(6, 2),
             MatchSet.withTiebreak(7, 6, new Tiebreak(9, 7)),
@@ -84,7 +84,7 @@ class SetScoreTest {
 
   @Test
   void toScore_validSets_buildsTheScore() {
-    var score =
+    Score score =
         SetScore.toScore(
             List.of(
                 new SetScore(6, 4, null, null, false),
@@ -97,7 +97,7 @@ class SetScoreTest {
 
   @Test
   void toScore_setAfterTheMatchIsDecided_throws() {
-    var sets =
+    List<SetScore> sets =
         List.of(
             new SetScore(6, 0, null, null, false),
             new SetScore(6, 0, null, null, false),

@@ -20,13 +20,13 @@ public class MatchAccess {
 
   /** Its players and the members of its group may see it. */
   Match find(Long userId, Long matchId) {
-    var match = matches.findById(matchId).orElseThrow(MatchNotFoundException::new);
+    Match match = matches.findById(matchId).orElseThrow(MatchNotFoundException::new);
     return requireVisible(match, userId);
   }
 
   /** As {@link #find}, with the row locked until the transaction ends. */
   Match findForUpdate(Long userId, Long matchId) {
-    var match = matches.findByIdForUpdate(matchId).orElseThrow(MatchNotFoundException::new);
+    Match match = matches.findByIdForUpdate(matchId).orElseThrow(MatchNotFoundException::new);
     return requireVisible(match, userId);
   }
 
