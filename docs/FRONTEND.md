@@ -1,0 +1,177 @@
+# Frontend plan
+
+The Next.js app in `frontend/`. It shows data and calls the Spring Boot API; it holds no business rules. It starts when the backend parts in `docs/BACKEND.md` are done.
+
+- **Pace:** no fixed schedule. Parts are done in order. A part is finished when its screens work against the real backend, in light and dark, and its tests pass. It usually ends up as several commits (see the Git rules in `CLAUDE.md`).
+- **Order of work inside every part:**
+  `API types + client functions → components → screen → loading, empty and error states → tests`
+- **Rules:** `docs/CODING.md` §7 for the code, `DESIGN.md` for the look. Each screen has a mock in `docs/design/`; the mock is the target. Where a mock and the backend disagree on a rule, the backend wins.
+- **Stack:** Next.js (App Router), TypeScript `strict`, Tailwind, Geist. Vitest with Testing Library for components, Playwright for the main flows.
+
+## Overview
+
+| # | Part | Mocks | Key point |
+|---|---|---|---|
+| 0 | Skeleton and design system | – | tokens, typed API client, message files |
+| 1 | Welcome and sign-in | `welcome`, `login` | token handling, protected screens |
+| 2 | Onboarding and settings | `onboarding`, `settings` | no profile → onboarding |
+| 3 | Games feed and game page | `feed`, `game`, `game-doubles` | join, leave, cancel |
+| 4 | Post a game | `post`, `post-club` | the longest form |
+| 5 | Share links | `share/game`, `share/site` | server-rendered preview card |
+| 6 | Groups | `groups`, `group`, `group-new`, `group-created`, `group-join`, `group-members` | invite link, admin actions |
+| 7 | Scores | `score`, `confirm`, `confirm-done` | scoreboard component |
+| 8 | Disputes and past results | `confirm-dispute`, `dispute-sent`, `dispute-resolve`, `past-result` | reuses the scoreboard |
+| 9 | Rankings and profile | `rankings`, `profile`, `profile-provisional`, `rating-help` | your own row pinned, rating chart |
+| 10 | My games and player page | `my-games`, `player` | needs backend part 11 |
+| 11 | Notifications and no-shows | `notifications` | bell badge |
+| 12 | PWA and hardening | `404`, `manifest` | install, accessibility, end-to-end tests |
+| B | Tournaments (bonus) | `tournament` | only if the backend bonus is built |
+
+Parts 0–9 are the core. They cover the whole loop: sign in → find or post a game → share it → enter and confirm the score → see the rating and ranking move. If time runs short, the bonus goes first, then part 11, then the installable PWA in part 12.
+
+---
+
+## Part 0 – Skeleton and design system
+
+**Goal:** an empty app that starts, talks to the backend and already looks like Deuce.
+
+- Next.js project in `frontend/` with ESLint, Prettier, Vitest and Playwright; `npm run lint`, `npm test` and `npm run build` all pass.
+- Colours, type, spacing and radii from `docs/design/deuce.css` as Tailwind tokens, light and dark. No hex values in components.
+- `lib/api.ts`: the one typed client. It adds the token, reads `ProblemDetail` errors into one `ApiError` type, and handles a 401 in one place.
+- `messages/en.json`: every UI text lives here.
+- `/api` on the same origin as the app: a Next.js rewrite locally, the ingress in Kubernetes. The backend needs no CORS setup.
+- Shared components: `Button`, `Header`, `TabBar`, `Sheet`, `Segmented`, `Chip`, `Avatar`, `ListRow`, `EmptyState`, `ErrorMessage`, `Logo`.
+
+**Done when:** a page made of the shared components matches `DESIGN.md` in both themes, and `lib/api.ts` loads the clubs list from the running backend.
+
+## Part 1 – Welcome and sign-in
+
+- Welcome screen with the court photo; sign in and create account with email and password.
+- The token is kept across reloads. An expired one leads back to sign-in and then to the page that was asked for.
+- Every screen except welcome, sign-in and share links needs a session.
+- The Google button comes with backend part 11.
+
+**Tests:** wrong password shows the error; signing in opens the feed; opening a protected page signed out returns to it after sign-in.
+
+## Part 2 – Onboarding and settings
+
+- Three steps after sign-up: district, level (NTRP 2.5–5.0), birth year. A user without a profile always lands here first.
+- Settings: edit the profile and the display name, sign out.
+
+**Tests:** a new account cannot skip onboarding; the saved profile is shown again in settings.
+
+## Part 3 – Games feed and game page
+
+- Feed grouped by day, with filters for level, date and minimum reliability, and more games loading on scroll.
+- Game page: players, free spots, level, club with its Click&Play link; join, leave and cancel. Leaving or cancelling asks first and says when it is late (under 24 hours).
+- States: open, full, you're in, cancelled; an empty feed offers to post a game.
+
+**Tests:** joining updates the spots; a full game cannot be joined; the API's refusal (overlapping game) is shown as a sentence.
+
+## Part 4 – Post a game
+
+- Singles or doubles, day, start and end time, club, level range, group (optional), note (optional).
+- The club picker is searchable and grouped by district.
+- After posting, the game page opens with its share link ready. The author can mark the court as booked there.
+
+**Tests:** a posted game appears in the feed; the API's validation errors show next to the right field.
+
+## Part 5 – Share links
+
+- `/g/{shareCode}`: works signed out, with the Join button leading through sign-in and back.
+- `generateMetadata` and a 1200×630 image route draw the card: day, time, club, level, free spots. This is the only server-rendered part.
+- The share button uses the phone's share sheet, or copies the link where there is none.
+
+**Tests:** the page's HTML contains the right title and image tags without JavaScript; an unknown code shows the 404 screen.
+
+## Part 6 – Groups
+
+- My groups, create a group, the group page (leaderboard, games, players), invite link and `/j/{inviteCode}`.
+- Admin actions: change roles, remove a member, new invite link, delete the group. Shown to admins only; the API still checks.
+
+**Tests:** joining from a link while signed out; a member sees no admin actions; the last admin's refusal is shown.
+
+## Part 7 – Scores
+
+- `Scoreboard`, one component for entering and for reading, with tiebreaks and the match tiebreak.
+- Enter a result, confirm it, then the confirmed screen with the rating change.
+- Score rules stay in Java. The screen shows the API's answer on the sets.
+
+**Tests:** scoreboard component tests (7–6 with a tiebreak, third-set match tiebreak); enter → confirm as two users changes both ratings.
+
+## Part 8 – Disputes and past results
+
+- Dispute sheet with a reason and a proposed score, the timeline after sending, and the admin's screen to settle it.
+- A group admin enters a past result between two members.
+
+**Tests:** a dispute settled with the proposed score shows the corrected result; a dispute outside a group shows the match as voided.
+
+## Part 9 – Rankings and profile
+
+- Rankings by city, district, age group and group; your own row stays visible when you are on another page.
+- Profile: rating, level ring, reliability, rating chart, recent matches; the provisional version for the first 3 matches; the "How ratings work" sheet.
+
+**Tests:** switching scope keeps the filter in the URL; a provisional player sees their progress and no rank.
+
+## Part 10 – My games and player page
+
+- Upcoming and played games, with "score to enter" and "score to confirm" on top.
+- Another player's page: rating, reliability, head-to-head with you, shared history.
+
+**Tests:** a game moves from upcoming to played; the head-to-head matches the confirmed results.
+
+## Part 11 – Notifications and no-shows
+
+- Notifications list, unread badge, mark one or all as read; each one opens the game or match it is about.
+- Report a no-show from the game page.
+- The badge refreshes when the app is opened or focused. No WebSocket and no push.
+
+**Tests:** opening a notification lowers the badge; a refused no-show report explains why.
+
+## Part 12 – PWA and hardening
+
+- Manifest, icons and install; an offline screen.
+- Accessibility pass: keyboard, screen-reader labels, contrast, 44px targets, reduced motion.
+- 404 and error screens. Checked on a real iPhone and a real Android phone.
+- Playwright runs the core loop with two users, from sign-up to the ranking change.
+
+## Bonus – Tournaments
+
+- Tournament page with the draw, entries and court times. Only if the backend bonus is built.
+
+---
+
+## Differences from the mocks
+
+Backend part 11 adds what the screens need and the API does not return yet: the game behind a share code, player details on the game page, "You're in" in the feed, the group preview before joining, marking the court as booked, changing the display name, and names in notifications.
+
+These are in the mocks and are not built:
+
+| Screen | Not built | Why |
+|---|---|---|
+| Confirmed score | undo within 10 seconds | the ratings have already moved |
+| Welcome | "Look around first", without an account | the feed is built around the player's district |
+| Sign-in | one form that also creates an account | a new account needs a name, so there are two forms |
+| Settings | changing the password | not needed for the core loop |
+| Rankings | each player's district and last rating change | not needed for the core loop |
+
+---
+
+## Progress
+
+| Part | Status |
+|---|---|
+| 0 Skeleton and design system | ☐ |
+| 1 Welcome and sign-in | ☐ |
+| 2 Onboarding and settings | ☐ |
+| 3 Games feed and game page | ☐ |
+| 4 Post a game | ☐ |
+| 5 Share links | ☐ |
+| 6 Groups | ☐ |
+| 7 Scores | ☐ |
+| 8 Disputes and past results | ☐ |
+| 9 Rankings and profile | ☐ |
+| 10 My games and player page | ☐ |
+| 11 Notifications and no-shows | ☐ |
+| 12 PWA and hardening | ☐ |
+| B Tournaments | ☐ |

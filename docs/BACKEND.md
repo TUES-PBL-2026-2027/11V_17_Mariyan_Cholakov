@@ -24,11 +24,11 @@ Phase 2 builds the business logic and the database: the Spring Boot API and the 
 | 8 | Rating engine | `rating_history` | Glicko-2, **Observer** |
 | 9 | Rankings | – | **Strategy**, window functions |
 | 10 | Reliability and notifications | `reliability_events`, `notifications` | **Observer** listeners |
-| 11 | Google sign-in, my games, player page | – | read endpoints for the UI |
+| 11 | Google sign-in, my games, player page, API gaps | – | what the UI needs |
 | 12 | Hardening and README | – | integration flows, patterns write-up |
 | B | Tournaments (bonus) | `tournaments`, `tournament_entries`, `tournament_matches` | **Strategy** formats, `EXCLUDE` |
 
-Parts 0–10 are the core and are not dropped. If time runs short, the bonus goes first, then part 11.
+Parts 0–10 are the core and are not dropped. If time runs short, the bonus goes first, then Google sign-in from part 11; the frontend needs the rest of it.
 
 ---
 
@@ -156,12 +156,21 @@ Pure domain and unit tests, no API yet.
 
 **Tests:** a late cancellation lowers the score, an early one does not; a settled dispute notifies both players exactly once.
 
-## Part 11 – Google sign-in, my games, player page
+## Part 11 – Google sign-in, my games, player page, API gaps
 
 - `POST /api/auth/google`: verify the Google ID token, create or link the user by `google_subject`.
 - `GET /api/me/games` (upcoming and past), `GET /api/players/{id}` (profile, rating, reliability, head-to-head with the caller).
 
-**Tests:** linking a Google account to an existing email; head-to-head counts only confirmed matches.
+- What the screens need and no endpoint returns yet (see `docs/FRONTEND.md`):
+  - the game behind a share code, for a signed-in player: its id, to open and join it;
+  - rating, level and reliability of the players on the game page;
+  - whether the caller is already in a game, in the feed;
+  - a group's name and size behind an invite code, before joining;
+  - the author marks the court as booked after posting;
+  - changing the display name;
+  - the players' names in the notifications list.
+
+**Tests:** linking a Google account to an existing email; head-to-head counts only confirmed matches; the public share card still returns no ids; only the author can mark the court as booked.
 
 ## Part 12 – Hardening and README
 
@@ -194,6 +203,6 @@ Pure domain and unit tests, no API yet.
 | 8 Rating engine | ☑ |
 | 9 Rankings | ☑ |
 | 10 Reliability and notifications | ☑ |
-| 11 Google, my games, player page | ☐ |
+| 11 Google, my games, player page, API gaps | ☐ |
 | 12 Hardening and README | ☐ |
 | B Tournaments | ☐ |
