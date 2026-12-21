@@ -12,6 +12,9 @@ import java.time.Instant;
 @Table(name = "ratings")
 public class Rating extends BaseEntity {
 
+  /** A player with fewer rated matches is still settling in; leaderboards leave them out. */
+  public static final int PROVISIONAL_MATCHES = 5;
+
   @Column(name = "user_id", nullable = false, updatable = false)
   private Long userId;
 
@@ -65,6 +68,10 @@ public class Rating extends BaseEntity {
 
   public int getRatedMatches() {
     return ratedMatches;
+  }
+
+  public boolean isProvisional() {
+    return ratedMatches < PROVISIONAL_MATCHES;
   }
 
   public Instant getUpdatedAt() {
