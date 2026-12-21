@@ -192,7 +192,7 @@ Pure domain and unit tests, no API yet.
 | 6 Match domain | ☑ |
 | 7 Results and auto-confirm | ☑ |
 | 8 Rating engine | ☑ |
-| 9 Rankings | ☐ |
+| 9 Rankings | ☑ |
 | 10 Reliability and notifications | ☐ |
 | 11 Google, my games, player page | ☐ |
 | 12 Hardening and README | ☐ |
