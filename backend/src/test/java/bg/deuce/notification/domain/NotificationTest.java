@@ -1,0 +1,79 @@
+package bg.deuce.notification.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+class NotificationTest {
+
+  private static final Instant NOW = Instant.parse("2026-12-20T10:00:00.123456789Z");
+
+  @Test
+  void markRead_unread_setsTheTimeToMicroseconds() {
+    Notification notification = Notification.matchVoided(1L, 5L);
+
+    notification.markRead(NOW);
+
+    assertThat(notification.getReadAt()).isEqualTo(Instant.parse("2026-12-20T10:00:00.123456Z"));
+  }
+
+  @Test
+  void markRead_whenAlreadyRead_keepsTheFirstTime() {
+    Notification notification = Notification.matchVoided(1L, 5L);
+    notification.markRead(NOW);
+
+    notification.markRead(NOW.plus(Duration.ofHours(1)));
+
+    assertThat(notification.getReadAt()).isEqualTo(Instant.parse("2026-12-20T10:00:00.123456Z"));
+  }
+
+  @Test
+  void newNotification_isUnread() {
+    assertThat(Notification.scoreToConfirm(1L, 5L).getReadAt()).isNull();
+  }
+
+  @Test
+  void playerJoined_carriesTheGameAndTheJoiner() {
+    Notification notification = Notification.playerJoined(1L, 7L, 2L);
+
+    assertThat(notification.getUserId()).isEqualTo(1L);
+    assertThat(notification.getKind()).isEqualTo(NotificationKind.PLAYER_JOINED);
+    assertThat(notification.getPayload()).isEqualTo(Map.of("gameId", 7L, "joinerId", 2L));
+  }
+
+  @Test
+  void scoreToConfirm_carriesTheMatch() {
+    Notification notification = Notification.scoreToConfirm(1L, 5L);
+
+    assertThat(notification.getKind()).isEqualTo(NotificationKind.SCORE_TO_CONFIRM);
+    assertThat(notification.getPayload()).isEqualTo(Map.of("matchId", 5L));
+  }
+
+  @Test
+  void disputeSettled_carriesTheMatchAndTheOutcome() {
+    Notification notification = Notification.disputeSettled(1L, 5L, "KEPT_SCORE");
+
+    assertThat(notification.getKind()).isEqualTo(NotificationKind.DISPUTE_SETTLED);
+    assertThat(notification.getPayload()).isEqualTo(Map.of("matchId", 5L, "outcome", "KEPT_SCORE"));
+  }
+
+  @Test
+  void matchVoided_carriesTheMatch() {
+    Notification notification = Notification.matchVoided(1L, 5L);
+
+    assertThat(notification.getKind()).isEqualTo(NotificationKind.MATCH_VOIDED);
+    assertThat(notification.getPayload()).isEqualTo(Map.of("matchId", 5L));
+  }
+
+  @Test
+  void getPayload_cannotBeChangedByTheCaller() {
+    Map<String, Object> payload = Notification.matchVoided(1L, 5L).getPayload();
+
+    assertThatThrownBy(() -> payload.put("matchId", 6L))
+        .isInstanceOf(UnsupportedOperationException.class);
+  }
+}

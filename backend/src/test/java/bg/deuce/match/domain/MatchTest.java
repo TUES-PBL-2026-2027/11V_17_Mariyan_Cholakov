@@ -183,6 +183,34 @@ class MatchTest {
   }
 
   @Test
+  void playerIds_listsEveryPlayerInIdOrder() {
+    var match = Match.record(doubles(List.of(4L, 1L), List.of(3L, 2L)), NOW);
+
+    assertThat(match.playerIds()).containsExactly(1L, 2L, 3L, 4L);
+  }
+
+  @Test
+  void answeringPlayerIds_singles_isTheOpponentOnly() {
+    var match = Match.record(singles(1L, 2L, 1L), NOW);
+
+    assertThat(match.answeringPlayerIds()).containsExactly(2L);
+  }
+
+  @Test
+  void answeringPlayerIds_doubles_isTheOtherSideNotTheEnterersPartner() {
+    var match = Match.record(doubles(List.of(1L, 2L), List.of(3L, 4L)), NOW);
+
+    assertThat(match.answeringPlayerIds()).containsExactly(3L, 4L);
+  }
+
+  @Test
+  void answeringPlayerIds_enteredByANonPlayer_isEveryPlayer() {
+    var match = Match.record(singles(1L, 2L, 99L), NOW);
+
+    assertThat(match.answeringPlayerIds()).containsExactly(1L, 2L);
+  }
+
+  @Test
   void isPlayer_andSideOf_knowWhoPlayed() {
     var match = Match.record(singles(1L, 2L, 1L), NOW);
 

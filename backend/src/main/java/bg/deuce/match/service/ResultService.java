@@ -32,6 +32,7 @@ public class ResultService {
   private final GroupService groupService;
   private final ProfileService profileService;
   private final MatchDetailsAssembler assembler;
+  private final MatchEventPublisher eventPublisher;
   private final Clock clock;
 
   public ResultService(
@@ -40,12 +41,14 @@ public class ResultService {
       GroupService groupService,
       ProfileService profileService,
       MatchDetailsAssembler assembler,
+      MatchEventPublisher eventPublisher,
       Clock clock) {
     this.matches = matches;
     this.gameService = gameService;
     this.groupService = groupService;
     this.profileService = profileService;
     this.assembler = assembler;
+    this.eventPublisher = eventPublisher;
     this.clock = clock;
   }
 
@@ -72,7 +75,9 @@ public class ResultService {
             sides.side1(),
             sides.side2(),
             result.score());
-    return assembler.assemble(saveGameMatch(Match.record(entered, now)), callerId);
+    Match saved = saveGameMatch(Match.record(entered, now));
+    eventPublisher.scoreEntered(saved);
+    return assembler.assemble(saved, callerId);
   }
 
   /** Only an admin of the group; the admin need not be one of the players. */
@@ -95,7 +100,9 @@ public class ResultService {
             result.side1(),
             result.side2(),
             result.score());
-    return assembler.assemble(matches.save(Match.record(entered, now)), adminId);
+    Match saved = matches.save(Match.record(entered, now));
+    eventPublisher.scoreEntered(saved);
+    return assembler.assemble(saved, adminId);
   }
 
   // A player without a profile has no rating; an unknown id has no profile either, so it is a

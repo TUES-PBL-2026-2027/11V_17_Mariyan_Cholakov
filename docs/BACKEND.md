@@ -154,7 +154,7 @@ Pure domain and unit tests, no API yet.
 - **Observer:** `ReliabilityUpdater` and `MatchNotifier` as further listeners; notifications also for "someone joined your game" and "a score waits for your confirmation".
 - `GET /api/notifications`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`.
 
-**Tests:** a late cancellation lowers the score, an early one does not; a confirmed match notifies both players exactly once.
+**Tests:** a late cancellation lowers the score, an early one does not; a settled dispute notifies both players exactly once.
 
 ## Part 11 – Google sign-in, my games, player page
 
@@ -193,7 +193,7 @@ Pure domain and unit tests, no API yet.
 | 7 Results and auto-confirm | ☑ |
 | 8 Rating engine | ☑ |
 | 9 Rankings | ☑ |
-| 10 Reliability and notifications | ☐ |
+| 10 Reliability and notifications | ☑ |
 | 11 Google, my games, player page | ☐ |
 | 12 Hardening and README | ☐ |
 | B Tournaments | ☐ |

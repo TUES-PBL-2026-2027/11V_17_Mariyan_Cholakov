@@ -24,6 +24,7 @@ public class DisputeService {
   private final MatchAccess access;
   private final GroupService groupService;
   private final MatchConfirmedPublisher confirmedPublisher;
+  private final MatchEventPublisher eventPublisher;
   private final MatchDetailsAssembler assembler;
   private final Clock clock;
 
@@ -33,6 +34,7 @@ public class DisputeService {
       MatchAccess access,
       GroupService groupService,
       MatchConfirmedPublisher confirmedPublisher,
+      MatchEventPublisher eventPublisher,
       MatchDetailsAssembler assembler,
       Clock clock) {
     this.matches = matches;
@@ -40,6 +42,7 @@ public class DisputeService {
     this.access = access;
     this.groupService = groupService;
     this.confirmedPublisher = confirmedPublisher;
+    this.eventPublisher = eventPublisher;
     this.assembler = assembler;
     this.clock = clock;
   }
@@ -58,10 +61,11 @@ public class DisputeService {
     boolean liveGroup = matches.findGroupIdById(matchId).map(groupService::isActive).orElse(false);
     Match match = access.findForUpdate(callerId, matchId);
     match.dispute(callerId, now);
-    var dispute = Dispute.raise(match.getId(), callerId, report);
+    Dispute dispute = Dispute.raise(match.getId(), callerId, report);
     if (!liveGroup) {
       match.voidMatch();
       dispute.resolve(DisputeResolution.VOIDED, null, now);
+      eventPublisher.voided(match);
     }
     disputes.save(dispute);
     return assembler.assemble(match, callerId);
@@ -85,6 +89,7 @@ public class DisputeService {
     if (match.isConfirmed()) {
       confirmedPublisher.publish(match);
     }
+    eventPublisher.disputeResolved(match, outcome);
     return assembler.assemble(match, adminId);
   }
 

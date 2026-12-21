@@ -192,6 +192,19 @@ public class Match extends BaseEntity {
     return userIdsOn(SECOND_SIDE);
   }
 
+  /** The user ids of every player, in id order. */
+  public List<Long> playerIds() {
+    return players.stream().map(MatchPlayer::userId).sorted().toList();
+  }
+
+  /**
+   * The players who may confirm or dispute the score, in id order: those not on the side of whoever
+   * entered it, or everyone when the enterer did not play.
+   */
+  public List<Long> answeringPlayerIds() {
+    return playerIds().stream().filter(this::isOnAnsweringSide).toList();
+  }
+
   /**
    * Whether the user may confirm or dispute the score right now. Only a waiting match allows it.
    */

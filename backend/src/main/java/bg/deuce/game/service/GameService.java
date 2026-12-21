@@ -3,6 +3,7 @@ package bg.deuce.game.service;
 import bg.deuce.club.domain.Club;
 import bg.deuce.club.service.ClubService;
 import bg.deuce.common.GameCancelledEvent;
+import bg.deuce.common.GameJoinedEvent;
 import bg.deuce.common.GameLeftEvent;
 import bg.deuce.common.InviteCodeGenerator;
 import bg.deuce.game.domain.GameDetails;
@@ -97,6 +98,7 @@ public class GameService {
     requireFree(userId, game.getStartsAt(), game.getEndsAt());
     existing.ifPresentOrElse(
         GameParticipant::rejoin, () -> participants.save(GameParticipant.of(gameId, userId)));
+    events.publishEvent(new GameJoinedEvent(gameId, game.getAuthorId(), userId));
     return details(game);
   }
 

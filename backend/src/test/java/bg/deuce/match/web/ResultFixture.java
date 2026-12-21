@@ -17,21 +17,21 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
  * Calls shared by the result tests. Games cannot be posted in the past, so a game is posted for the
  * future and its times are then moved back in the database.
  */
-final class ResultFixture {
+public final class ResultFixture {
 
-  static final String STRAIGHT_SETS =
+  public static final String STRAIGHT_SETS =
       "[{\"games1\": 6, \"games2\": 4}, {\"games1\": 6, \"games2\": 3}]";
 
   private final MockMvcTester mvc;
   private final JdbcTemplate jdbc;
   private int gamesCreated;
 
-  ResultFixture(MockMvcTester mvc, JdbcTemplate jdbc) {
+  public ResultFixture(MockMvcTester mvc, JdbcTemplate jdbc) {
     this.mvc = mvc;
     this.jdbc = jdbc;
   }
 
-  MvcTestResult send(String method, String token, String uri, String json) {
+  public MvcTestResult send(String method, String token, String uri, String json) {
     MockMvcTester.MockMvcRequestBuilder request =
         mvc.method(HttpMethod.valueOf(method)).uri(uri).header("Authorization", token);
     if (json != null) {
@@ -40,7 +40,7 @@ final class ResultFixture {
     return request.exchange();
   }
 
-  long userId(String token) {
+  public long userId(String token) {
     return ((Number)
             assertThat(send("GET", token, "/api/me", null))
                 .bodyJson()
@@ -49,12 +49,12 @@ final class ResultFixture {
         .longValue();
   }
 
-  static long idOf(MvcTestResult result) {
+  public static long idOf(MvcTestResult result) {
     return ((Number) assertThat(result).bodyJson().extractingPath("$.id").actual()).longValue();
   }
 
   /** A game that started the given time ago; the others join it. */
-  long startedGame(String author, String format, Duration startedAgo, String... others) {
+  public long startedGame(String author, String format, Duration startedAgo, String... others) {
     Instant future =
         Instant.now().plus(Duration.ofDays(2)).plus(Duration.ofHours(2L * gamesCreated++));
     Long club = jdbc.queryForObject("SELECT min(id) FROM clubs", Long.class);
@@ -78,7 +78,7 @@ final class ResultFixture {
     return id;
   }
 
-  void moveStart(long gameId, Instant startsAt) {
+  public void moveStart(long gameId, Instant startsAt) {
     jdbc.update(
         "UPDATE game_posts SET starts_at = ?, ends_at = ? WHERE id = ?",
         Timestamp.from(startsAt),
@@ -86,7 +86,7 @@ final class ResultFixture {
         gameId);
   }
 
-  MvcTestResult enterResult(String token, long gameId, String partnerId, String sets) {
+  public MvcTestResult enterResult(String token, long gameId, String partnerId, String sets) {
     return send(
         "POST",
         token,
@@ -94,19 +94,19 @@ final class ResultFixture {
         "{\"partnerId\": %s, \"sets\": %s}".formatted(partnerId, sets));
   }
 
-  long createGroup(String admin) {
+  public long createGroup(String admin) {
     MvcTestResult group = send("POST", admin, "/api/groups", "{\"name\": \"Club\"}");
     assertThat(group).hasStatus(201);
     return idOf(group);
   }
 
-  void joinGroup(String token, long groupId) {
+  public void joinGroup(String token, long groupId) {
     String code =
         jdbc.queryForObject("SELECT invite_code FROM groups WHERE id = ?", String.class, groupId);
     assertThat(send("POST", token, "/api/groups/join/" + code, null)).hasStatusOk();
   }
 
-  MvcTestResult enterPastResult(
+  public MvcTestResult enterPastResult(
       String token, long groupId, String format, Instant playedAt, String side1, String side2) {
     String body =
         """

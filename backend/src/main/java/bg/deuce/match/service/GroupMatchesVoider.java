@@ -24,11 +24,17 @@ public class GroupMatchesVoider {
 
   private final MatchRepository matches;
   private final DisputeRepository disputes;
+  private final MatchEventPublisher eventPublisher;
   private final Clock clock;
 
-  public GroupMatchesVoider(MatchRepository matches, DisputeRepository disputes, Clock clock) {
+  public GroupMatchesVoider(
+      MatchRepository matches,
+      DisputeRepository disputes,
+      MatchEventPublisher eventPublisher,
+      Clock clock) {
     this.matches = matches;
     this.disputes = disputes;
+    this.eventPublisher = eventPublisher;
     this.clock = clock;
   }
 
@@ -42,8 +48,9 @@ public class GroupMatchesVoider {
     disputed.forEach(match -> voidWithDispute(match, disputeOf, now));
   }
 
-  private static void voidWithDispute(Match match, Map<Long, Dispute> disputeOf, Instant now) {
+  private void voidWithDispute(Match match, Map<Long, Dispute> disputeOf, Instant now) {
     match.voidMatch();
     disputeOf.get(match.getId()).resolve(DisputeResolution.VOIDED, null, now);
+    eventPublisher.voided(match);
   }
 }
