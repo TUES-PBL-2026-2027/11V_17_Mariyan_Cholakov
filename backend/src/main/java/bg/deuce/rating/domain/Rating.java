@@ -14,7 +14,7 @@ import java.time.Instant;
 public class Rating extends BaseEntity {
 
   /** A player with fewer rated matches is still settling in; leaderboards leave them out. */
-  public static final int PROVISIONAL_MATCHES = 5;
+  public static final int PROVISIONAL_MATCHES = 3;
 
   // The scales of the numeric columns, so a value read back equals the value kept in memory.
   private static final int RATING_SCALE = 2;

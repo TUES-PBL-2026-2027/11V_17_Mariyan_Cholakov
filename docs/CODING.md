@@ -134,7 +134,7 @@ public final class MatchRules {
 }
 ```
 
-Others: `NTRP_MIN = 2.5`, `NTRP_MAX = 5.0`, `PROVISIONAL_MATCHES = 5`, `NEARBY_RADIUS_METERS = 5_000`.
+Others: `NTRP_MIN = 2.5`, `NTRP_MAX = 5.0`, `PROVISIONAL_MATCHES = 3`, `NEARBY_RADIUS_METERS = 5_000`.
 
 ### Errors
 

@@ -134,7 +134,7 @@ Pure domain and unit tests, no API yet.
 ## Part 8 – Rating engine
 
 - `V11__rating_history.sql`.
-- `RatingEngine` interface, `Glicko2RatingEngine` implementation: margin of victory taken into account, provisional for the first 5 matches.
+- `RatingEngine` interface, `Glicko2RatingEngine` implementation: margin of victory taken into account, provisional for the first 3 matches.
 - **Observer:** `RatingUpdater` listens to `MatchConfirmedEvent` (`@TransactionalEventListener`, after commit) and writes the new rating and a history row for both players, each rated against the other's values from before the match. Doubles never touch the rating.
 - `GET /api/players/{id}/rating-history`.
 
@@ -149,7 +149,7 @@ Pure domain and unit tests, no API yet.
 
 ## Part 10 – Reliability and notifications
 
-- `V12__reliability_and_notifications.sql`.
+- `V13__reliability_and_notifications.sql`.
 - Reliability: a no-show or leaving a game less than N hours before the start adds a `reliability_event` and lowers the score (0–100). Others can filter the feed by it.
 - **Observer:** `ReliabilityUpdater` and `MatchNotifier` as further listeners; notifications also for "someone joined your game" and "a score waits for your confirmation".
 - `GET /api/notifications`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`.
@@ -171,7 +171,7 @@ Pure domain and unit tests, no API yet.
 
 ## Bonus – Tournaments
 
-- `V13__tournaments.sql` with the `EXCLUDE` constraint on court and time.
+- `V14__tournaments.sql` with the `EXCLUDE` constraint on court and time.
 - **Strategy:** `TournamentFormat` with `SingleElimination` and `RoundRobin`; seeding from ratings.
 - `POST /api/tournaments`, `POST /api/tournaments/{id}/entries`, `POST /api/tournaments/{id}/draw`, `GET /api/tournaments/{id}/bracket`.
 

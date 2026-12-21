@@ -200,12 +200,12 @@ CREATE TABLE ratings (
     rating        numeric(7,2) NOT NULL,
     deviation     numeric(6,2) NOT NULL CHECK (deviation > 0),   -- RD
     volatility    numeric(8,6) NOT NULL CHECK (volatility > 0),  -- sigma
-    rated_matches integer      NOT NULL DEFAULT 0 CHECK (rated_matches >= 0),  -- provisional while < 5
+    rated_matches integer      NOT NULL DEFAULT 0 CHECK (rated_matches >= 0),  -- provisional while < 3
     updated_at    timestamptz  NOT NULL DEFAULT now(),
     created_at    timestamptz  NOT NULL DEFAULT now()
 );
 -- City leaderboard: RANK() OVER (ORDER BY rating DESC) for players past the provisional period.
-CREATE INDEX ratings_leaderboard_idx ON ratings (rating DESC) WHERE rated_matches >= 5;
+CREATE INDEX ratings_leaderboard_idx ON ratings (rating DESC) WHERE rated_matches >= 3;
 
 -- One row per player per rated match: the profile chart and the +12 / -7 deltas.
 CREATE TABLE rating_history (

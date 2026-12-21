@@ -11,12 +11,12 @@ class RatingTest {
   private static final Instant LATER = Instant.parse("2026-12-20T10:00:00Z");
 
   @Test
-  void isProvisional_fourRatedMatches_isTrue() {
-    assertThat(ratingWithMatches(4).isProvisional()).isTrue();
+  void isProvisional_oneMatchShort_isTrue() {
+    assertThat(ratingWithMatches(Rating.PROVISIONAL_MATCHES - 1).isProvisional()).isTrue();
   }
 
   @Test
-  void isProvisional_fiveRatedMatches_isFalse() {
+  void isProvisional_enoughRatedMatches_isFalse() {
     assertThat(ratingWithMatches(Rating.PROVISIONAL_MATCHES).isProvisional()).isFalse();
   }
 

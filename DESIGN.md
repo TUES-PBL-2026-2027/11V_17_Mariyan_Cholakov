@@ -218,7 +218,7 @@ These are the only screens where green is the majority, and they are light-only.
 - **One mock story.** Every screen is Mariyan's phone. Ivan sent the score of their Tue 17 Nov match (Mariyan won 6–4 6–7(5) 7–5); before confirming Mariyan is 1630 · #38, after 1642 · #37. Score entry is a separate match tonight against Stefan K. Keep new screens inside this story.
 - **Top-level screens** are logo bar, then an h1 (Games, Rankings; the player's name on Profile). Inner screens are back arrow, then an h1.
 - **Tiebreak** points sit small under the set number on every scoreboard; in text it is written 6–7(5). Scores never wrap mid-score.
-- **Provisional players** (first 5 games) show their rating with "Provisional · 3 of 5 games", a five-step progress instead of the ring, and "Ranked after 5 games" instead of a rank. The rating help sheet explains this and the 48-hour confirmation.
+- **Provisional players** (first 3 games) show their rating with "Provisional · 2 of 3 games", a three-step progress instead of the ring, and "Ranked after 3 games" instead of a rank. The rating help sheet explains this and the 48-hour confirmation.
 
 ## Round 5 decisions (1 Dec)
 - **One change marker.** A change is always rating points from the last match, signed and without an arrow: +8, −1. Rank never carries an arrow.
