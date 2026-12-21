@@ -98,6 +98,15 @@ public class GroupService {
     return members.existsByGroupIdAndUserId(groupId, userId);
   }
 
+  /**
+   * A non-member gets "not found", a plain member is refused. A deleted group has no members left,
+   * so it reads as not found too.
+   */
+  @Transactional(readOnly = true)
+  public void requireAdmin(Long userId, Long groupId) {
+    GroupRules.requireAdmin(requireMembership(groupId, userId));
+  }
+
   @Transactional(readOnly = true)
   public List<GroupSummary> listGroupsOf(Long userId) {
     return members.findGroupsOf(userId);

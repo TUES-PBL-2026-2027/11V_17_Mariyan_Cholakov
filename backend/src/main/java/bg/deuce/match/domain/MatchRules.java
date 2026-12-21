@@ -6,6 +6,12 @@ import java.time.Duration;
 public final class MatchRules {
 
   public static final Duration AUTO_CONFIRM_AFTER = Duration.ofHours(48);
+  // How long after a game starts its players may still enter the result.
+  public static final Duration RESULT_ENTRY_WINDOW = Duration.ofDays(7);
+  // How far back a group admin may enter a match that was not played through a game post.
+  public static final Duration PAST_RESULT_MAX_AGE = Duration.ofDays(365);
+  public static final int DEFAULT_PAGE_SIZE = 20;
+  public static final int MAX_PAGE_SIZE = 50;
   public static final int GAMES_TO_WIN_SET = 6;
   public static final int TIEBREAK_AT = 6;
   public static final int MAX_GAMES_IN_SET = 7;

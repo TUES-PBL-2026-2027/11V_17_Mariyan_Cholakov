@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.OptionalInt;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.ListIndexBase;
 import org.hibernate.annotations.ListIndexJdbcTypeCode;
@@ -70,6 +71,8 @@ public class Match extends BaseEntity {
   @Column(name = "confirmed_at")
   private Instant confirmedAt;
 
+  // The batch size lets a page of matches load its sets and players in one query each.
+  @BatchSize(size = MatchRules.MAX_PAGE_SIZE)
   @ElementCollection(fetch = FetchType.EAGER)
   @CollectionTable(name = "match_sets", joinColumns = @JoinColumn(name = "match_id"))
   @OrderColumn(name = "set_no")
@@ -77,6 +80,7 @@ public class Match extends BaseEntity {
   @ListIndexJdbcTypeCode(SqlTypes.SMALLINT)
   private List<MatchSet> sets = new ArrayList<>();
 
+  @BatchSize(size = MatchRules.MAX_PAGE_SIZE)
   @ElementCollection(fetch = FetchType.EAGER)
   @CollectionTable(name = "match_players", joinColumns = @JoinColumn(name = "match_id"))
   private List<MatchPlayer> players = new ArrayList<>();

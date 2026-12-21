@@ -6,7 +6,10 @@ import bg.deuce.user.domain.InvalidCredentialsException;
 import bg.deuce.user.domain.UnknownTokenUserException;
 import bg.deuce.user.domain.User;
 import bg.deuce.user.repository.UserRepository;
+import java.util.Collection;
 import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -69,6 +72,13 @@ public class UserService {
     } catch (NumberFormatException e) {
       throw new UnknownTokenUserException();
     }
+  }
+
+  /** Display names by user id, in one query. Ids without a user are left out. */
+  @Transactional(readOnly = true)
+  public Map<Long, String> displayNames(Collection<Long> userIds) {
+    return users.findAllById(userIds).stream()
+        .collect(Collectors.toMap(User::getId, User::getDisplayName));
   }
 
   private static String normalize(String email) {

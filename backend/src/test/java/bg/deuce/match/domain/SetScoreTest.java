@@ -1,0 +1,106 @@
+package bg.deuce.match.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class SetScoreTest {
+
+  @Test
+  void toMatchSet_gamesOnly_isAPlainSet() {
+    var set = new SetScore(6, 4, null, null, false).toMatchSet();
+
+    assertThat(set).isEqualTo(MatchSet.of(6, 4));
+  }
+
+  @Test
+  void toMatchSet_gamesWithTiebreak_isATiebreakSet() {
+    var set = new SetScore(6, 7, 5, 7, false).toMatchSet();
+
+    assertThat(set).isEqualTo(MatchSet.withTiebreak(6, 7, 5, 7));
+  }
+
+  @Test
+  void toMatchSet_matchTiebreak_hasNoGames() {
+    var set = new SetScore(null, null, 10, 8, true).toMatchSet();
+
+    assertThat(set).isEqualTo(MatchSet.matchTiebreak(10, 8));
+  }
+
+  @Test
+  void toMatchSet_impossibleSet_throws() {
+    assertThatThrownBy(() -> new SetScore(6, 5, null, null, false).toMatchSet())
+        .isInstanceOf(InvalidScoreException.class);
+  }
+
+  @Test
+  void toMatchSet_sevenSixWithoutTiebreak_throws() {
+    assertThatThrownBy(() -> new SetScore(7, 6, null, null, false).toMatchSet())
+        .isInstanceOf(InvalidScoreException.class);
+  }
+
+  @Test
+  void toMatchSet_onlyOneSideOfTheGames_throws() {
+    assertThatThrownBy(() -> new SetScore(6, null, null, null, false).toMatchSet())
+        .isInstanceOf(InvalidScoreException.class);
+  }
+
+  @Test
+  void toMatchSet_noNumbers_throws() {
+    assertThatThrownBy(() -> new SetScore(null, null, null, null, false).toMatchSet())
+        .isInstanceOf(InvalidScoreException.class);
+  }
+
+  @Test
+  void toMatchSet_onlyOneSideOfTheTiebreak_throws() {
+    assertThatThrownBy(() -> new SetScore(7, 6, 7, null, false).toMatchSet())
+        .isInstanceOf(InvalidScoreException.class);
+  }
+
+  @Test
+  void toMatchSet_matchTiebreakWithGames_throws() {
+    assertThatThrownBy(() -> new SetScore(6, 4, 10, 8, true).toMatchSet())
+        .isInstanceOf(InvalidScoreException.class);
+  }
+
+  @Test
+  void toMatchSet_matchTiebreakWithoutPoints_throws() {
+    assertThatThrownBy(() -> new SetScore(null, null, null, null, true).toMatchSet())
+        .isInstanceOf(InvalidScoreException.class);
+  }
+
+  @Test
+  void of_roundTripsEveryKindOfSet() {
+    for (var set :
+        List.of(
+            MatchSet.of(6, 2), MatchSet.withTiebreak(7, 6, 9, 7), MatchSet.matchTiebreak(7, 10))) {
+      assertThat(SetScore.of(set).toMatchSet()).isEqualTo(set);
+    }
+  }
+
+  @Test
+  void toScore_validSets_buildsTheScore() {
+    var score =
+        SetScore.toScore(
+            List.of(
+                new SetScore(6, 4, null, null, false),
+                new SetScore(3, 6, null, null, false),
+                new SetScore(null, null, 10, 8, true)));
+
+    assertThat(score.winnerSide()).isEqualTo(1);
+    assertThat(score.sets()).hasSize(3);
+  }
+
+  @Test
+  void toScore_setAfterTheMatchIsDecided_throws() {
+    var sets =
+        List.of(
+            new SetScore(6, 0, null, null, false),
+            new SetScore(6, 0, null, null, false),
+            new SetScore(6, 0, null, null, false));
+
+    assertThatThrownBy(() -> SetScore.toScore(sets)).isInstanceOf(InvalidScoreException.class);
+  }
+}

@@ -9,6 +9,8 @@ import bg.deuce.game.domain.GamePost;
 import bg.deuce.game.domain.GameRules;
 import bg.deuce.game.domain.NewGame;
 import bg.deuce.game.domain.OverlappingGameException;
+import bg.deuce.game.domain.PlayedGame;
+import bg.deuce.game.domain.Player;
 import bg.deuce.game.domain.ShareCodeUnavailableException;
 import bg.deuce.game.repository.GameParticipantRepository;
 import bg.deuce.game.repository.GamePostRepository;
@@ -105,6 +107,21 @@ public class GameService {
     var game = lockVisible(userId, gameId);
     game.cancel(userId, clock.instant());
     return details(game);
+  }
+
+  /**
+   * Locks the game for the rest of the caller's transaction and returns it, so two players cannot
+   * enter a result for it at once. Only someone playing in it may; anyone else gets the same "not
+   * found" as for a missing game.
+   */
+  @Transactional
+  public PlayedGame lockForResult(Long userId, Long gameId) {
+    var game = games.findByIdForUpdate(gameId).orElseThrow(GameNotFoundException::new);
+    var playerIds = participants.findPlayers(gameId).stream().map(Player::userId).toList();
+    if (!playerIds.contains(userId)) {
+      throw new GameNotFoundException();
+    }
+    return PlayedGame.of(game, playerIds);
   }
 
   // A player without a profile has no rating, so a match of theirs could not be rated.

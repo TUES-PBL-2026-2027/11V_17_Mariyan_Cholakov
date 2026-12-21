@@ -30,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -41,6 +42,7 @@ class MatchRepositoryTest {
   @Autowired private UserRepository users;
   @Autowired private GamePostRepository games;
   @Autowired private JdbcTemplate jdbc;
+  @Autowired private TransactionTemplate transaction;
 
   private Long first;
   private Long second;
@@ -204,6 +206,34 @@ class MatchRepositoryTest {
 
     assertThat(reloaded.getStatus()).isEqualTo(MatchStatus.VOIDED);
     assertThat(reloaded.getConfirmedAt()).isNull();
+  }
+
+  @Test
+  void findByIdForUpdate_returnsTheMatchWithItsSetsAndPlayers() {
+    var saved = matches.saveAndFlush(Match.record(pastResult(simpleScore()), NOW));
+
+    var locked =
+        transaction.execute(status -> {
+          var match = matches.findByIdForUpdate(saved.getId()).orElseThrow();
+          return match.score().sets().size() + match.getPlayers().size();
+        });
+
+    assertThat(locked).isEqualTo(4);
+  }
+
+  @Test
+  void findByIdForUpdate_unknownMatch_isEmpty() {
+    var found = transaction.execute(status -> matches.findByIdForUpdate(-1L));
+
+    assertThat(found).isEmpty();
+  }
+
+  @Test
+  void existsByGamePostId_onlyForAMatchTiedToThatGame() {
+    var saved = matches.saveAndFlush(Match.record(pastResult(simpleScore()), NOW));
+
+    assertThat(saved.getGamePostId()).isNull();
+    assertThat(matches.existsByGamePostId(-1L)).isFalse();
   }
 
   private static Score simpleScore() {
