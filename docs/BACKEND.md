@@ -117,7 +117,7 @@ Pure domain and unit tests, no API yet.
 
 - `V10__matches.sql` (`matches`, `match_players`, `match_sets`, `disputes`).
 - `MatchSet` value object: refuses 6–5, 8–6 without a tiebreak, 7–6 without tiebreak points.
-- **State pattern:** `MatchState` with `AwaitingConfirmation`, `Confirmed`, `Disputed`, `Resolved`, `Voided`. `Match` delegates `confirm`, `dispute`, `autoConfirm`, `resolve` and `void` to its current state. An illegal move throws `IllegalMatchTransitionException`.
+- **State pattern:** `MatchState` with `AwaitingConfirmation`, `Confirmed`, `Disputed`, `Resolved`, `Voided`. `Match` delegates `confirm`, `dispute`, `autoConfirm`, `resolve` and `voidMatch` to its current state. An illegal move throws `IllegalMatchTransitionException`.
 - `MatchRules`: `AUTO_CONFIRM_AFTER = 48h` and the other set constants.
 
 **Tests:** every legal transition and every illegal one, confirming your own score, confirming twice, disputing a confirmed match, the winner derived from the sets.
@@ -189,7 +189,7 @@ Pure domain and unit tests, no API yet.
 | 3 Groups | ☑ |
 | 4 Game posts | ☑ |
 | 5 Feed and share card | ☑ |
-| 6 Match domain | ☐ |
+| 6 Match domain | ☑ |
 | 7 Results and auto-confirm | ☐ |
 | 8 Rating engine | ☐ |
 | 9 Rankings | ☐ |

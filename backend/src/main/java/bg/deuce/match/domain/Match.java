@@ -110,6 +110,61 @@ public class Match extends BaseEntity {
     return recorded;
   }
 
+  public void confirm(Long userId, Instant now) {
+    status.state().confirm(this, userId, microseconds(now));
+  }
+
+  public void dispute(Long userId, Instant now) {
+    status.state().dispute(this, userId, microseconds(now));
+  }
+
+  /** Confirms a match nobody answered once its deadline has passed. */
+  public void autoConfirm(Instant now) {
+    status.state().autoConfirm(this, microseconds(now));
+  }
+
+  /** Settles a dispute. A null corrected score keeps the one that was entered. */
+  public void resolve(Score correctedScore, Instant now) {
+    status.state().resolve(this, correctedScore, microseconds(now));
+  }
+
+  public void voidMatch() {
+    status.state().voidMatch(this);
+  }
+
+  /** Whether the score stands and counts: confirmed by a player or settled by an admin. */
+  public boolean isConfirmed() {
+    return status.counts();
+  }
+
+  void markConfirmed(Long confirmedBy, Instant confirmedAt) {
+    this.status = MatchStatus.CONFIRMED;
+    this.confirmedBy = confirmedBy;
+    this.confirmedAt = confirmedAt;
+  }
+
+  void markDisputed() {
+    this.status = MatchStatus.DISPUTED;
+  }
+
+  void markResolved(Score correctedScore, Instant resolvedAt) {
+    if (correctedScore != null) {
+      sets.clear();
+      sets.addAll(correctedScore.sets());
+      winnerSide = correctedScore.winnerSide();
+    }
+    this.status = MatchStatus.RESOLVED;
+    this.confirmedAt = resolvedAt;
+  }
+
+  void markVoided() {
+    this.status = MatchStatus.VOIDED;
+  }
+
+  private static Instant microseconds(Instant time) {
+    return time.truncatedTo(ChronoUnit.MICROS);
+  }
+
   public Score score() {
     return Score.of(sets);
   }

@@ -80,7 +80,7 @@ Each pattern solves a real problem in Deuce. The README explains each one: **pro
 
 - **Problem:** a match moves through *awaiting confirmation → confirmed*, or *→ disputed → resolved* (a group admin decides), or *→ disputed → voided* (no group, so no admin; the match never counts), or *→ auto-confirmed after 48 h*. Every action is legal in some states and illegal in others. Spreading `if (status == ...)` checks across services duplicates the rules and lets bugs through.
 - **Pattern:** each status is a state object that knows which transitions it allows. An illegal action throws `IllegalMatchTransitionException`.
-- **Where:** `match.domain.MatchState` (interface), with `AwaitingConfirmation`, `Confirmed`, `Disputed`, `Resolved`, `Voided`. `Match` delegates `confirm()`, `dispute()`, `autoConfirm()`, `resolve()` and `void()` to its current state. The status is stored as an enum and mapped to its state object.
+- **Where:** `match.domain.MatchState` (interface), with `AwaitingConfirmation`, `Confirmed`, `Disputed`, `Resolved`, `Voided`. `Match` delegates `confirm()`, `dispute()`, `autoConfirm()`, `resolve()` and `voidMatch()` to its current state. The status is stored as an enum and mapped to its state object.
 
 ### Strategy: ranking scopes
 

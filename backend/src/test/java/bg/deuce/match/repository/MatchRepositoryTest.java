@@ -138,6 +138,78 @@ class MatchRepositoryTest {
     assertThat(reloaded.canAnswer(second)).isTrue();
   }
 
+  @Test
+  void save_confirmedMatch_keepsConfirmer() {
+    var match = Match.record(pastResult(simpleScore()), NOW);
+    match.confirm(second, NOW.plusSeconds(60));
+
+    var reloaded = matches.findById(matches.saveAndFlush(match).getId()).orElseThrow();
+
+    assertThat(reloaded.getStatus()).isEqualTo(MatchStatus.CONFIRMED);
+    assertThat(reloaded.getConfirmedBy()).isEqualTo(second);
+    assertThat(reloaded.getConfirmedAt()).isEqualTo(NOW.plusSeconds(60));
+  }
+
+  @Test
+  void save_autoConfirmedMatch_hasNoConfirmer() {
+    var match = Match.record(pastResult(simpleScore()), NOW);
+    match.autoConfirm(NOW.plus(Duration.ofHours(48)));
+
+    var reloaded = matches.findById(matches.saveAndFlush(match).getId()).orElseThrow();
+
+    assertThat(reloaded.getStatus()).isEqualTo(MatchStatus.CONFIRMED);
+    assertThat(reloaded.getConfirmedBy()).isNull();
+    assertThat(reloaded.getConfirmedAt()).isNotNull();
+  }
+
+  @Test
+  void save_disputedMatch_hasNoConfirmedAt() {
+    var match = Match.record(pastResult(simpleScore()), NOW);
+    match.dispute(second, NOW);
+
+    var reloaded = matches.findById(matches.saveAndFlush(match).getId()).orElseThrow();
+
+    assertThat(reloaded.getStatus()).isEqualTo(MatchStatus.DISPUTED);
+    assertThat(reloaded.getConfirmedAt()).isNull();
+  }
+
+  @Test
+  void save_resolvedMatchWithCorrectedScore_replacesTheSets() {
+    var match = Match.record(pastResult(simpleScore()), NOW);
+    match.dispute(second, NOW);
+    var corrected =
+        Score.of(List.of(MatchSet.of(4, 6), MatchSet.of(6, 3), MatchSet.matchTiebreak(8, 10)));
+    match.resolve(corrected, NOW.plusSeconds(5));
+
+    var saved = matches.saveAndFlush(match);
+    var reloaded = matches.findById(saved.getId()).orElseThrow();
+
+    assertThat(reloaded.getStatus()).isEqualTo(MatchStatus.RESOLVED);
+    assertThat(reloaded.score()).isEqualTo(corrected);
+    assertThat(reloaded.getWinnerSide()).isEqualTo(2);
+    assertThat(reloaded.getConfirmedAt()).isEqualTo(NOW.plusSeconds(5));
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM match_sets WHERE match_id = ?", Integer.class, saved.getId()))
+        .isEqualTo(3);
+  }
+
+  @Test
+  void save_voidedMatch_hasNoConfirmedAt() {
+    var match = Match.record(pastResult(simpleScore()), NOW);
+    match.dispute(second, NOW);
+    match.voidMatch();
+
+    var reloaded = matches.findById(matches.saveAndFlush(match).getId()).orElseThrow();
+
+    assertThat(reloaded.getStatus()).isEqualTo(MatchStatus.VOIDED);
+    assertThat(reloaded.getConfirmedAt()).isNull();
+  }
+
+  private static Score simpleScore() {
+    return Score.of(List.of(MatchSet.of(6, 3), MatchSet.of(6, 4)));
+  }
+
   private NewMatch pastResult(Score score) {
     return new NewMatch(
         MatchSource.PAST_RESULT,
