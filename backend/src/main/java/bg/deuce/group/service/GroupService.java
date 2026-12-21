@@ -99,6 +99,15 @@ public class GroupService {
   }
 
   /**
+   * Whether the group exists and has not been deleted. The answer holds until the caller's
+   * transaction ends: the group row stays share-locked, so it cannot be deleted in the meantime.
+   */
+  @Transactional
+  public boolean isActive(Long groupId) {
+    return groups.findActiveForShare(groupId).isPresent();
+  }
+
+  /**
    * A non-member gets "not found", a plain member is refused. A deleted group has no members left,
    * so it reads as not found too.
    */

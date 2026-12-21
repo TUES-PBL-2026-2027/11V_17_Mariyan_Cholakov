@@ -97,8 +97,8 @@ Each pattern solves a real problem in Deuce. The README explains each one: **pro
 ### Observer: what happens after a match is confirmed
 
 - **Problem:** a confirmed match must update both ratings, refresh reliability and notify the players. If `MatchService` called all of these directly it would depend on three other features and grow with each new reaction.
-- **Pattern:** `MatchService` publishes a `MatchConfirmedEvent`. Listeners react on their own, after the transaction commits (`@TransactionalEventListener`).
-- **Where:** `match.domain.MatchConfirmedEvent`; listeners `rating.service.RatingUpdater`, `reliability.service.ReliabilityUpdater`, `notification.service.MatchNotifier`.
+- **Pattern:** `ConfirmationService` (and the resolve and auto-confirm paths) publish a `MatchConfirmedEvent`. Listeners react on their own, after the transaction commits (`@TransactionalEventListener`).
+- **Where:** `common.MatchConfirmedEvent`, which lives in `common` and carries ids and the format name so `rating` never has to import `match` (that would make a cycle through `user`); listeners `rating.service.RatingUpdater`, `reliability.service.ReliabilityUpdater`, `notification.service.MatchNotifier`.
 
 ### Not claimed as patterns
 

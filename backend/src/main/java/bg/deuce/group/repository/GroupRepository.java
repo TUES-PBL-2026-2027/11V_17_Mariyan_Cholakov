@@ -22,5 +22,10 @@ public interface GroupRepository extends JpaRepository<Group, Long> {
   @Query("SELECT g FROM PlayerGroup g WHERE g.id = :id")
   Optional<Group> findByIdForUpdate(@Param("id") Long id);
 
+  // A shared lock: deleting the group waits for whoever holds it, and the other way round.
+  @Lock(LockModeType.PESSIMISTIC_READ)
+  @Query("SELECT g FROM PlayerGroup g WHERE g.id = :id AND g.deletedAt IS NULL")
+  Optional<Group> findActiveForShare(@Param("id") Long id);
+
   boolean existsByInviteCode(String inviteCode);
 }
