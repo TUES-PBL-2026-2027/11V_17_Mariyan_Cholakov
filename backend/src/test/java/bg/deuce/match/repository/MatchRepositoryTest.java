@@ -1,0 +1,153 @@
+package bg.deuce.match.repository;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import bg.deuce.DatabaseCleanup;
+import bg.deuce.TestcontainersConfiguration;
+import bg.deuce.game.domain.GameFormat;
+import bg.deuce.game.domain.GamePost;
+import bg.deuce.game.domain.NewGame;
+import bg.deuce.game.repository.GamePostRepository;
+import bg.deuce.match.domain.Match;
+import bg.deuce.match.domain.MatchFormat;
+import bg.deuce.match.domain.MatchPlayer;
+import bg.deuce.match.domain.MatchSet;
+import bg.deuce.match.domain.MatchSource;
+import bg.deuce.match.domain.MatchStatus;
+import bg.deuce.match.domain.NewMatch;
+import bg.deuce.match.domain.Score;
+import bg.deuce.user.domain.User;
+import bg.deuce.user.repository.UserRepository;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest
+class MatchRepositoryTest {
+
+  private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);
+
+  @Autowired private MatchRepository matches;
+  @Autowired private UserRepository users;
+  @Autowired private GamePostRepository games;
+  @Autowired private JdbcTemplate jdbc;
+
+  private Long first;
+  private Long second;
+
+  @BeforeEach
+  void setUp() {
+    new DatabaseCleanup(jdbc).clean();
+    first = users.save(User.withPassword("first@example.com", "hash", "First")).getId();
+    second = users.save(User.withPassword("second@example.com", "hash", "Second")).getId();
+  }
+
+  @AfterEach
+  void tearDown() {
+    new DatabaseCleanup(jdbc).clean();
+  }
+
+  @Test
+  void save_pastResult_keepsSetsInOrderPlayersAndWinner() {
+    var score =
+        Score.of(
+            List.of(
+                MatchSet.withTiebreak(6, 7, 5, 7),
+                MatchSet.of(6, 4),
+                MatchSet.matchTiebreak(10, 8)));
+    var saved = matches.saveAndFlush(Match.record(pastResult(score), NOW));
+
+    var reloaded = matches.findById(saved.getId()).orElseThrow();
+
+    assertThat(reloaded.score()).isEqualTo(score);
+    assertThat(reloaded.getWinnerSide()).isEqualTo(1);
+    assertThat(reloaded.getStatus()).isEqualTo(MatchStatus.AWAITING_CONFIRMATION);
+    assertThat(reloaded.getPlayers())
+        .containsExactlyInAnyOrder(new MatchPlayer(first, 1), new MatchPlayer(second, 2));
+    assertThat(reloaded.getConfirmDeadline()).isEqualTo(NOW.plus(Duration.ofHours(48)));
+    assertThat(reloaded.getCreatedAt()).isNotNull();
+    assertThat(
+            jdbc.queryForList(
+                "SELECT set_no FROM match_sets WHERE match_id = ? ORDER BY set_no",
+                Integer.class,
+                saved.getId()))
+        .containsExactly(1, 2, 3);
+  }
+
+  @Test
+  void save_matchTiebreak_storesNoGames() {
+    var score =
+        Score.of(List.of(MatchSet.of(6, 4), MatchSet.of(3, 6), MatchSet.matchTiebreak(10, 8)));
+    var saved = matches.saveAndFlush(Match.record(pastResult(score), NOW));
+
+    var row =
+        jdbc.queryForMap(
+            "SELECT games_side1, tiebreak_side1, is_match_tiebreak FROM match_sets"
+                + " WHERE match_id = ? AND set_no = 3",
+            saved.getId());
+
+    assertThat(row.get("games_side1")).isNull();
+    assertThat(row.get("tiebreak_side1")).isEqualTo(10);
+    assertThat(row.get("is_match_tiebreak")).isEqualTo(true);
+  }
+
+  @Test
+  void save_gameMatch_isTiedToTheGamePost() {
+    var clubId = jdbc.queryForObject("SELECT id FROM clubs LIMIT 1", Long.class);
+    var start = NOW.plus(Duration.ofDays(1));
+    var terms =
+        new NewGame(
+            clubId,
+            null,
+            GameFormat.SINGLES,
+            start,
+            start.plus(Duration.ofHours(1)),
+            new BigDecimal("3.0"),
+            new BigDecimal("4.0"),
+            false,
+            null);
+    var post = games.saveAndFlush(GamePost.open(first, "ABCDEFGHJK", terms));
+    var score = Score.of(List.of(MatchSet.of(6, 3), MatchSet.of(6, 4)));
+    var game =
+        new NewMatch(
+            MatchSource.GAME,
+            post.getId(),
+            null,
+            MatchFormat.SINGLES,
+            NOW.minus(Duration.ofHours(1)),
+            first,
+            List.of(first),
+            List.of(second),
+            score);
+
+    var saved = matches.saveAndFlush(Match.record(game, NOW));
+
+    var reloaded = matches.findById(saved.getId()).orElseThrow();
+    assertThat(reloaded.getSource()).isEqualTo(MatchSource.GAME);
+    assertThat(reloaded.getGamePostId()).isEqualTo(post.getId());
+    assertThat(reloaded.canAnswer(second)).isTrue();
+  }
+
+  private NewMatch pastResult(Score score) {
+    return new NewMatch(
+        MatchSource.PAST_RESULT,
+        null,
+        null,
+        MatchFormat.SINGLES,
+        NOW.minus(Duration.ofDays(3)),
+        first,
+        List.of(first),
+        List.of(second),
+        score);
+  }
+}

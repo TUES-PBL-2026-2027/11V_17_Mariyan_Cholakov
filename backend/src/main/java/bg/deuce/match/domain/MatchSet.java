@@ -10,6 +10,8 @@ import static bg.deuce.match.domain.MatchRules.TIEBREAK_POINTS;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.util.Objects;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * One set of a match: a normal set, a set decided by a tiebreak, or the deciding match tiebreak
@@ -18,15 +20,19 @@ import java.util.Objects;
 @Embeddable
 public class MatchSet {
 
+  @JdbcTypeCode(SqlTypes.SMALLINT)
   @Column(name = "games_side1")
   private Integer gamesSide1;
 
+  @JdbcTypeCode(SqlTypes.SMALLINT)
   @Column(name = "games_side2")
   private Integer gamesSide2;
 
+  @JdbcTypeCode(SqlTypes.SMALLINT)
   @Column(name = "tiebreak_side1")
   private Integer tiebreakSide1;
 
+  @JdbcTypeCode(SqlTypes.SMALLINT)
   @Column(name = "tiebreak_side2")
   private Integer tiebreakSide2;
 

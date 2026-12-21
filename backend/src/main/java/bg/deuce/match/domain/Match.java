@@ -1,0 +1,213 @@
+package bg.deuce.match.domain;
+
+import bg.deuce.common.BaseEntity;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.OptionalInt;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.ListIndexBase;
+import org.hibernate.annotations.ListIndexJdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+/** A played match: who played, the score they entered, and whether the other side accepts it. */
+@Entity
+@Table(name = "matches")
+public class Match extends BaseEntity {
+
+  private static final int FIRST_SIDE = 1;
+  private static final int SECOND_SIDE = 2;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, updatable = false)
+  private MatchSource source;
+
+  // Only for a match played from a game post.
+  @Column(name = "game_post_id", updatable = false)
+  private Long gamePostId;
+
+  // Who settles a dispute; null when the match belongs to no group.
+  @Column(name = "group_id")
+  private Long groupId;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, updatable = false)
+  private MatchFormat format;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private MatchStatus status;
+
+  @Column(name = "played_at", nullable = false, updatable = false)
+  private Instant playedAt;
+
+  @Column(name = "entered_by", nullable = false, updatable = false)
+  private Long enteredBy;
+
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  @Column(name = "winner_side")
+  private Integer winnerSide;
+
+  @Column(name = "confirm_deadline", nullable = false)
+  private Instant confirmDeadline;
+
+  // Null when nobody confirmed it, which is also the case after an automatic confirmation.
+  @Column(name = "confirmed_by")
+  private Long confirmedBy;
+
+  @Column(name = "confirmed_at")
+  private Instant confirmedAt;
+
+  @ElementCollection(fetch = FetchType.EAGER)
+  @CollectionTable(name = "match_sets", joinColumns = @JoinColumn(name = "match_id"))
+  @OrderColumn(name = "set_no")
+  @ListIndexBase(1)
+  @ListIndexJdbcTypeCode(SqlTypes.SMALLINT)
+  private List<MatchSet> sets = new ArrayList<>();
+
+  @ElementCollection(fetch = FetchType.EAGER)
+  @CollectionTable(name = "match_players", joinColumns = @JoinColumn(name = "match_id"))
+  private List<MatchPlayer> players = new ArrayList<>();
+
+  protected Match() {
+    // Required by JPA.
+  }
+
+  /** Checks the match and returns it waiting for the other side to confirm the score. */
+  public static Match record(NewMatch match, Instant now) {
+    var playedAt = match.playedAt().truncatedTo(ChronoUnit.MICROS);
+    var recordedAt = now.truncatedTo(ChronoUnit.MICROS);
+    requireValidSource(match);
+    requireValidPlayers(match);
+    if (playedAt.isAfter(recordedAt)) {
+      throw new InvalidMatchException("A match cannot be played in the future");
+    }
+    var recorded = new Match();
+    recorded.source = match.source();
+    recorded.gamePostId = match.gamePostId();
+    recorded.groupId = match.groupId();
+    recorded.format = match.format();
+    recorded.status = MatchStatus.AWAITING_CONFIRMATION;
+    recorded.playedAt = playedAt;
+    recorded.enteredBy = match.enteredBy();
+    recorded.winnerSide = match.score().winnerSide();
+    recorded.confirmDeadline = recordedAt.plus(MatchRules.AUTO_CONFIRM_AFTER);
+    recorded.sets.addAll(match.score().sets());
+    addPlayers(recorded.players, match.side1(), FIRST_SIDE);
+    addPlayers(recorded.players, match.side2(), SECOND_SIDE);
+    return recorded;
+  }
+
+  public Score score() {
+    return Score.of(sets);
+  }
+
+  public boolean isPlayer(Long userId) {
+    return sideOf(userId).isPresent();
+  }
+
+  public OptionalInt sideOf(Long userId) {
+    return players.stream()
+        .filter(player -> player.userId().equals(userId))
+        .mapToInt(MatchPlayer::side)
+        .findFirst();
+  }
+
+  /**
+   * Whether the user may confirm or dispute the score: a player who is not on the side of whoever
+   * entered it. When the enterer is not a player (a group admin adding an old result), every player
+   * may.
+   */
+  public boolean canAnswer(Long userId) {
+    var side = sideOf(userId);
+    if (side.isEmpty()) {
+      return false;
+    }
+    var entererSide = sideOf(enteredBy);
+    return entererSide.isEmpty() || entererSide.getAsInt() != side.getAsInt();
+  }
+
+  private static void requireValidSource(NewMatch match) {
+    var fromGame = match.source() == MatchSource.GAME;
+    if (fromGame != (match.gamePostId() != null)) {
+      throw new InvalidMatchException("A game post belongs to a match from a game, and only to it");
+    }
+  }
+
+  private static void requireValidPlayers(NewMatch match) {
+    var perSide = match.format().playersPerSide();
+    if (match.side1().size() != perSide || match.side2().size() != perSide) {
+      throw new InvalidMatchException(
+          "A %s match has %d player(s) on each side".formatted(match.format(), perSide));
+    }
+    var everyone = new HashSet<Long>(match.side1());
+    everyone.addAll(match.side2());
+    if (everyone.size() != perSide * 2) {
+      throw new InvalidMatchException("A player cannot be in a match twice");
+    }
+  }
+
+  private static void addPlayers(List<MatchPlayer> players, List<Long> userIds, int side) {
+    userIds.forEach(userId -> players.add(new MatchPlayer(userId, side)));
+  }
+
+  public MatchSource getSource() {
+    return source;
+  }
+
+  public Long getGamePostId() {
+    return gamePostId;
+  }
+
+  public Long getGroupId() {
+    return groupId;
+  }
+
+  public MatchFormat getFormat() {
+    return format;
+  }
+
+  public MatchStatus getStatus() {
+    return status;
+  }
+
+  public Instant getPlayedAt() {
+    return playedAt;
+  }
+
+  public Long getEnteredBy() {
+    return enteredBy;
+  }
+
+  public Integer getWinnerSide() {
+    return winnerSide;
+  }
+
+  public Instant getConfirmDeadline() {
+    return confirmDeadline;
+  }
+
+  public Long getConfirmedBy() {
+    return confirmedBy;
+  }
+
+  public Instant getConfirmedAt() {
+    return confirmedAt;
+  }
+
+  public List<MatchPlayer> getPlayers() {
+    return List.copyOf(players);
+  }
+}
