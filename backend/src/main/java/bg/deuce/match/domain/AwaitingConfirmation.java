@@ -6,6 +6,11 @@ import java.time.Instant;
 final class AwaitingConfirmation implements MatchState {
 
   @Override
+  public boolean awaitsAnswer() {
+    return true;
+  }
+
+  @Override
   public void confirm(Match match, Long userId, Instant now) {
     requireCanAnswer(match, userId);
     match.markConfirmed(userId, now);
@@ -27,7 +32,7 @@ final class AwaitingConfirmation implements MatchState {
   }
 
   private static void requireCanAnswer(Match match, Long userId) {
-    if (!match.canAnswer(userId)) {
+    if (!match.isOnAnsweringSide(userId)) {
       throw new CannotAnswerScoreException();
     }
   }

@@ -43,19 +43,18 @@ public class PlayerProfile extends BaseEntity {
     // Required by JPA.
   }
 
-  /** The NTRP must already be validated. */
-  public static PlayerProfile create(
-      Long userId, BigDecimal ntrp, int birthYear, District district) {
+  /** The NTRP must already be validated, and the district is the one the data names. */
+  public static PlayerProfile create(Long userId, ProfileData data, District district) {
     var profile = new PlayerProfile();
     profile.userId = userId;
-    profile.update(ntrp, birthYear, district);
+    profile.update(data, district);
     return profile;
   }
 
-  /** The NTRP must already be validated. Does not touch the rating. */
-  public void update(BigDecimal ntrp, int birthYear, District district) {
-    this.ntrp = ntrp;
-    this.birthYear = birthYear;
+  /** As {@link #create}. Does not touch the rating. */
+  public void update(ProfileData data, District district) {
+    this.ntrp = data.ntrp();
+    this.birthYear = data.birthYear();
     this.district = district;
   }
 

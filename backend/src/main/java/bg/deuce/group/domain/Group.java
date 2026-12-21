@@ -37,10 +37,10 @@ public class Group extends BaseEntity {
     // Required by JPA.
   }
 
-  public static Group create(String name, String description, String inviteCode, Long createdBy) {
+  public static Group create(NewGroup details, String inviteCode, Long createdBy) {
     var group = new Group();
-    group.name = name;
-    group.description = description;
+    group.name = details.name();
+    group.description = details.description();
     group.inviteCode = inviteCode;
     group.createdBy = createdBy;
     return group;

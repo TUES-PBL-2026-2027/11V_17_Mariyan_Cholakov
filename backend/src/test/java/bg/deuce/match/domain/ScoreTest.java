@@ -33,7 +33,8 @@ class ScoreTest {
 
   @Test
   void of_threeSetsWithNormalDecider_winnerWonTheThird() {
-    var score = Score.of(List.of(SIDE1_WINS, SIDE2_WINS, MatchSet.withTiebreak(6, 7, 4, 7)));
+    var score =
+        Score.of(List.of(SIDE1_WINS, SIDE2_WINS, MatchSet.withTiebreak(6, 7, new Tiebreak(4, 7))));
 
     assertThat(score.winnerSide()).isEqualTo(2);
     assertThat(score.sets()).hasSize(3);

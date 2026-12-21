@@ -20,7 +20,9 @@ import bg.deuce.group.domain.InviteCodeUnavailableException;
 import bg.deuce.group.domain.LastAdminException;
 import bg.deuce.group.domain.Member;
 import bg.deuce.group.domain.MemberNotFoundException;
+import bg.deuce.group.domain.NewGroup;
 import bg.deuce.group.domain.NotGroupAdminException;
+import bg.deuce.group.domain.RoleChange;
 import bg.deuce.group.repository.GroupMemberRepository;
 import bg.deuce.group.repository.GroupRepository;
 import java.time.Clock;
@@ -100,7 +102,7 @@ class GroupServiceTest {
 
   @Test
   void join_validCode_addsMember() {
-    var group = Group.create("Club", null, CODE, OTHER_USER_ID);
+    var group = Group.create(new NewGroup("Club", null), CODE, OTHER_USER_ID);
     when(groups.findByInviteCode(CODE)).thenReturn(Optional.of(group));
     when(members.countByGroupId(any())).thenReturn(2L);
 
@@ -125,7 +127,7 @@ class GroupServiceTest {
 
   @Test
   void join_alreadyMember_throwsAlreadyMemberAndSavesNothing() {
-    var group = Group.create("Club", null, CODE, OTHER_USER_ID);
+    var group = Group.create(new NewGroup("Club", null), CODE, OTHER_USER_ID);
     when(groups.findByInviteCode(CODE)).thenReturn(Optional.of(group));
     when(members.existsByGroupIdAndUserId(group.getId(), USER_ID)).thenReturn(true);
 
@@ -136,7 +138,7 @@ class GroupServiceTest {
 
   @Test
   void join_parallelJoinWinsTheRace_throwsAlreadyMember() {
-    var group = Group.create("Club", null, CODE, OTHER_USER_ID);
+    var group = Group.create(new NewGroup("Club", null), CODE, OTHER_USER_ID);
     when(groups.findByInviteCode(CODE)).thenReturn(Optional.of(group));
     when(members.saveAndFlush(any(GroupMember.class)))
         .thenThrow(new DataIntegrityViolationException("duplicate"));
@@ -172,7 +174,8 @@ class GroupServiceTest {
     var shown = new Member(OTHER_USER_ID, "Maria", GroupRole.ADMIN, null);
     when(members.findMember(GROUP_ID, OTHER_USER_ID)).thenReturn(Optional.of(shown));
 
-    var result = service.changeRole(USER_ID, GROUP_ID, OTHER_USER_ID, GroupRole.ADMIN);
+    var result =
+        service.changeRole(USER_ID, GROUP_ID, new RoleChange(OTHER_USER_ID, GroupRole.ADMIN));
 
     assertThat(target.getRole()).isEqualTo(GroupRole.ADMIN);
     assertThat(result).isSameAs(shown);
@@ -183,17 +186,19 @@ class GroupServiceTest {
   void changeRole_plainMember_throwsNotGroupAdmin() {
     givenGroupWithCaller(GroupRole.MEMBER);
 
-    assertThatThrownBy(() -> service.changeRole(USER_ID, GROUP_ID, OTHER_USER_ID, GroupRole.ADMIN))
+    assertThatThrownBy(() ->
+            service.changeRole(USER_ID, GROUP_ID, new RoleChange(OTHER_USER_ID, GroupRole.ADMIN)))
         .isInstanceOf(NotGroupAdminException.class);
   }
 
   @Test
   void changeRole_callerNotInGroup_throwsGroupNotFound() {
     when(groups.findByIdForUpdate(GROUP_ID))
-        .thenReturn(Optional.of(Group.create("Club", null, CODE, USER_ID)));
+        .thenReturn(Optional.of(Group.create(new NewGroup("Club", null), CODE, USER_ID)));
     when(members.findByGroupIdAndUserId(GROUP_ID, USER_ID)).thenReturn(Optional.empty());
 
-    assertThatThrownBy(() -> service.changeRole(USER_ID, GROUP_ID, OTHER_USER_ID, GroupRole.ADMIN))
+    assertThatThrownBy(() ->
+            service.changeRole(USER_ID, GROUP_ID, new RoleChange(OTHER_USER_ID, GroupRole.ADMIN)))
         .isInstanceOf(GroupNotFoundException.class);
   }
 
@@ -201,7 +206,8 @@ class GroupServiceTest {
   void changeRole_unknownGroup_throwsGroupNotFound() {
     when(groups.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.empty());
 
-    assertThatThrownBy(() -> service.changeRole(USER_ID, GROUP_ID, OTHER_USER_ID, GroupRole.ADMIN))
+    assertThatThrownBy(() ->
+            service.changeRole(USER_ID, GROUP_ID, new RoleChange(OTHER_USER_ID, GroupRole.ADMIN)))
         .isInstanceOf(GroupNotFoundException.class);
   }
 
@@ -210,7 +216,8 @@ class GroupServiceTest {
     givenGroupWithCaller(GroupRole.ADMIN);
     when(members.findByGroupIdAndUserId(GROUP_ID, OTHER_USER_ID)).thenReturn(Optional.empty());
 
-    assertThatThrownBy(() -> service.changeRole(USER_ID, GROUP_ID, OTHER_USER_ID, GroupRole.ADMIN))
+    assertThatThrownBy(() ->
+            service.changeRole(USER_ID, GROUP_ID, new RoleChange(OTHER_USER_ID, GroupRole.ADMIN)))
         .isInstanceOf(MemberNotFoundException.class);
   }
 
@@ -219,7 +226,8 @@ class GroupServiceTest {
     var caller = givenGroupWithCaller(GroupRole.ADMIN);
     when(members.countByGroupIdAndRole(GROUP_ID, GroupRole.ADMIN)).thenReturn(1L);
 
-    assertThatThrownBy(() -> service.changeRole(USER_ID, GROUP_ID, USER_ID, GroupRole.MEMBER))
+    assertThatThrownBy(
+            () -> service.changeRole(USER_ID, GROUP_ID, new RoleChange(USER_ID, GroupRole.MEMBER)))
         .isInstanceOf(LastAdminException.class);
     assertThat(caller.getRole()).isEqualTo(GroupRole.ADMIN);
   }
@@ -231,7 +239,7 @@ class GroupServiceTest {
     when(members.findMember(GROUP_ID, USER_ID))
         .thenReturn(Optional.of(new Member(USER_ID, "Ivan", GroupRole.MEMBER, null)));
 
-    service.changeRole(USER_ID, GROUP_ID, USER_ID, GroupRole.MEMBER);
+    service.changeRole(USER_ID, GROUP_ID, new RoleChange(USER_ID, GroupRole.MEMBER));
 
     assertThat(caller.getRole()).isEqualTo(GroupRole.MEMBER);
   }
@@ -301,7 +309,7 @@ class GroupServiceTest {
   @Test
   void removeMember_callerNotInGroup_throwsGroupNotFound() {
     when(groups.findByIdForUpdate(GROUP_ID))
-        .thenReturn(Optional.of(Group.create("Club", null, CODE, USER_ID)));
+        .thenReturn(Optional.of(Group.create(new NewGroup("Club", null), CODE, USER_ID)));
     when(members.findByGroupIdAndUserId(GROUP_ID, USER_ID)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.removeMember(USER_ID, GROUP_ID, OTHER_USER_ID))
@@ -310,7 +318,7 @@ class GroupServiceTest {
 
   private GroupMember givenGroupWithCaller(GroupRole role) {
     when(groups.findByIdForUpdate(GROUP_ID))
-        .thenReturn(Optional.of(Group.create("Club", null, CODE, USER_ID)));
+        .thenReturn(Optional.of(Group.create(new NewGroup("Club", null), CODE, USER_ID)));
     var caller = GroupMember.of(GROUP_ID, USER_ID, role);
     when(members.findByGroupIdAndUserId(GROUP_ID, USER_ID)).thenReturn(Optional.of(caller));
     return caller;

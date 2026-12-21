@@ -27,16 +27,13 @@ public class User extends BaseEntity {
     // Required by JPA.
   }
 
-  private User(String email, String passwordHash, String googleSubject, String displayName) {
-    this.email = email;
-    this.passwordHash = passwordHash;
-    this.googleSubject = googleSubject;
-    this.displayName = displayName;
-  }
-
   /** The password must already be hashed; this class never sees the raw one. */
   public static User withPassword(String email, String passwordHash, String displayName) {
-    return new User(email, passwordHash, null, displayName);
+    var user = new User();
+    user.email = email;
+    user.passwordHash = passwordHash;
+    user.displayName = displayName;
+    return user;
   }
 
   public String getEmail() {

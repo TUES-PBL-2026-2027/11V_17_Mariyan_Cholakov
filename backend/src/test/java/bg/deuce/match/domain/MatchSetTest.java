@@ -48,7 +48,7 @@ class MatchSetTest {
 
   @Test
   void withTiebreak_sevenSixWonSevenFive_isValid() {
-    var set = MatchSet.withTiebreak(7, 6, 7, 5);
+    var set = MatchSet.withTiebreak(7, 6, new Tiebreak(7, 5));
 
     assertThat(set.winnerSide()).isEqualTo(1);
     assertThat(set.getTiebreakSide1()).isEqualTo(7);
@@ -57,25 +57,26 @@ class MatchSetTest {
 
   @Test
   void withTiebreak_sixSevenWonBySecondSide_isValid() {
-    assertThat(MatchSet.withTiebreak(6, 7, 3, 7).winnerSide()).isEqualTo(2);
+    assertThat(MatchSet.withTiebreak(6, 7, new Tiebreak(3, 7)).winnerSide()).isEqualTo(2);
   }
 
   @ParameterizedTest
   @CsvSource({"7,0", "7,5", "9,7", "12,10"})
   void withTiebreak_validPoints_isValid(int points1, int points2) {
-    assertThat(MatchSet.withTiebreak(7, 6, points1, points2).winnerSide()).isEqualTo(1);
+    assertThat(MatchSet.withTiebreak(7, 6, new Tiebreak(points1, points2)).winnerSide())
+        .isEqualTo(1);
   }
 
   @ParameterizedTest
   @CsvSource({"7,6", "8,5", "10,7", "7,7", "6,4", "8,7", "-1,7"})
   void withTiebreak_sevenSixWithoutWinningByTwo_throws(int points1, int points2) {
-    assertThatThrownBy(() -> MatchSet.withTiebreak(7, 6, points1, points2))
+    assertThatThrownBy(() -> MatchSet.withTiebreak(7, 6, new Tiebreak(points1, points2)))
         .isInstanceOf(InvalidScoreException.class);
   }
 
   @Test
   void withTiebreak_wonBySideWithSixGames_throws() {
-    assertThatThrownBy(() -> MatchSet.withTiebreak(7, 6, 5, 7))
+    assertThatThrownBy(() -> MatchSet.withTiebreak(7, 6, new Tiebreak(5, 7)))
         .isInstanceOf(InvalidScoreException.class)
         .hasMessageContaining("seven games");
   }
@@ -83,14 +84,14 @@ class MatchSetTest {
   @ParameterizedTest
   @CsvSource({"6,4", "6,0", "7,5", "6,3"})
   void withTiebreak_pointsOnAnotherScore_throws(int games1, int games2) {
-    assertThatThrownBy(() -> MatchSet.withTiebreak(games1, games2, 7, 5))
+    assertThatThrownBy(() -> MatchSet.withTiebreak(games1, games2, new Tiebreak(7, 5)))
         .isInstanceOf(InvalidScoreException.class)
         .hasMessageContaining("Tiebreak points");
   }
 
   @Test
   void withTiebreak_impossibleGames_throws() {
-    assertThatThrownBy(() -> MatchSet.withTiebreak(6, 5, 7, 5))
+    assertThatThrownBy(() -> MatchSet.withTiebreak(6, 5, new Tiebreak(7, 5)))
         .isInstanceOf(InvalidScoreException.class);
   }
 
@@ -115,13 +116,15 @@ class MatchSetTest {
   @Test
   void equals_sameScore_isEqual() {
     assertThat(MatchSet.of(6, 4)).isEqualTo(MatchSet.of(6, 4)).hasSameHashCodeAs(MatchSet.of(6, 4));
-    assertThat(MatchSet.withTiebreak(7, 6, 7, 5)).isEqualTo(MatchSet.withTiebreak(7, 6, 7, 5));
+    assertThat(MatchSet.withTiebreak(7, 6, new Tiebreak(7, 5)))
+        .isEqualTo(MatchSet.withTiebreak(7, 6, new Tiebreak(7, 5)));
   }
 
   @Test
   void equals_differentScore_isNotEqual() {
     assertThat(MatchSet.of(6, 4)).isNotEqualTo(MatchSet.of(6, 3));
-    assertThat(MatchSet.withTiebreak(7, 6, 7, 5)).isNotEqualTo(MatchSet.withTiebreak(7, 6, 7, 4));
+    assertThat(MatchSet.withTiebreak(7, 6, new Tiebreak(7, 5)))
+        .isNotEqualTo(MatchSet.withTiebreak(7, 6, new Tiebreak(7, 4)));
     assertThat(MatchSet.matchTiebreak(10, 8)).isNotEqualTo(MatchSet.of(6, 4));
   }
 }

@@ -139,6 +139,23 @@ class MatchTest {
   }
 
   @Test
+  void canAnswer_theOpponentOnceConfirmed_isFalse() {
+    var match = Match.record(singles(1L, 2L, 1L), NOW);
+
+    match.confirm(2L, NOW);
+
+    assertThat(match.canAnswer(2L)).isFalse();
+  }
+
+  @Test
+  void side1AndSide2_listThePlayersOfEachSideInIdOrder() {
+    var match = Match.record(doubles(List.of(4L, 1L), List.of(3L, 2L)), NOW);
+
+    assertThat(match.side1()).containsExactly(1L, 4L);
+    assertThat(match.side2()).containsExactly(2L, 3L);
+  }
+
+  @Test
   void canAnswer_theEnterer_isFalse() {
     assertThat(Match.record(singles(1L, 2L, 1L), NOW).canAnswer(1L)).isFalse();
   }

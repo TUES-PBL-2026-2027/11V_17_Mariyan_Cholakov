@@ -91,13 +91,11 @@ public class Match extends BaseEntity {
 
   /** Checks the match and returns it waiting for the other side to confirm the score. */
   public static Match record(NewMatch match, Instant now) {
-    var playedAt = match.playedAt().truncatedTo(ChronoUnit.MICROS);
-    var recordedAt = now.truncatedTo(ChronoUnit.MICROS);
+    var playedAt = microseconds(match.playedAt());
+    var recordedAt = microseconds(now);
     requireValidSource(match);
     requireValidPlayers(match);
-    if (playedAt.isAfter(recordedAt)) {
-      throw new InvalidMatchException("A match cannot be played in the future");
-    }
+    requirePlayedBy(playedAt, recordedAt);
     var recorded = new Match();
     recorded.source = match.source();
     recorded.gamePostId = match.gamePostId();
@@ -184,18 +182,48 @@ public class Match extends BaseEntity {
         .findFirst();
   }
 
+  /** The user ids of side 1, in id order. */
+  public List<Long> side1() {
+    return userIdsOn(FIRST_SIDE);
+  }
+
+  /** The user ids of side 2, in id order. */
+  public List<Long> side2() {
+    return userIdsOn(SECOND_SIDE);
+  }
+
   /**
-   * Whether the user may confirm or dispute the score: a player who is not on the side of whoever
-   * entered it. When the enterer is not a player (a group admin adding an old result), every player
-   * may.
+   * Whether the user may confirm or dispute the score right now. Only a waiting match allows it.
    */
   public boolean canAnswer(Long userId) {
+    return status.state().awaitsAnswer() && isOnAnsweringSide(userId);
+  }
+
+  /**
+   * A player who is not on the side of whoever entered the score. When the enterer is not a player
+   * (a group admin adding an old result), every player is.
+   */
+  boolean isOnAnsweringSide(Long userId) {
     var side = sideOf(userId);
     if (side.isEmpty()) {
       return false;
     }
     var entererSide = sideOf(enteredBy);
     return entererSide.isEmpty() || entererSide.getAsInt() != side.getAsInt();
+  }
+
+  private List<Long> userIdsOn(int side) {
+    return players.stream()
+        .filter(player -> player.side() == side)
+        .map(MatchPlayer::userId)
+        .sorted()
+        .toList();
+  }
+
+  private static void requirePlayedBy(Instant playedAt, Instant now) {
+    if (playedAt.isAfter(now)) {
+      throw new InvalidMatchException("A match cannot be played in the future");
+    }
   }
 
   private static void requireValidSource(NewMatch match) {

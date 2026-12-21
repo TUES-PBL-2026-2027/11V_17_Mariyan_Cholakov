@@ -15,6 +15,7 @@ import bg.deuce.match.domain.MatchSource;
 import bg.deuce.match.domain.NewMatch;
 import bg.deuce.match.domain.Score;
 import bg.deuce.match.domain.SetScore;
+import bg.deuce.match.domain.Tiebreak;
 import bg.deuce.user.domain.User;
 import bg.deuce.user.repository.UserRepository;
 import java.time.Duration;
@@ -78,7 +79,7 @@ class DisputeRepositoryTest {
     var proposal =
         Score.of(
             List.of(
-                MatchSet.withTiebreak(6, 7, 5, 7),
+                MatchSet.withTiebreak(6, 7, new Tiebreak(5, 7)),
                 MatchSet.of(6, 4),
                 MatchSet.matchTiebreak(8, 10)));
     var saved =

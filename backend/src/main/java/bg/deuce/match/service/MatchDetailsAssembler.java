@@ -3,13 +3,14 @@ package bg.deuce.match.service;
 import bg.deuce.match.domain.Dispute;
 import bg.deuce.match.domain.Match;
 import bg.deuce.match.domain.MatchDetails;
-import bg.deuce.match.domain.MatchPlayer;
+import bg.deuce.match.domain.MatchViewer;
 import bg.deuce.match.repository.DisputeRepository;
 import bg.deuce.user.service.UserService;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
 /** Turns matches into what a viewer sees, looking up every player's name in one query. */
@@ -31,14 +32,13 @@ public class MatchDetailsAssembler {
   public List<MatchDetails> assembleAll(List<Match> matches, Long viewerId) {
     var playerIds =
         matches.stream()
-            .flatMap(match -> match.getPlayers().stream())
-            .map(MatchPlayer::userId)
+            .flatMap(match -> Stream.concat(match.side1().stream(), match.side2().stream()))
             .distinct()
             .toList();
-    var names = userService.displayNames(playerIds);
+    var viewer = new MatchViewer(viewerId, userService.displayNames(playerIds));
     var disputeOf = disputesOf(matches);
     return matches.stream()
-        .map(match -> MatchDetails.of(match, names, viewerId, disputeOf.get(match.getId())))
+        .map(match -> MatchDetails.of(match, disputeOf.get(match.getId()), viewer))
         .toList();
   }
 

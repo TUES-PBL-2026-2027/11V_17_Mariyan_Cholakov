@@ -8,6 +8,11 @@ import java.time.Instant;
  */
 public interface MatchState {
 
+  /** Whether a player may still confirm or dispute the score. */
+  default boolean awaitsAnswer() {
+    return false;
+  }
+
   default void confirm(Match match, Long userId, Instant now) {
     throw refuse("confirm", match);
   }

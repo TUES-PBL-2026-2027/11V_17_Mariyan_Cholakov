@@ -8,11 +8,9 @@ import bg.deuce.match.domain.IllegalMatchTransitionException;
 import bg.deuce.match.domain.Match;
 import bg.deuce.match.domain.MatchDetails;
 import bg.deuce.match.domain.MatchNotFoundException;
-import bg.deuce.match.domain.Score;
 import bg.deuce.match.repository.DisputeRepository;
 import bg.deuce.match.repository.MatchRepository;
 import java.time.Clock;
-import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -81,29 +79,12 @@ public class DisputeService {
     }
     groupService.requireAdmin(adminId, match.getGroupId());
     var dispute = disputeOf(match);
-    applyOutcome(match, dispute, outcome, now);
+    outcome.applyTo(match, dispute, now);
     dispute.resolve(outcome, adminId, now);
     if (match.isConfirmed()) {
       confirmedPublisher.publish(match);
     }
     return assembler.assemble(match, adminId);
-  }
-
-  // The state refuses a match that is not disputed, so a wrong state is a 409 from the match.
-  private static void applyOutcome(
-      Match match, Dispute dispute, DisputeResolution outcome, Instant now) {
-    switch (outcome) {
-      case KEPT_SCORE -> match.resolve(null, now);
-      case USED_PROPOSAL -> match.resolve(proposalOf(dispute), now);
-      case VOIDED -> match.voidMatch();
-    }
-  }
-
-  private static Score proposalOf(Dispute dispute) {
-    return dispute
-        .proposal()
-        .orElseThrow(
-            () -> new IllegalMatchTransitionException("This dispute has no proposed score to use"));
   }
 
   // A match that was never disputed has none; it is refused like any other wrong-state action.

@@ -43,47 +43,46 @@ public class MatchSet {
     // Required by JPA.
   }
 
-  private MatchSet(
-      Integer gamesSide1,
-      Integer gamesSide2,
-      Integer tiebreakSide1,
-      Integer tiebreakSide2,
-      boolean matchTiebreak) {
-    this.gamesSide1 = gamesSide1;
-    this.gamesSide2 = gamesSide2;
-    this.tiebreakSide1 = tiebreakSide1;
-    this.tiebreakSide2 = tiebreakSide2;
-    this.matchTiebreak = matchTiebreak;
-  }
-
   /** A set won on games alone: 6–0 to 6–4 or 7–5. A 7–6 set needs {@link #withTiebreak}. */
   public static MatchSet of(int games1, int games2) {
     requireValidGames(games1, games2);
     if (isTiebreakSet(games1, games2)) {
       throw new InvalidScoreException("A set that ends 7-6 needs the tiebreak score");
     }
-    return new MatchSet(games1, games2, null, null, false);
+    return build(games1, games2, null);
   }
 
   /** A 7–6 set with the points of its tiebreak, won by the side that has the seven games. */
-  public static MatchSet withTiebreak(int games1, int games2, int points1, int points2) {
+  public static MatchSet withTiebreak(int games1, int games2, Tiebreak tiebreak) {
     requireValidGames(games1, games2);
     if (!isTiebreakSet(games1, games2)) {
       throw new InvalidScoreException(
           "Tiebreak points belong only to a set that ends %d-%d"
               .formatted(MAX_GAMES_IN_SET, TIEBREAK_AT));
     }
-    requireValidPoints(points1, points2, TIEBREAK_POINTS);
-    if ((points1 > points2) != (games1 > games2)) {
+    requireValidPoints(tiebreak, TIEBREAK_POINTS);
+    if ((tiebreak.points1() > tiebreak.points2()) != (games1 > games2)) {
       throw new InvalidScoreException("The tiebreak must be won by the side with seven games");
     }
-    return new MatchSet(games1, games2, points1, points2, false);
+    return build(games1, games2, tiebreak);
   }
 
   /** The deciding tiebreak played to ten instead of a third set. It has no games. */
   public static MatchSet matchTiebreak(int points1, int points2) {
-    requireValidPoints(points1, points2, MATCH_TIEBREAK_POINTS);
-    return new MatchSet(null, null, points1, points2, true);
+    var tiebreak = new Tiebreak(points1, points2);
+    requireValidPoints(tiebreak, MATCH_TIEBREAK_POINTS);
+    return build(null, null, tiebreak);
+  }
+
+  // A set without games is the match tiebreak, as the table's own check says.
+  private static MatchSet build(Integer games1, Integer games2, Tiebreak tiebreak) {
+    var set = new MatchSet();
+    set.gamesSide1 = games1;
+    set.gamesSide2 = games2;
+    set.tiebreakSide1 = tiebreak == null ? null : tiebreak.points1();
+    set.tiebreakSide2 = tiebreak == null ? null : tiebreak.points2();
+    set.matchTiebreak = games1 == null;
+    return set;
   }
 
   /** The side, 1 or 2, that won the set. */
@@ -132,9 +131,9 @@ public class MatchSet {
     }
   }
 
-  private static void requireValidPoints(int points1, int points2, int pointsToWin) {
-    var winner = Math.max(points1, points2);
-    var loser = Math.min(points1, points2);
+  private static void requireValidPoints(Tiebreak tiebreak, int pointsToWin) {
+    var winner = Math.max(tiebreak.points1(), tiebreak.points2());
+    var loser = Math.min(tiebreak.points1(), tiebreak.points2());
     var lead = winner - loser;
     if (loser < 0) {
       throw new InvalidScoreException("Tiebreak points cannot be negative");
@@ -143,7 +142,8 @@ public class MatchSet {
     var endedAtOnce = winner == pointsToWin || lead == MIN_POINT_LEAD;
     if (!reachedTarget || !endedAtOnce) {
       throw new InvalidScoreException(
-          "%d-%d is not a possible tiebreak to %d".formatted(points1, points2, pointsToWin));
+          "%d-%d is not a possible tiebreak to %d"
+              .formatted(tiebreak.points1(), tiebreak.points2(), pointsToWin));
     }
   }
 

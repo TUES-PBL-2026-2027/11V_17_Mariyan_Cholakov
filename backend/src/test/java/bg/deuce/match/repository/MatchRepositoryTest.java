@@ -16,6 +16,7 @@ import bg.deuce.match.domain.MatchSource;
 import bg.deuce.match.domain.MatchStatus;
 import bg.deuce.match.domain.NewMatch;
 import bg.deuce.match.domain.Score;
+import bg.deuce.match.domain.Tiebreak;
 import bg.deuce.user.domain.User;
 import bg.deuce.user.repository.UserRepository;
 import java.math.BigDecimal;
@@ -64,7 +65,7 @@ class MatchRepositoryTest {
     var score =
         Score.of(
             List.of(
-                MatchSet.withTiebreak(6, 7, 5, 7),
+                MatchSet.withTiebreak(6, 7, new Tiebreak(5, 7)),
                 MatchSet.of(6, 4),
                 MatchSet.matchTiebreak(10, 8)));
     var saved = matches.saveAndFlush(Match.record(pastResult(score), NOW));

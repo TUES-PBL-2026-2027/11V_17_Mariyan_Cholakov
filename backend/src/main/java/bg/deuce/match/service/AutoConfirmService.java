@@ -3,6 +3,7 @@ package bg.deuce.match.service;
 import bg.deuce.match.domain.MatchRules;
 import bg.deuce.match.repository.MatchRepository;
 import java.time.Instant;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
@@ -43,15 +44,13 @@ public class AutoConfirmService {
     return total;
   }
 
-  private int confirmBatch(Iterable<Long> ids, Instant now) {
-    int confirmed = 0;
+  // No catch: confirming a due match under its lock cannot break a rule, so an exception here is
+  // the database failing. That ends the run; the next run picks up whatever is still due.
+  private int confirmBatch(List<Long> ids, Instant now) {
+    var confirmed = 0;
     for (var id : ids) {
-      try {
-        if (confirmer.confirm(id, now)) {
-          confirmed++;
-        }
-      } catch (RuntimeException e) {
-        log.warn("Auto-confirm of match {} failed", id, e);
+      if (confirmer.confirm(id, now)) {
+        confirmed++;
       }
     }
     return confirmed;

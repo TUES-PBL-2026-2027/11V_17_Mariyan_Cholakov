@@ -2,6 +2,7 @@ package bg.deuce.group.web;
 
 import bg.deuce.group.domain.GroupDetails;
 import bg.deuce.group.domain.Member;
+import bg.deuce.group.domain.RoleChange;
 import bg.deuce.group.service.GroupService;
 import bg.deuce.user.service.UserService;
 import jakarta.validation.Valid;
@@ -70,7 +71,7 @@ public class GroupController {
       @PathVariable Long id,
       @PathVariable Long userId,
       @Valid @RequestBody ChangeRoleRequest request) {
-    return groupService.changeRole(userId(jwt), id, userId, request.role());
+    return groupService.changeRole(userId(jwt), id, new RoleChange(userId, request.role()));
   }
 
   @DeleteMapping("/{id}/members/{userId}")

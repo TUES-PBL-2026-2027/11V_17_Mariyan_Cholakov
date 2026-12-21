@@ -58,7 +58,9 @@ class ProfileServiceTest {
 
   @Test
   void save_secondCall_updatesFieldsAndDoesNotSeedAgain() {
-    var existing = PlayerProfile.create(USER_ID, new BigDecimal("3.5"), 1990, district);
+    var existing =
+        PlayerProfile.create(
+            USER_ID, new ProfileData(new BigDecimal("3.5"), 1990, district.getId()), district);
     when(profiles.findByUserId(USER_ID)).thenReturn(Optional.of(existing));
 
     var saved = service.save(USER_ID, request("4.5", 1985));

@@ -79,6 +79,13 @@ public class Dispute extends BaseEntity {
     return resolution != null;
   }
 
+  /** The proposed score, for an admin who decided to use it. */
+  public Score requireProposal() {
+    return proposal()
+        .orElseThrow(
+            () -> new IllegalMatchTransitionException("This dispute has no proposed score to use"));
+  }
+
   /** The score the disputing player proposed, if they did. */
   public Optional<Score> proposal() {
     return Optional.ofNullable(proposedSets).map(SetScore::toScore);

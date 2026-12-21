@@ -19,7 +19,7 @@ class SetScoreTest {
   void toMatchSet_gamesWithTiebreak_isATiebreakSet() {
     var set = new SetScore(6, 7, 5, 7, false).toMatchSet();
 
-    assertThat(set).isEqualTo(MatchSet.withTiebreak(6, 7, 5, 7));
+    assertThat(set).isEqualTo(MatchSet.withTiebreak(6, 7, new Tiebreak(5, 7)));
   }
 
   @Test
@@ -75,7 +75,9 @@ class SetScoreTest {
   void of_roundTripsEveryKindOfSet() {
     for (var set :
         List.of(
-            MatchSet.of(6, 2), MatchSet.withTiebreak(7, 6, 9, 7), MatchSet.matchTiebreak(7, 10))) {
+            MatchSet.of(6, 2),
+            MatchSet.withTiebreak(7, 6, new Tiebreak(9, 7)),
+            MatchSet.matchTiebreak(7, 10))) {
       assertThat(SetScore.of(set).toMatchSet()).isEqualTo(set);
     }
   }

@@ -44,7 +44,7 @@ public record SetScore(
       return MatchSet.of(games1, games2);
     }
     requireBoth(tiebreak1, tiebreak2, "A tiebreak needs the points of both sides");
-    return MatchSet.withTiebreak(games1, games2, tiebreak1, tiebreak2);
+    return MatchSet.withTiebreak(games1, games2, new Tiebreak(tiebreak1, tiebreak2));
   }
 
   private static void requireBoth(Integer first, Integer second, String message) {

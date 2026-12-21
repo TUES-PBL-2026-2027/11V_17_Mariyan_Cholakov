@@ -36,25 +36,24 @@ public class ProfileService {
   @Transactional
   public Profile save(Long userId, ProfileData data) {
     // Validated first so a bad NTRP is refused before anything is read or written.
-    var ntrp = Ntrp.validate(data.ntrp());
-    var district = districts.getById(data.districtId());
+    var valid = new ProfileData(Ntrp.validate(data.ntrp()), data.birthYear(), data.districtId());
+    var district = districts.getById(valid.districtId());
 
     var existing = profiles.findByUserId(userId);
     if (existing.isPresent()) {
       var profile = existing.get();
-      profile.update(ntrp, data.birthYear(), district);
+      profile.update(valid, district);
       return Profile.from(profile);
     }
     PlayerProfile created;
     try {
       // Flushed now so a clash with a parallel first save surfaces here and not at commit.
-      created =
-          profiles.saveAndFlush(PlayerProfile.create(userId, ntrp, data.birthYear(), district));
+      created = profiles.saveAndFlush(PlayerProfile.create(userId, valid, district));
     } catch (DataIntegrityViolationException e) {
       // Both requests saw "no profile yet"; the unique index on user_id let only one through.
       throw new ProfileSavedConcurrentlyException();
     }
-    ratings.seedFor(userId, ntrp);
+    ratings.seedFor(userId, valid.ntrp());
     return Profile.from(created);
   }
 

@@ -13,6 +13,8 @@ import bg.deuce.group.domain.GroupSummary;
 import bg.deuce.group.domain.InviteCodeUnavailableException;
 import bg.deuce.group.domain.Member;
 import bg.deuce.group.domain.MemberNotFoundException;
+import bg.deuce.group.domain.NewGroup;
+import bg.deuce.group.domain.RoleChange;
 import bg.deuce.group.repository.GroupMemberRepository;
 import bg.deuce.group.repository.GroupRepository;
 import java.time.Clock;
@@ -52,9 +54,8 @@ public class GroupService {
   public GroupDetails create(Long userId, String name, String description) {
     Group group;
     try {
-      group =
-          groups.saveAndFlush(
-              Group.create(name.strip(), blankToNull(description), freeInviteCode(), userId));
+      var details = new NewGroup(name.strip(), blankToNull(description));
+      group = groups.saveAndFlush(Group.create(details, freeInviteCode(), userId));
     } catch (DataIntegrityViolationException e) {
       // Another group took the same code between the free-code check and the insert.
       throw new InviteCodeUnavailableException();
@@ -123,15 +124,15 @@ public class GroupService {
 
   /** Only an admin of the group. Never leaves the group without an admin. */
   @Transactional
-  public Member changeRole(Long callerId, Long groupId, Long targetId, GroupRole newRole) {
+  public Member changeRole(Long callerId, Long groupId, RoleChange change) {
     lockGroup(groupId);
     GroupRules.requireAdmin(requireMembership(groupId, callerId));
-    var target = requireTarget(groupId, targetId);
+    var target = requireTarget(groupId, change.targetId());
     GroupRules.checkRoleChange(
-        target, newRole, members.countByGroupIdAndRole(groupId, GroupRole.ADMIN));
-    target.changeRole(newRole);
+        target, change.newRole(), members.countByGroupIdAndRole(groupId, GroupRole.ADMIN));
+    target.changeRole(change.newRole());
     members.flush();
-    return members.findMember(groupId, targetId).orElseThrow(MemberNotFoundException::new);
+    return members.findMember(groupId, change.targetId()).orElseThrow(MemberNotFoundException::new);
   }
 
   /**

@@ -1,9 +1,11 @@
 package bg.deuce.match.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -43,14 +45,11 @@ class AutoConfirmServiceBatchTest {
   }
 
   @Test
-  void confirmDue_oneMatchFailing_doesNotStopTheOthers() {
-    when(matches.findDueIds(any(), any(Pageable.class)))
-        .thenReturn(List.of(1L, 2L, 3L))
-        .thenReturn(List.of(2L));
-    when(confirmer.confirm(1L, NOW)).thenReturn(true);
-    when(confirmer.confirm(2L, NOW)).thenThrow(new IllegalStateException("boom"));
-    when(confirmer.confirm(3L, NOW)).thenReturn(true);
+  void confirmDue_aDatabaseFailure_endsTheRunWithTheError() {
+    when(matches.findDueIds(any(), any(Pageable.class))).thenReturn(List.of(1L, 2L));
+    when(confirmer.confirm(1L, NOW)).thenThrow(new IllegalStateException("database down"));
 
-    assertThat(service.confirmDue(NOW)).isEqualTo(2);
+    assertThatThrownBy(() -> service.confirmDue(NOW)).isInstanceOf(IllegalStateException.class);
+    verify(confirmer, never()).confirm(2L, NOW);
   }
 }
