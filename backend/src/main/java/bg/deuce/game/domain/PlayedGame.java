@@ -21,4 +21,12 @@ public record PlayedGame(
         game.getStatus(),
         activePlayerIds);
   }
+
+  public boolean isCancelled() {
+    return status == GameStatus.CANCELLED;
+  }
+
+  public boolean hasPlayer(Long userId) {
+    return activePlayerIds.contains(userId);
+  }
 }

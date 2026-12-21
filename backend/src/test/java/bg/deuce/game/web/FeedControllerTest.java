@@ -143,6 +143,25 @@ class FeedControllerTest {
   }
 
   @Test
+  void feed_minReliability_hidesGamesOfLessReliableAuthors() {
+    int game = createGame(ivan, nearClub, start);
+    setReliability(ivan, 80);
+
+    assertIds(feed(maria, "minReliability", "80"), game);
+    assertIds(feed(maria, "minReliability", "81"));
+    assertIds(feed(maria, "minReliability", "0"), game);
+    assertIds(feed(maria), game);
+  }
+
+  @Test
+  void feed_minReliability_judgesTheAuthorNotThePlayersInTheGame() {
+    int game = createGame(ivan, nearClub, start);
+    setReliability(maria, 10);
+
+    assertIds(feed(maria, "minReliability", "100"), game);
+  }
+
+  @Test
   void feed_filtersByStartTimeWithBothEndsIncluded() {
     int first = createGame(ivan, nearClub, start);
     int second = createGame(ivan, nearClub, start.plus(Duration.ofDays(1)));
@@ -184,6 +203,9 @@ class FeedControllerTest {
     "to, -1000000-01-01T10:00:00Z",
     "to, 999999999999999999999",
     "groupId, abc",
+    "minReliability, -1",
+    "minReliability, 101",
+    "minReliability, abc",
     "page, -1",
     "page, 99999999999",
     "size, 0",
@@ -209,6 +231,15 @@ class FeedControllerTest {
   @Test
   void feed_withoutToken_returnsUnauthorized() {
     assertThat(mvc.get().uri("/api/games").exchange()).hasStatus(401);
+  }
+
+  private void setReliability(String token, int score) {
+    Object id =
+        assertThat(mvc.get().uri("/api/me").header("Authorization", token))
+            .bodyJson()
+            .extractingPath("$.id")
+            .actual();
+    jdbc.update("UPDATE player_profiles SET reliability = ? WHERE user_id = ?", score, id);
   }
 
   private long clubAt(String name, int metersFromDistrictCentre) {

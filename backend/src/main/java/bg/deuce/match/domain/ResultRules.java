@@ -1,7 +1,6 @@
 package bg.deuce.match.domain;
 
 import bg.deuce.game.domain.GameFormat;
-import bg.deuce.game.domain.GameStatus;
 import bg.deuce.game.domain.PlayedGame;
 import java.time.Instant;
 import java.util.List;
@@ -41,7 +40,7 @@ public final class ResultRules {
   }
 
   private static void requireResultAllowed(PlayedGame game, Instant now) {
-    if (game.status() == GameStatus.CANCELLED) {
+    if (game.isCancelled()) {
       throw new ResultNotAllowedException("A result cannot be entered for a cancelled game");
     }
     if (game.startsAt().isAfter(now)) {

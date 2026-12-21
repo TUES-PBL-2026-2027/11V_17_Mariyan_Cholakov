@@ -50,7 +50,28 @@ class MatchConfirmedPublisherTest {
                 2,
                 7,
                 12,
-                NOW.plusSeconds(60)));
+                NOW.plusSeconds(60),
+                null));
+  }
+
+  @Test
+  void eventOf_gameMatch_carriesTheGamePostId() {
+    Match match =
+        Match.record(
+            new NewMatch(
+                MatchSource.GAME,
+                77L,
+                null,
+                MatchFormat.SINGLES,
+                NOW.minusSeconds(3600),
+                1L,
+                List.of(1L),
+                List.of(2L),
+                Score.of(List.of(MatchSet.of(6, 4), MatchSet.of(6, 2)))),
+            NOW);
+    match.autoConfirm(match.getConfirmDeadline());
+
+    assertThat(MatchConfirmedPublisher.eventOf(match).gamePostId()).isEqualTo(77L);
   }
 
   @Test

@@ -42,4 +42,10 @@ public class MatchQueryService {
         filter.size(),
         slice.hasNext());
   }
+
+  /** Whether any result, in whatever state, was entered for the game. */
+  @Transactional(readOnly = true)
+  public boolean hasResultForGame(Long gameId) {
+    return matches.existsByGamePostId(gameId);
+  }
 }

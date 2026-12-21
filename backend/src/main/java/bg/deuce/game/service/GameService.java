@@ -2,6 +2,8 @@ package bg.deuce.game.service;
 
 import bg.deuce.club.domain.Club;
 import bg.deuce.club.service.ClubService;
+import bg.deuce.common.GameCancelledEvent;
+import bg.deuce.common.GameLeftEvent;
 import bg.deuce.common.InviteCodeGenerator;
 import bg.deuce.game.domain.GameDetails;
 import bg.deuce.game.domain.GameNotFoundException;
@@ -22,6 +24,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +42,7 @@ public class GameService {
   private final ProfileService profileService;
   private final InviteCodeGenerator codes;
   private final Clock clock;
+  private final ApplicationEventPublisher events;
 
   public GameService(
       GamePostRepository games,
@@ -47,7 +51,8 @@ public class GameService {
       ClubService clubService,
       ProfileService profileService,
       InviteCodeGenerator codes,
-      Clock clock) {
+      Clock clock,
+      ApplicationEventPublisher events) {
     this.games = games;
     this.participants = participants;
     this.groupService = groupService;
@@ -55,6 +60,7 @@ public class GameService {
     this.profileService = profileService;
     this.codes = codes;
     this.clock = clock;
+    this.events = events;
   }
 
   /** The author is the first player, saved in the same transaction as the game. */
@@ -102,23 +108,29 @@ public class GameService {
     Instant now = clock.instant();
     game.leave(userId, active.isPresent(), now);
     active.ifPresent(participant -> participant.leave(now));
+    events.publishEvent(new GameLeftEvent(userId, gameId, game.getStartsAt(), now));
     return details(game);
   }
 
   @Transactional
   public GameDetails cancel(Long userId, Long gameId) {
     GamePost game = lockVisible(userId, gameId);
-    game.cancel(userId, clock.instant());
+    Instant now = clock.instant();
+    game.cancel(userId, now);
+    boolean otherPlayersIn =
+        participants.existsByGamePostIdAndUserIdNotAndLeftAtIsNull(gameId, userId);
+    events.publishEvent(
+        new GameCancelledEvent(userId, gameId, game.getStartsAt(), now, otherPlayersIn));
     return details(game);
   }
 
   /**
    * Locks the game for the rest of the caller's transaction and returns it, so two players cannot
-   * enter a result for it at once. Only someone playing in it may; anyone else gets the same "not
-   * found" as for a missing game.
+   * enter a result or report a no-show for it at once. Only someone playing in it may; anyone else
+   * gets the same "not found" as for a missing game.
    */
   @Transactional
-  public PlayedGame lockForResult(Long userId, Long gameId) {
+  public PlayedGame lockAsPlayer(Long userId, Long gameId) {
     GamePost game = games.findByIdForUpdate(gameId).orElseThrow(GameNotFoundException::new);
     List<Long> playerIds = participants.findPlayers(gameId).stream().map(Player::userId).toList();
     if (!playerIds.contains(userId)) {

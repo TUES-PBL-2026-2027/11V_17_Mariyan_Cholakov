@@ -37,6 +37,7 @@ public class MatchConfirmedPublisher {
         match.getWinnerSide(),
         score.gamesWon(FIRST_SIDE),
         score.gamesWon(SECOND_SIDE),
-        match.getConfirmedAt());
+        match.getConfirmedAt(),
+        match.getGamePostId());
   }
 }

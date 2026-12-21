@@ -66,4 +66,22 @@ public class ProfileService {
         .map(Profile::from)
         .orElseThrow(ProfileNotFoundException::new);
   }
+
+  /**
+   * Moves the player's reliability score by the change and keeps it between 0 and 100. Returns
+   * false when the player has no profile, which is not an error: a profile is needed to join a game
+   * at all, so such a player has no score to move.
+   */
+  @Transactional
+  public boolean adjustReliability(Long userId, int change) {
+    return profiles
+        .findByUserIdForUpdate(userId)
+        .map(profile -> adjust(profile, change))
+        .orElse(false);
+  }
+
+  private boolean adjust(PlayerProfile profile, int change) {
+    profile.adjustReliability(change);
+    return true;
+  }
 }

@@ -15,6 +15,8 @@ public interface GameParticipantRepository extends JpaRepository<GameParticipant
 
   long countByGamePostIdAndLeftAtIsNull(Long gamePostId);
 
+  boolean existsByGamePostIdAndUserIdNotAndLeftAtIsNull(Long gamePostId, Long userId);
+
   // Players still in the game, in the order they joined.
   @Query(
       """

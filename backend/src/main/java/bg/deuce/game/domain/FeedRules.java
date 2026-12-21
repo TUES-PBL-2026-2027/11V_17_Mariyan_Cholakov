@@ -1,6 +1,7 @@
 package bg.deuce.game.domain;
 
 import bg.deuce.rating.domain.Ntrp;
+import bg.deuce.user.domain.PlayerProfile;
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -30,7 +31,27 @@ public final class FeedRules {
       throw new InvalidFeedFilterException("\"from\" cannot be after \"to\"");
     }
     return new FeedFilter(
-        levelMin, levelMax, from, to, filter.groupId(), page(filter.page()), size(filter.size()));
+        levelMin,
+        levelMax,
+        from,
+        to,
+        filter.groupId(),
+        minReliability(filter.minReliability()),
+        page(filter.page()),
+        size(filter.size()));
+  }
+
+  // The lowest score is the same as no filter, so the default needs no special case in the query.
+  private static int minReliability(Integer requested) {
+    if (requested == null) {
+      return PlayerProfile.MIN_RELIABILITY;
+    }
+    if (requested < PlayerProfile.MIN_RELIABILITY || requested > PlayerProfile.MAX_RELIABILITY) {
+      throw new InvalidFeedFilterException(
+          "The reliability must be between %d and %d"
+              .formatted(PlayerProfile.MIN_RELIABILITY, PlayerProfile.MAX_RELIABILITY));
+    }
+    return requested;
   }
 
   private static BigDecimal level(BigDecimal requested, BigDecimal fallback) {

@@ -14,10 +14,11 @@ public record FeedRequest(
     Instant from,
     Instant to,
     Long groupId,
+    Integer minReliability,
     Integer page,
     Integer size) {
 
   FeedFilter toFilter() {
-    return new FeedFilter(levelMin, levelMax, from, to, groupId, page, size);
+    return new FeedFilter(levelMin, levelMax, from, to, groupId, minReliability, page, size);
   }
 }

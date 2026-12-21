@@ -10,5 +10,6 @@ public record FeedFilter(
     Instant from,
     Instant to,
     Long groupId,
+    Integer minReliability,
     Integer page,
     Integer size) {}

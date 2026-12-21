@@ -56,7 +56,7 @@ public class ResultService {
   @Transactional
   public MatchDetails enterGameResult(Long callerId, Long gameId, GameResult result) {
     Instant now = clock.instant();
-    PlayedGame game = gameService.lockForResult(callerId, gameId);
+    PlayedGame game = gameService.lockAsPlayer(callerId, gameId);
     if (matches.existsByGamePostId(gameId)) {
       throw new ResultAlreadyEnteredException();
     }
