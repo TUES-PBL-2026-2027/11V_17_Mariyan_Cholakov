@@ -126,8 +126,8 @@ Pure domain and unit tests, no API yet.
 
 - `POST /api/games/{id}/result` (score after a game), `POST /api/groups/{id}/past-results` (admin enters an older match), `POST /api/matches/{id}/confirm`, `POST /api/matches/{id}/dispute` (with proposed sets), `POST /api/matches/{id}/resolve` (group admin), `GET /api/me/matches?status=`.
 - A disputed match without a group becomes `VOIDED`. A deleted group counts as no group (`deleted_at` is set but the match keeps its `group_id`), including for disputes already open when it is deleted.
-- `@Scheduled` job: every match past `confirm_deadline` is auto-confirmed. Time comes from the injected `Clock`.
-- On confirmation, `MatchService` publishes `MatchConfirmedEvent` (consumed in part 8).
+- `@Scheduled` `AutoConfirmJob` (every 5 minutes, `deuce.matches.auto-confirm-every`): `AutoConfirmService` confirms every match past `confirm_deadline`, each in its own transaction, skipping any a player answered meanwhile. Time comes from the injected `Clock`. Scheduling is switched off in tests (`deuce.scheduling.enabled=false`).
+- On confirmation, `ConfirmationService`, `DisputeService` (resolve) and `AutoConfirmService` publish `MatchConfirmedEvent` through `MatchConfirmedPublisher` (consumed in part 8).
 
 **Tests:** only the opponent confirms; only a group admin resolves; 47 h 59 min vs 48 h with a fixed `Clock`; a disputed non-group match is voided.
 
@@ -190,7 +190,7 @@ Pure domain and unit tests, no API yet.
 | 4 Game posts | ☑ |
 | 5 Feed and share card | ☑ |
 | 6 Match domain | ☑ |
-| 7 Results and auto-confirm | ☐ |
+| 7 Results and auto-confirm | ☑ |
 | 8 Rating engine | ☐ |
 | 9 Rankings | ☐ |
 | 10 Reliability and notifications | ☐ |

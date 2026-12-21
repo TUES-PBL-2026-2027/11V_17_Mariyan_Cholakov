@@ -17,6 +17,9 @@ spring:
       ddl-auto: validate
 
 deuce:
+  matches:
+    # Pause between two runs of the auto-confirm job (ISO-8601 duration).
+    auto-confirm-every: PT5M
   jwt:
     # HMAC key for signing access tokens; at least 32 bytes, kept in .env.
     secret: ${JWT_SECRET}

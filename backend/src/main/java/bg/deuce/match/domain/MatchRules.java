@@ -6,6 +6,8 @@ import java.time.Duration;
 public final class MatchRules {
 
   public static final Duration AUTO_CONFIRM_AFTER = Duration.ofHours(48);
+  // How many due matches one pass of the auto-confirm job reads at a time.
+  public static final int AUTO_CONFIRM_BATCH = 100;
   // How long after a game starts its players may still enter the result.
   public static final Duration RESULT_ENTRY_WINDOW = Duration.ofDays(7);
   // How far back a group admin may enter a match that was not played through a game post.
