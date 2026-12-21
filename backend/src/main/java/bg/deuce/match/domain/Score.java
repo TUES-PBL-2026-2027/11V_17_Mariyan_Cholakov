@@ -1,7 +1,9 @@
 package bg.deuce.match.domain;
 
+import static bg.deuce.match.domain.MatchRules.FIRST_SIDE;
 import static bg.deuce.match.domain.MatchRules.MAX_SETS;
 import static bg.deuce.match.domain.MatchRules.MIN_SETS;
+import static bg.deuce.match.domain.MatchRules.SECOND_SIDE;
 import static bg.deuce.match.domain.MatchRules.SETS_TO_WIN;
 
 import java.util.List;
@@ -30,7 +32,12 @@ public final class Score {
 
   /** The side, 1 or 2, with more sets. */
   public int winnerSide() {
-    return setsWon(sets, 1) > setsWon(sets, 2) ? 1 : 2;
+    return setsWon(sets, FIRST_SIDE) > setsWon(sets, SECOND_SIDE) ? FIRST_SIDE : SECOND_SIDE;
+  }
+
+  /** Games the side, 1 or 2, won over the whole match; a match tiebreak counts as one game. */
+  public int gamesWon(int side) {
+    return sets.stream().mapToInt(set -> set.gamesWon(side)).sum();
   }
 
   public List<MatchSet> sets() {
@@ -57,7 +64,7 @@ public final class Score {
   }
 
   private static boolean isDecided(List<MatchSet> sets) {
-    return setsWon(sets, 1) >= SETS_TO_WIN || setsWon(sets, 2) >= SETS_TO_WIN;
+    return setsWon(sets, FIRST_SIDE) >= SETS_TO_WIN || setsWon(sets, SECOND_SIDE) >= SETS_TO_WIN;
   }
 
   private static long setsWon(List<MatchSet> sets, int side) {

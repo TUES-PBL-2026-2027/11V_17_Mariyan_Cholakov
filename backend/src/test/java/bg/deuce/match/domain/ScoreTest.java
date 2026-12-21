@@ -104,4 +104,30 @@ class ScoreTest {
     assertThatThrownBy(() -> score.sets().add(SIDE1_WINS))
         .isInstanceOf(UnsupportedOperationException.class);
   }
+
+  @Test
+  void gamesWon_normalSets_addsTheGamesOfEachSide() {
+    var score = Score.of(List.of(MatchSet.of(6, 4), MatchSet.of(3, 6), MatchSet.of(6, 0)));
+
+    assertThat(score.gamesWon(1)).isEqualTo(15);
+    assertThat(score.gamesWon(2)).isEqualTo(10);
+  }
+
+  @Test
+  void gamesWon_tiebreakSet_countsTheSevenGamesNotTheTiebreakPoints() {
+    Score score =
+        Score.of(List.of(MatchSet.withTiebreak(7, 6, new Tiebreak(7, 3)), MatchSet.of(6, 4)));
+
+    assertThat(score.gamesWon(1)).isEqualTo(13);
+    assertThat(score.gamesWon(2)).isEqualTo(10);
+  }
+
+  @Test
+  void gamesWon_matchTiebreak_countsAsOneGameForItsWinner() {
+    Score score =
+        Score.of(List.of(MatchSet.of(6, 4), MatchSet.of(3, 6), MatchSet.matchTiebreak(7, 10)));
+
+    assertThat(score.gamesWon(1)).isEqualTo(9);
+    assertThat(score.gamesWon(2)).isEqualTo(11);
+  }
 }

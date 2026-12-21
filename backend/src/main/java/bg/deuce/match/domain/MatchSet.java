@@ -1,9 +1,11 @@
 package bg.deuce.match.domain;
 
+import static bg.deuce.match.domain.MatchRules.FIRST_SIDE;
 import static bg.deuce.match.domain.MatchRules.GAMES_TO_WIN_SET;
 import static bg.deuce.match.domain.MatchRules.MATCH_TIEBREAK_POINTS;
 import static bg.deuce.match.domain.MatchRules.MAX_GAMES_IN_SET;
 import static bg.deuce.match.domain.MatchRules.MIN_POINT_LEAD;
+import static bg.deuce.match.domain.MatchRules.SECOND_SIDE;
 import static bg.deuce.match.domain.MatchRules.TIEBREAK_AT;
 import static bg.deuce.match.domain.MatchRules.TIEBREAK_POINTS;
 
@@ -89,7 +91,15 @@ public class MatchSet {
   public int winnerSide() {
     Integer first = matchTiebreak ? tiebreakSide1 : gamesSide1;
     Integer second = matchTiebreak ? tiebreakSide2 : gamesSide2;
-    return first > second ? 1 : 2;
+    return first > second ? FIRST_SIDE : SECOND_SIDE;
+  }
+
+  /** Games the side, 1 or 2, won in this set. The match tiebreak is one game for its winner. */
+  public int gamesWon(int side) {
+    if (matchTiebreak) {
+      return winnerSide() == side ? 1 : 0;
+    }
+    return side == FIRST_SIDE ? gamesSide1 : gamesSide2;
   }
 
   public boolean isMatchTiebreak() {

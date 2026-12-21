@@ -1,5 +1,8 @@
 package bg.deuce.match.domain;
 
+import static bg.deuce.match.domain.MatchRules.FIRST_SIDE;
+import static bg.deuce.match.domain.MatchRules.SECOND_SIDE;
+
 import bg.deuce.common.BaseEntity;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -27,9 +30,6 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(name = "matches")
 public class Match extends BaseEntity {
-
-  private static final int FIRST_SIDE = 1;
-  private static final int SECOND_SIDE = 2;
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, updatable = false)

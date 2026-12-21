@@ -21,7 +21,7 @@ class MatchConfirmedPublisherTest {
   private static final Instant NOW = Instant.parse("2026-12-20T10:00:00Z");
 
   @Test
-  void eventOf_doubles_carriesFormatSidesWinnerAndConfirmationTime() {
+  void eventOf_doubles_carriesFormatSidesWinnerGamesAndConfirmationTime() {
     var score = Score.of(List.of(MatchSet.of(3, 6), MatchSet.of(4, 6)));
     Match match =
         Match.record(
@@ -48,6 +48,8 @@ class MatchConfirmedPublisherTest {
                 List.of(1L, 4L),
                 List.of(2L, 3L),
                 2,
+                7,
+                12,
                 NOW.plusSeconds(60)));
   }
 

@@ -23,6 +23,8 @@ public final class MatchRules {
   public static final int SETS_TO_WIN = 2;
   public static final int MAX_SETS = 3;
   public static final int MIN_SETS = 1;
+  public static final int FIRST_SIDE = 1;
+  public static final int SECOND_SIDE = 2;
 
   private MatchRules() {}
 }

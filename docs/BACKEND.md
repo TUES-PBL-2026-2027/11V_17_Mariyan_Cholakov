@@ -135,7 +135,7 @@ Pure domain and unit tests, no API yet.
 
 - `V11__rating_history.sql`.
 - `RatingEngine` interface, `Glicko2RatingEngine` implementation: margin of victory taken into account, provisional for the first 5 matches.
-- **Observer:** `RatingUpdater` listens to `MatchConfirmedEvent` (`@TransactionalEventListener`, after commit) and writes the new rating and a history row for both players. Doubles never touch the rating.
+- **Observer:** `RatingUpdater` listens to `MatchConfirmedEvent` (`@TransactionalEventListener`, after commit) and writes the new rating and a history row for both players, each rated against the other's values from before the match. Doubles never touch the rating.
 - `GET /api/players/{id}/rating-history`.
 
 **Tests:** the reference example from the Glicko-2 paper; a win against a stronger player moves you more; a provisional player moves more; doubles are ignored.
@@ -191,7 +191,7 @@ Pure domain and unit tests, no API yet.
 | 5 Feed and share card | ☑ |
 | 6 Match domain | ☑ |
 | 7 Results and auto-confirm | ☑ |
-| 8 Rating engine | ☐ |
+| 8 Rating engine | ☑ |
 | 9 Rankings | ☐ |
 | 10 Reliability and notifications | ☐ |
 | 11 Google, my games, player page | ☐ |

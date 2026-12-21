@@ -5,6 +5,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 
 /** A player's current Glicko-2 values. Keyed by a plain user id so rating never depends on user. */
@@ -14,6 +15,11 @@ public class Rating extends BaseEntity {
 
   /** A player with fewer rated matches is still settling in; leaderboards leave them out. */
   public static final int PROVISIONAL_MATCHES = 5;
+
+  // The scales of the numeric columns, so a value read back equals the value kept in memory.
+  private static final int RATING_SCALE = 2;
+  private static final int DEVIATION_SCALE = 2;
+  private static final int VOLATILITY_SCALE = 6;
 
   @Column(name = "user_id", nullable = false, updatable = false)
   private Long userId;
@@ -48,6 +54,25 @@ public class Rating extends BaseEntity {
     created.ratedMatches = 0;
     created.updatedAt = now;
     return created;
+  }
+
+  /** The values after a rated match: counts the match and stamps the time. */
+  public void apply(Glicko2Rating newValues, Instant now) {
+    this.rating = round(newValues.rating(), RATING_SCALE);
+    this.deviation = round(newValues.deviation(), DEVIATION_SCALE);
+    this.volatility = round(newValues.volatility(), VOLATILITY_SCALE);
+    this.ratedMatches++;
+    this.updatedAt = now;
+  }
+
+  /** The values as the rating engine takes them. */
+  public Glicko2Rating toGlicko2() {
+    return new Glicko2Rating(
+        rating.doubleValue(), deviation.doubleValue(), volatility.doubleValue());
+  }
+
+  private static BigDecimal round(double value, int scale) {
+    return BigDecimal.valueOf(value).setScale(scale, RoundingMode.HALF_UP);
   }
 
   public Long getUserId() {

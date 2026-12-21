@@ -1,7 +1,11 @@
 package bg.deuce.match.service;
 
+import static bg.deuce.match.domain.MatchRules.FIRST_SIDE;
+import static bg.deuce.match.domain.MatchRules.SECOND_SIDE;
+
 import bg.deuce.common.MatchConfirmedEvent;
 import bg.deuce.match.domain.Match;
+import bg.deuce.match.domain.Score;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
@@ -24,12 +28,15 @@ public class MatchConfirmedPublisher {
   }
 
   static MatchConfirmedEvent eventOf(Match match) {
+    Score score = match.score();
     return new MatchConfirmedEvent(
         match.getId(),
         match.getFormat().name(),
         match.side1(),
         match.side2(),
         match.getWinnerSide(),
+        score.gamesWon(FIRST_SIDE),
+        score.gamesWon(SECOND_SIDE),
         match.getConfirmedAt());
   }
 }
