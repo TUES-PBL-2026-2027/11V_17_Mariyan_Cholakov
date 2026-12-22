@@ -77,6 +77,16 @@ class NotificationControllerTest extends NotificationTestBase {
   }
 
   @Test
+  void list_pageThatIsNotANumber_saysWhichFieldIsWrong() {
+    MvcTestResult response = list(ivan, "?page=abc");
+
+    assertThat(response).hasStatus(400);
+    assertThat(response).bodyJson().extractingPath("$.errors[0].field").isEqualTo("page");
+    assertThat(response).bodyJson().extractingPath("$.errors[0].code").isEqualTo("typeMismatch");
+    assertThat(response).bodyText().doesNotContain("java.");
+  }
+
+  @Test
   void list_lastAllowedPage_isEmptyNotAnError() {
     String query = "?page=" + Paging.MAX_PAGE + "&size=" + Paging.MAX_SIZE;
 

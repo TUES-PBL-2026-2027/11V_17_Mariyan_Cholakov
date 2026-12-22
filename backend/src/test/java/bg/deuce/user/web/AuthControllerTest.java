@@ -56,11 +56,33 @@ class AuthControllerTest {
   }
 
   @Test
+  void register_severalBadFields_listsEachWithoutThePassword() {
+    MvcTestResult response = register("not-an-email", "s3cr3t!", " ");
+
+    assertThat(response).hasStatus(400);
+    assertThat(response)
+        .bodyJson()
+        .extractingPath("$.errors[*].field")
+        .asArray()
+        .containsExactly("displayName", "email", "password");
+    assertThat(response)
+        .bodyJson()
+        .extractingPath("$.errors[*].code")
+        .asArray()
+        .containsExactly("NotBlank", "Email", "Size");
+    assertThat(response).bodyText().doesNotContain("s3cr3t!");
+  }
+
+  @Test
   void register_passwordOverBcryptByteLimit_returnsBadRequest() {
     // 40 Cyrillic letters are 40 characters but 80 bytes.
     String password = "я".repeat(40);
 
-    assertThat(register("a@example.com", password, "Ivan")).hasStatus(400);
+    MvcTestResult response = register("a@example.com", password, "Ivan");
+
+    assertThat(response).hasStatus(400);
+    assertThat(response).bodyJson().extractingPath("$.errors[0].field").isEqualTo("password");
+    assertThat(response).bodyJson().extractingPath("$.errors[0].code").isEqualTo("MaxBytes");
   }
 
   @Test
