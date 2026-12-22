@@ -13,9 +13,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/** The test configuration sets no client id, as a fresh checkout has none. */
+/** Blanks the client id on purpose: a developer's own .env file may well set one. */
 @Import(TestcontainersConfiguration.class)
-@SpringBootTest
+@SpringBootTest(properties = "deuce.google.client-id=")
 @AutoConfigureMockMvc
 class GoogleSignInUnconfiguredTest {
 
