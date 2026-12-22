@@ -105,4 +105,36 @@ class SetScoreTest {
 
     assertThatThrownBy(() -> SetScore.toScore(sets)).isInstanceOf(InvalidScoreException.class);
   }
+
+  @Test
+  void swapped_plainSet_turnsTheGamesRound() {
+    assertThat(new SetScore(6, 4, null, null, false).swapped())
+        .isEqualTo(new SetScore(4, 6, null, null, false));
+  }
+
+  @Test
+  void swapped_tiebreakSet_turnsGamesAndTiebreakPointsRound() {
+    assertThat(new SetScore(7, 6, 7, 5, false).swapped())
+        .isEqualTo(new SetScore(6, 7, 5, 7, false));
+  }
+
+  @Test
+  void swapped_matchTiebreak_turnsThePointsRoundAndStaysATiebreak() {
+    assertThat(new SetScore(null, null, 10, 8, true).swapped())
+        .isEqualTo(new SetScore(null, null, 8, 10, true));
+  }
+
+  @Test
+  void swapped_twice_isTheOriginalSet() {
+    var set = new SetScore(7, 6, 7, 5, false);
+
+    assertThat(set.swapped().swapped()).isEqualTo(set);
+  }
+
+  @Test
+  void swapped_ofAValidSet_isStillAValidSet() {
+    MatchSet set = new SetScore(7, 6, 7, 5, false).swapped().toMatchSet();
+
+    assertThat(set).isEqualTo(MatchSet.withTiebreak(6, 7, new Tiebreak(5, 7)));
+  }
 }

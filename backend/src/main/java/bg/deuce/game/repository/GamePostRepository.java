@@ -3,10 +3,13 @@ package bg.deuce.game.repository;
 import bg.deuce.game.domain.FeedRow;
 import bg.deuce.game.domain.FeedSearch;
 import bg.deuce.game.domain.GamePost;
+import bg.deuce.game.domain.MyGameRow;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -65,4 +68,34 @@ public interface GamePostRepository extends JpaRepository<GamePost, Long> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("SELECT g FROM GamePost g WHERE g.groupId = :groupId AND g.startsAt > :now")
   List<GamePost> findUpcomingOfGroup(@Param("groupId") Long groupId, @Param("now") Instant now);
+
+  // The games the user still has a place in that are not cancelled and have not ended, soonest
+  // first. The player's own row is looked up with EXISTS, so a game appears once however many
+  // players it has.
+  @Query(
+      """
+      SELECT new bg.deuce.game.domain.MyGameRow(g.id, g.authorId, g.groupId, g.clubId, c.name,
+        g.format, g.startsAt, g.endsAt, g.courtBooked, g.status)
+      FROM GamePost g JOIN Club c ON c.id = g.clubId
+      WHERE g.status <> bg.deuce.game.domain.GameStatus.CANCELLED AND g.endsAt > :now
+        AND EXISTS (SELECT 1 FROM GameParticipant p
+                    WHERE p.gamePostId = g.id AND p.userId = :userId AND p.leftAt IS NULL)
+      ORDER BY g.startsAt, g.id
+      """)
+  Slice<MyGameRow> findUpcomingOfPlayer(
+      @Param("userId") Long userId, @Param("now") Instant now, Pageable page);
+
+  // As findUpcomingOfPlayer, for the games that have ended, the latest first.
+  @Query(
+      """
+      SELECT new bg.deuce.game.domain.MyGameRow(g.id, g.authorId, g.groupId, g.clubId, c.name,
+        g.format, g.startsAt, g.endsAt, g.courtBooked, g.status)
+      FROM GamePost g JOIN Club c ON c.id = g.clubId
+      WHERE g.status <> bg.deuce.game.domain.GameStatus.CANCELLED AND g.endsAt <= :now
+        AND EXISTS (SELECT 1 FROM GameParticipant p
+                    WHERE p.gamePostId = g.id AND p.userId = :userId AND p.leftAt IS NULL)
+      ORDER BY g.startsAt DESC, g.id DESC
+      """)
+  Slice<MyGameRow> findPastOfPlayer(
+      @Param("userId") Long userId, @Param("now") Instant now, Pageable page);
 }

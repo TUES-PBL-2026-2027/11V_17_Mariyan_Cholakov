@@ -1,6 +1,8 @@
 package bg.deuce.rating.service;
 
+import bg.deuce.rating.domain.PlayerRating;
 import bg.deuce.rating.domain.Rating;
+import bg.deuce.rating.domain.RatingNotFoundException;
 import bg.deuce.rating.domain.StartingRating;
 import bg.deuce.rating.repository.RatingRepository;
 import java.math.BigDecimal;
@@ -24,5 +26,14 @@ public class RatingService {
   @Transactional
   public Rating seedFor(Long userId, BigDecimal ntrp) {
     return ratings.save(Rating.seed(userId, StartingRating.fromNtrp(ntrp), clock.instant()));
+  }
+
+  /** Throws {@link RatingNotFoundException} when the player has no rating. */
+  @Transactional(readOnly = true)
+  public PlayerRating currentOf(Long userId) {
+    return ratings
+        .findByUserId(userId)
+        .map(PlayerRating::of)
+        .orElseThrow(RatingNotFoundException::new);
   }
 }

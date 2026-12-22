@@ -24,6 +24,11 @@ public record SetScore(
         set.isMatchTiebreak());
   }
 
+  /** The same set seen from the other side: games and tiebreak points change places. */
+  public SetScore swapped() {
+    return new SetScore(games2, games1, tiebreak2, tiebreak1, matchTiebreak);
+  }
+
   /** Checks every set and the match they make up. */
   public static Score toScore(List<SetScore> sets) {
     return Score.of(sets.stream().map(SetScore::toMatchSet).toList());

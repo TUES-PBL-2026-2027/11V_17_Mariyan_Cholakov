@@ -1,10 +1,14 @@
 package bg.deuce.match.service;
 
+import bg.deuce.match.domain.GameMatch;
 import bg.deuce.match.domain.Match;
 import bg.deuce.match.domain.MatchDetails;
 import bg.deuce.match.domain.MatchFilter;
 import bg.deuce.match.domain.MatchPage;
 import bg.deuce.match.repository.MatchRepository;
+import java.util.Collection;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
@@ -47,5 +51,12 @@ public class MatchQueryService {
   @Transactional(readOnly = true)
   public boolean hasResultForGame(Long gameId) {
     return matches.existsByGamePostId(gameId);
+  }
+
+  /** The match entered for each of the games that has one, by game id, in one query. */
+  @Transactional(readOnly = true)
+  public Map<Long, Long> matchIdsOfGames(Collection<Long> gameIds) {
+    return matches.findOfGames(gameIds).stream()
+        .collect(Collectors.toMap(GameMatch::gamePostId, GameMatch::matchId));
   }
 }

@@ -63,7 +63,7 @@ public class ResultService {
     if (matches.existsByGamePostId(gameId)) {
       throw new ResultAlreadyEnteredException();
     }
-    MatchSides sides = ResultRules.sidesOfGameResult(game, callerId, result.partnerId(), now);
+    MatchSides sides = ResultRules.sidesOfGameResult(game, result.enteredBy(callerId), now);
     NewMatch entered =
         new NewMatch(
             MatchSource.GAME,

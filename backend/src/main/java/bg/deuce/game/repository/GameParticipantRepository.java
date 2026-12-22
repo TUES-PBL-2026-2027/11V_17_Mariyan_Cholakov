@@ -1,8 +1,10 @@
 package bg.deuce.game.repository;
 
 import bg.deuce.game.domain.GameParticipant;
+import bg.deuce.game.domain.GamePlayerRow;
 import bg.deuce.game.domain.Player;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -34,6 +36,16 @@ public interface GameParticipantRepository extends JpaRepository<GameParticipant
       ORDER BY p.createdAt, p.id
       """)
   List<Player> findPlayers(@Param("gameId") Long gameId);
+
+  // The players still in each of the games, with their names, in one query for a page of games.
+  @Query(
+      """
+      SELECT new bg.deuce.game.domain.GamePlayerRow(p.gamePostId, p.userId, u.displayName)
+      FROM GameParticipant p JOIN User u ON u.id = p.userId
+      WHERE p.gamePostId IN :gameIds AND p.leftAt IS NULL
+      ORDER BY p.createdAt, p.id
+      """)
+  List<GamePlayerRow> findPlayersOfGames(@Param("gameIds") Collection<Long> gameIds);
 
   // Held until the transaction ends. Without it, two requests from the same player could both find
   // the time free and put them in two games at once.

@@ -68,7 +68,8 @@ public final class FeedRules {
     return requested;
   }
 
-  private static int page(Integer requested) {
+  /** A null page is the first one. */
+  static int page(Integer requested) {
     if (requested == null) {
       return 0;
     }
@@ -78,7 +79,8 @@ public final class FeedRules {
     return requested;
   }
 
-  private static int size(Integer requested) {
+  /** A null size is the default one. */
+  static int size(Integer requested) {
     if (requested == null) {
       return DEFAULT_PAGE_SIZE;
     }

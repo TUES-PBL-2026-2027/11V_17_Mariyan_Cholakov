@@ -1,7 +1,10 @@
 package bg.deuce.match.repository;
 
+import bg.deuce.match.domain.GameMatch;
+import bg.deuce.match.domain.HeadToHeadCounts;
 import bg.deuce.match.domain.Match;
 import bg.deuce.match.domain.MatchStatus;
+import bg.deuce.match.domain.Rivals;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Collection;
@@ -69,4 +72,39 @@ public interface MatchRepository extends JpaRepository<Match, Long> {
       @Param("userId") Long userId,
       @Param("statuses") Collection<MatchStatus> statuses,
       Pageable pageable);
+
+  // The match of each game that has one, whatever its status: a result was entered either way.
+  @Query(
+      """
+      SELECT new bg.deuce.match.domain.GameMatch(m.gamePostId, m.id)
+      FROM Match m WHERE m.gamePostId IN :gameIds
+      """)
+  List<GameMatch> findOfGames(@Param("gameIds") Collection<Long> gameIds);
+
+  // Both players' rows are joined, so a match is found only when the two were on opposite sides of
+  // it. A singles match has one player a side, so the pair gives one row per match.
+  @Query(
+      """
+      SELECT new bg.deuce.match.domain.HeadToHeadCounts(
+        count(CASE WHEN viewer.side = m.winnerSide THEN 1 END), count(m))
+      FROM Match m JOIN m.players viewer JOIN m.players rival
+      WHERE viewer.userId = :#{#rivals.viewerId()} AND rival.userId = :#{#rivals.rivalId()}
+        AND m.format = bg.deuce.match.domain.MatchFormat.SINGLES
+        AND m.status IN :statuses
+      """)
+  HeadToHeadCounts countBetween(
+      @Param("rivals") Rivals rivals, @Param("statuses") Collection<MatchStatus> statuses);
+
+  @Query(
+      """
+      SELECT m FROM Match m JOIN m.players viewer JOIN m.players rival
+      WHERE viewer.userId = :#{#rivals.viewerId()} AND rival.userId = :#{#rivals.rivalId()}
+        AND m.format = bg.deuce.match.domain.MatchFormat.SINGLES
+        AND m.status IN :statuses
+      ORDER BY m.playedAt DESC, m.id DESC
+      """)
+  List<Match> findLatestBetween(
+      @Param("rivals") Rivals rivals,
+      @Param("statuses") Collection<MatchStatus> statuses,
+      Pageable limit);
 }

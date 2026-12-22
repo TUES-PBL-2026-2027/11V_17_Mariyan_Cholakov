@@ -12,6 +12,8 @@ public final class MatchRules {
   public static final Duration RESULT_ENTRY_WINDOW = Duration.ofDays(7);
   // How far back a group admin may enter a match that was not played through a game post.
   public static final Duration PAST_RESULT_MAX_AGE = Duration.ofDays(365);
+  // How many of the latest matches between two players a player page lists.
+  public static final int HEAD_TO_HEAD_RECENT = 5;
   public static final int DEFAULT_PAGE_SIZE = 20;
   public static final int MAX_PAGE_SIZE = 50;
   public static final int GAMES_TO_WIN_SET = 6;
