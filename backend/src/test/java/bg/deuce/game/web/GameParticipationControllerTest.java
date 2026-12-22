@@ -21,8 +21,6 @@ import java.util.concurrent.Future;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -177,16 +175,11 @@ class GameParticipationControllerTest {
     assertThat(statusInDatabase(id)).isEqualTo("OPEN");
   }
 
-  @ParameterizedTest
-  @ValueSource(
-      strings = {
-        "starts_at = now() - interval '1 hour'",
-        "status = 'PLAYED'",
-      })
-  void everyChange_onceStartedOrPlayed_returnsConflict(String change) {
+  @Test
+  void everyChange_onceStarted_returnsConflict() {
     long id = createGame("DOUBLES", null);
     join(maria, id);
-    jdbc.update("UPDATE game_posts SET " + change + " WHERE id = ?", id);
+    jdbc.update("UPDATE game_posts SET starts_at = now() - interval '1 hour' WHERE id = ?", id);
 
     assertThat(join(petar, id)).hasStatus(409);
     assertThat(leave(maria, id)).hasStatus(409);

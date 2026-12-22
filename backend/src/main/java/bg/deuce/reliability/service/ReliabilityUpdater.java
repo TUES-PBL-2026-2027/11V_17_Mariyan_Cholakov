@@ -54,7 +54,11 @@ public class ReliabilityUpdater {
     if (!event.isFromGame()) {
       return;
     }
-    event.players().forEach(id -> ledger.record(ReliabilityChange.played(id, event.gamePostId())));
+    // In id order, because each change locks the player's profile: two matches with the same
+    // players confirmed at once then queue up instead of deadlocking.
+    event.players().stream()
+        .sorted()
+        .forEach(id -> ledger.record(ReliabilityChange.played(id, event.gamePostId())));
   }
 
   private void penaliseIfLate(Departure departure) {

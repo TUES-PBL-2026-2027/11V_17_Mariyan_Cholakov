@@ -129,7 +129,7 @@ public class GamePost extends BaseEntity {
     if (status == GameStatus.CANCELLED) {
       throw new GameClosedException("This game was cancelled");
     }
-    if (status == GameStatus.PLAYED || !startsAt.isAfter(now)) {
+    if (!startsAt.isAfter(now)) {
       throw new GameClosedException("This game has already started");
     }
   }

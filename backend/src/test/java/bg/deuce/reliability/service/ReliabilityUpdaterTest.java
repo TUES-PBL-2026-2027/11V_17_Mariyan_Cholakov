@@ -1,5 +1,6 @@
 package bg.deuce.reliability.service;
 
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -12,6 +13,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 class ReliabilityUpdaterTest {
 
@@ -49,11 +51,13 @@ class ReliabilityUpdaterTest {
   }
 
   @Test
-  void onMatchConfirmed_gameMatch_recordsPlayedForEveryPlayer() {
+  void onMatchConfirmed_gameMatch_recordsPlayedForEveryPlayerInIdOrder() {
     updater.onMatchConfirmed(confirmed(7L));
 
-    verify(ledger).record(ReliabilityChange.played(10L, 7L));
-    verify(ledger).record(ReliabilityChange.played(20L, 7L));
+    // In id order whatever the sides, so parallel matches lock the same players the same way.
+    InOrder inOrder = inOrder(ledger);
+    inOrder.verify(ledger).record(ReliabilityChange.played(10L, 7L));
+    inOrder.verify(ledger).record(ReliabilityChange.played(20L, 7L));
   }
 
   @Test
@@ -69,6 +73,6 @@ class ReliabilityUpdaterTest {
 
   private static MatchConfirmedEvent confirmed(Long gamePostId) {
     return new MatchConfirmedEvent(
-        1L, MatchConfirmedEvent.SINGLES, List.of(10L), List.of(20L), 1, 12, 5, START, gamePostId);
+        1L, MatchConfirmedEvent.SINGLES, List.of(20L), List.of(10L), 1, 12, 5, START, gamePostId);
   }
 }

@@ -1,5 +1,6 @@
 package bg.deuce.common;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -34,6 +35,10 @@ public class SecurityConfig {
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(requests ->
             requests
+                // The error page of a request that was already let in or refused. Closed, it would
+                // turn every such error into a 401 and look like a wrong password.
+                .dispatcherTypeMatchers(DispatcherType.ERROR)
+                .permitAll()
                 .requestMatchers("/actuator/health/**", "/api/auth/**")
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/public/**")
