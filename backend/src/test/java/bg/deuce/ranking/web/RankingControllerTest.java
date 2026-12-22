@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import bg.deuce.AuthTestSupport;
 import bg.deuce.DatabaseCleanup;
 import bg.deuce.TestcontainersConfiguration;
+import bg.deuce.common.Paging;
 import bg.deuce.ranking.domain.RankingRules;
 import bg.deuce.rating.domain.Rating;
 import java.time.Clock;
@@ -190,7 +191,7 @@ class RankingControllerTest {
     AbstractJsonContentAssert<?> json = assertThat(get(ana, "scope=city")).bodyJson();
 
     json.extractingPath("$.page").isEqualTo(0);
-    json.extractingPath("$.size").isEqualTo(RankingRules.DEFAULT_PAGE_SIZE);
+    json.extractingPath("$.size").isEqualTo(Paging.DEFAULT_SIZE);
   }
 
   @Test
@@ -256,7 +257,7 @@ class RankingControllerTest {
 
     assertThat(get(ana, "scope=city&page=-1")).hasStatus(400);
     assertThat(get(ana, "scope=city&size=0")).hasStatus(400);
-    assertThat(get(ana, "scope=city&size=" + (RankingRules.MAX_PAGE_SIZE + 1))).hasStatus(400);
+    assertThat(get(ana, "scope=city&size=" + (Paging.MAX_SIZE + 1))).hasStatus(400);
     assertThat(get(ana, "scope=city&page=abc")).hasStatus(400);
     assertThat(get(ana, "scope=city&size=" + WIDE_PAGE)).hasStatusOk();
   }

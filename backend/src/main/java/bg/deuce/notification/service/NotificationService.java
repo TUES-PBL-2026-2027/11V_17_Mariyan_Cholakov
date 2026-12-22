@@ -1,9 +1,9 @@
 package bg.deuce.notification.service;
 
+import bg.deuce.common.Paging;
 import bg.deuce.notification.domain.Notification;
 import bg.deuce.notification.domain.NotificationNotFoundException;
 import bg.deuce.notification.domain.NotificationPage;
-import bg.deuce.notification.domain.NotificationPaging;
 import bg.deuce.notification.domain.NotificationView;
 import bg.deuce.notification.repository.NotificationRepository;
 import bg.deuce.user.service.UserService;
@@ -34,7 +34,7 @@ public class NotificationService {
 
   /** Newest first. */
   @Transactional(readOnly = true)
-  public NotificationPage listOf(Long userId, NotificationPaging paging) {
+  public NotificationPage listOf(Long userId, Paging paging) {
     Slice<Notification> slice =
         notifications.findByUserIdOrderByCreatedAtDescIdDesc(
             userId, PageRequest.of(paging.page(), paging.size()));

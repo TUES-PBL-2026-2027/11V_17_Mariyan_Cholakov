@@ -1,8 +1,8 @@
 package bg.deuce.ranking.repository;
 
+import bg.deuce.common.Paging;
 import bg.deuce.ranking.domain.RankingEntry;
 import bg.deuce.ranking.domain.RankingFilter;
-import bg.deuce.ranking.domain.RankingPaging;
 import bg.deuce.rating.domain.Rating;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -48,7 +48,7 @@ public class RankingRepository {
     this.jdbc = jdbc;
   }
 
-  public List<RankingEntry> findPage(RankingFilter filter, RankingPaging paging) {
+  public List<RankingEntry> findPage(RankingFilter filter, Paging paging) {
     Map<String, Object> values = valuesOf(filter);
     values.put("limit", paging.size());
     values.put("offset", paging.offset());

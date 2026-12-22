@@ -6,10 +6,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import bg.deuce.common.Paging;
 import bg.deuce.ranking.domain.RankingEntry;
 import bg.deuce.ranking.domain.RankingFilter;
 import bg.deuce.ranking.domain.RankingPage;
-import bg.deuce.ranking.domain.RankingPaging;
 import bg.deuce.ranking.domain.RankingQuery;
 import bg.deuce.ranking.domain.UnknownRankingScopeException;
 import bg.deuce.ranking.repository.RankingRepository;
@@ -36,7 +36,7 @@ class RankingServiceTest {
   @Test
   void rank_withAnUnknownScope_throws() {
     RankingService service = new RankingService(List.of(new CityScope()), repository);
-    RankingQuery query = new RankingQuery("planet", null, RankingPaging.of(null, null));
+    RankingQuery query = new RankingQuery("planet", null, Paging.of(null, null));
 
     assertThatThrownBy(() -> service.rank(USER_ID, query))
         .isInstanceOf(UnknownRankingScopeException.class);
@@ -45,7 +45,7 @@ class RankingServiceTest {
   @Test
   void rank_withAMissingScope_throws() {
     RankingService service = new RankingService(List.of(new CityScope()), repository);
-    RankingQuery query = new RankingQuery(null, null, RankingPaging.of(null, null));
+    RankingQuery query = new RankingQuery(null, null, Paging.of(null, null));
 
     assertThatThrownBy(() -> service.rank(USER_ID, query))
         .isInstanceOf(UnknownRankingScopeException.class);
@@ -54,14 +54,13 @@ class RankingServiceTest {
   @Test
   void rank_usesTheScopeNamedInTheQuery() {
     RankingEntry entry = new RankingEntry(1, USER_ID, "Ana", BigDecimal.valueOf(1600));
-    when(repository.findPage(any(RankingFilter.class), any(RankingPaging.class)))
+    when(repository.findPage(any(RankingFilter.class), any(Paging.class)))
         .thenReturn(List.of(entry));
     when(repository.findOne(any(RankingFilter.class), any(Long.class)))
         .thenReturn(Optional.of(entry));
     RankingService service = new RankingService(List.of(new CityScope()), repository);
 
-    RankingPage page =
-        service.rank(USER_ID, new RankingQuery("city", null, RankingPaging.of(1, 5)));
+    RankingPage page = service.rank(USER_ID, new RankingQuery("city", null, Paging.of(1, 5)));
 
     assertThat(page.entries()).containsExactly(entry);
     assertThat(page.me()).isEqualTo(entry);

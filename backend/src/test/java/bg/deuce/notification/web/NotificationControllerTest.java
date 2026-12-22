@@ -2,6 +2,7 @@ package bg.deuce.notification.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import bg.deuce.common.Paging;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -70,9 +71,16 @@ class NotificationControllerTest extends NotificationTestBase {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"?page=-1", "?size=0", "?size=51", "?size=abc"})
+  @ValueSource(strings = {"?page=-1", "?page=2147483647", "?size=0", "?size=51", "?size=abc"})
   void list_pagingOutOfBounds_returnsBadRequest(String query) {
     assertThat(list(ivan, query)).hasStatus(400);
+  }
+
+  @Test
+  void list_lastAllowedPage_isEmptyNotAnError() {
+    String query = "?page=" + Paging.MAX_PAGE + "&size=" + Paging.MAX_SIZE;
+
+    assertThat(list(ivan, query)).hasStatusOk();
   }
 
   @Test

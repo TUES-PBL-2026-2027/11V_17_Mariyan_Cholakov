@@ -4,6 +4,7 @@ import static bg.deuce.match.domain.MatchRules.FIRST_SIDE;
 import static bg.deuce.match.domain.MatchRules.SECOND_SIDE;
 
 import bg.deuce.common.BaseEntity;
+import bg.deuce.common.Paging;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -72,7 +73,7 @@ public class Match extends BaseEntity {
   private Instant confirmedAt;
 
   // The batch size lets a page of matches load its sets and players in one query each.
-  @BatchSize(size = MatchRules.MAX_PAGE_SIZE)
+  @BatchSize(size = Paging.MAX_SIZE)
   @ElementCollection(fetch = FetchType.EAGER)
   @CollectionTable(name = "match_sets", joinColumns = @JoinColumn(name = "match_id"))
   @OrderColumn(name = "set_no")
@@ -80,7 +81,7 @@ public class Match extends BaseEntity {
   @ListIndexJdbcTypeCode(SqlTypes.SMALLINT)
   private List<MatchSet> sets = new ArrayList<>();
 
-  @BatchSize(size = MatchRules.MAX_PAGE_SIZE)
+  @BatchSize(size = Paging.MAX_SIZE)
   @ElementCollection(fetch = FetchType.EAGER)
   @CollectionTable(name = "match_players", joinColumns = @JoinColumn(name = "match_id"))
   private List<MatchPlayer> players = new ArrayList<>();

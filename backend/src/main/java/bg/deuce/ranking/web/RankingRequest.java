@@ -1,6 +1,6 @@
 package bg.deuce.ranking.web;
 
-import bg.deuce.ranking.domain.RankingPaging;
+import bg.deuce.common.Paging;
 import bg.deuce.ranking.domain.RankingQuery;
 
 /**
@@ -10,6 +10,6 @@ import bg.deuce.ranking.domain.RankingQuery;
 public record RankingRequest(String scope, String key, Integer page, Integer size) {
 
   RankingQuery toQuery() {
-    return new RankingQuery(scope, key, RankingPaging.of(page, size));
+    return new RankingQuery(scope, key, Paging.of(page, size));
   }
 }

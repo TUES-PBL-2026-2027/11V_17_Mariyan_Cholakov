@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import bg.deuce.AuthTestSupport;
 import bg.deuce.DatabaseCleanup;
 import bg.deuce.TestcontainersConfiguration;
+import bg.deuce.common.Paging;
 import bg.deuce.group.domain.GroupNotFoundException;
 import bg.deuce.user.domain.ProfileNotFoundException;
 import java.time.Duration;
@@ -186,7 +187,7 @@ class FeedControllerTest {
     assertThat(second).bodyJson().extractingPath("$.hasNext").isEqualTo(false);
     assertThat(second).bodyJson().extractingPath("$.page").isEqualTo(1);
     assertThat(second).bodyJson().extractingPath("$.size").isEqualTo(2);
-    MvcTestResult beyond = feed(maria, "page", String.valueOf(Integer.MAX_VALUE), "size", "50");
+    MvcTestResult beyond = feed(maria, "page", String.valueOf(Paging.MAX_PAGE), "size", "50");
     assertThat(beyond).hasStatusOk();
     assertIds(beyond);
   }
