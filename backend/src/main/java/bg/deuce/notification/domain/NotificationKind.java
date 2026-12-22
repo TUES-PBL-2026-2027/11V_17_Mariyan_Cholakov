@@ -11,7 +11,9 @@ public enum NotificationKind {
   PLAYER_JOINED(Notification.JOINER_ID),
   SCORE_TO_CONFIRM(Notification.ENTERED_BY_ID),
   DISPUTE_SETTLED(Notification.SETTLED_BY_ID),
-  MATCH_VOIDED(null);
+  MATCH_VOIDED(null),
+  PLAYER_LEFT(Notification.LEAVER_ID),
+  GAME_CANCELLED(Notification.CANCELLED_BY_ID);
 
   private final String actorKey;
 

@@ -70,14 +70,19 @@ abstract class NotificationTestBase {
 
   /** A singles game of the author's in the future, so others may still join it. */
   long openGame(String author) {
-    Instant startsAt = Instant.now().plus(Duration.ofDays(3)).truncatedTo(ChronoUnit.SECONDS);
+    return openGame(author, null, Duration.ofDays(3));
+  }
+
+  /** As {@link #openGame(String)}, in the group (null: none), starting that far from now. */
+  long openGame(String author, Long groupId, Duration ahead) {
+    Instant startsAt = Instant.now().plus(ahead).truncatedTo(ChronoUnit.SECONDS);
     Long club = jdbc.queryForObject("SELECT min(id) FROM clubs", Long.class);
     String body =
         """
         {"clubId": %d, "format": "SINGLES", "startsAt": "%s", "endsAt": "%s",
-         "levelMin": 3.0, "levelMax": 4.0}
+         "levelMin": 3.0, "levelMax": 4.0, "groupId": %d}
         """
-            .formatted(club, startsAt, startsAt.plus(Duration.ofHours(1)));
+            .formatted(club, startsAt, startsAt.plus(Duration.ofHours(1)), groupId);
     MvcTestResult created = fixture.send("POST", author, "/api/games", body);
     assertThat(created).hasStatus(201);
     return ResultFixture.idOf(created);
@@ -85,6 +90,14 @@ abstract class NotificationTestBase {
 
   MvcTestResult join(String token, long gameId) {
     return fixture.send("POST", token, "/api/games/" + gameId + "/join", null);
+  }
+
+  MvcTestResult leave(String token, long gameId) {
+    return fixture.send("DELETE", token, "/api/games/" + gameId + "/join", null);
+  }
+
+  MvcTestResult cancel(String token, long gameId) {
+    return fixture.send("POST", token, "/api/games/" + gameId + "/cancel", null);
   }
 
   /** The enterer enters the score of a game they played with the opponent; null group: no group. */

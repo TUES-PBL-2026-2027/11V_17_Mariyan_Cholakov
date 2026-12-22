@@ -37,7 +37,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 
 - Next.js project in `frontend/` with ESLint, Prettier, Vitest and Playwright; `npm run lint`, `npm test` and `npm run build` all pass.
 - Colours, type, spacing and radii from `docs/design/deuce.css` as Tailwind tokens, light and dark. No hex values in components.
-- `lib/api.ts`: the one typed client. It adds the token, reads `ProblemDetail` errors into one `ApiError` type, and handles a 401 in one place.
+- `lib/api.ts`: the one typed client. It adds the token, reads `ProblemDetail` errors into one `ApiError` type (with the `errors` list of `{field, code, message}` that a 400 for a bad form carries, so each field shows its own message, translated by `code`), and handles a 401 in one place.
 - `messages/en.json`: every UI text lives here.
 - `/api` on the same origin as the app: a Next.js rewrite locally, the ingress in Kubernetes. The backend needs no CORS setup.
 - Shared components: `Button`, `Header`, `TabBar`, `Sheet`, `Segmented`, `Chip`, `Avatar`, `ListRow`, `EmptyState`, `ErrorMessage`, `Logo`.
@@ -123,6 +123,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 ## Part 11 – Notifications and no-shows
 
 - Notifications list, unread badge, mark one or all as read; each one opens the game or match it is about.
+- Two kinds are about a game: `PLAYER_LEFT` and `GAME_CANCELLED`. A `GAME_CANCELLED` without `cancelledById` means the group was deleted.
 - Report a no-show from the game page.
 - The badge refreshes when the app is opened or focused. No WebSocket and no push.
 

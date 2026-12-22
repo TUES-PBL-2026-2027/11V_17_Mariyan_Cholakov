@@ -30,11 +30,10 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 
@@ -118,7 +117,7 @@ class GameServiceTest {
 
     service.leave(8L, 5L);
 
-    verify(events).publishEvent(new GameLeftEvent(8L, 5L, GAME.startsAt(), NOW));
+    verify(events).publishEvent(new GameLeftEvent(8L, 5L, 7L, GAME.startsAt(), NOW));
   }
 
   @Test
@@ -131,18 +130,15 @@ class GameServiceTest {
     verify(events, never()).publishEvent(any(GameLeftEvent.class));
   }
 
-  @ParameterizedTest
-  @ValueSource(booleans = {true, false})
-  void cancel_publishesWhetherOthersWereIn(boolean otherPlayersIn) {
+  @Test
+  void cancel_publishesWhoElseWasIn() {
     GamePost game = GamePost.open(7L, "CODE000000", GAME);
     when(games.findByIdForUpdate(5L)).thenReturn(Optional.of(game));
-    when(participants.existsByGamePostIdAndUserIdNotAndLeftAtIsNull(5L, 7L))
-        .thenReturn(otherPlayersIn);
+    when(participants.findOtherPlayerIds(5L, 7L)).thenReturn(List.of(8L));
 
     service.cancel(7L, 5L);
 
-    verify(events)
-        .publishEvent(new GameCancelledEvent(7L, 5L, GAME.startsAt(), NOW, otherPlayersIn));
+    verify(events).publishEvent(new GameCancelledEvent(7L, 5L, GAME.startsAt(), NOW, List.of(8L)));
   }
 
   @Test

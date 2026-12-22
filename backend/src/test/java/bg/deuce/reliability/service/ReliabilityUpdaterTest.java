@@ -24,28 +24,28 @@ class ReliabilityUpdaterTest {
 
   @Test
   void onGameLeft_lessThan24HoursBefore_recordsALateCancel() {
-    updater.onGameLeft(new GameLeftEvent(1L, 2L, START, START.minus(Duration.ofHours(23))));
+    updater.onGameLeft(new GameLeftEvent(1L, 2L, 3L, START, START.minus(Duration.ofHours(23))));
 
     verify(ledger).record(ReliabilityChange.lateCancel(1L, 2L));
   }
 
   @Test
   void onGameLeft_25HoursBefore_recordsNothing() {
-    updater.onGameLeft(new GameLeftEvent(1L, 2L, START, START.minus(Duration.ofHours(25))));
+    updater.onGameLeft(new GameLeftEvent(1L, 2L, 3L, START, START.minus(Duration.ofHours(25))));
 
     verifyNoInteractions(ledger);
   }
 
   @Test
   void onGameCancelled_lateWithOthersIn_penalisesTheAuthor() {
-    updater.onGameCancelled(cancelled(Duration.ofHours(2), true));
+    updater.onGameCancelled(cancelled(Duration.ofHours(2), List.of(3L)));
 
     verify(ledger).record(ReliabilityChange.lateCancel(1L, 2L));
   }
 
   @Test
   void onGameCancelled_lateButEmpty_recordsNothing() {
-    updater.onGameCancelled(cancelled(Duration.ofHours(2), false));
+    updater.onGameCancelled(cancelled(Duration.ofHours(2), List.of()));
 
     verifyNoInteractions(ledger);
   }
@@ -67,8 +67,8 @@ class ReliabilityUpdaterTest {
     verifyNoInteractions(ledger);
   }
 
-  private static GameCancelledEvent cancelled(Duration beforeStart, boolean otherPlayersIn) {
-    return new GameCancelledEvent(1L, 2L, START, START.minus(beforeStart), otherPlayersIn);
+  private static GameCancelledEvent cancelled(Duration beforeStart, List<Long> others) {
+    return new GameCancelledEvent(1L, 2L, START, START.minus(beforeStart), others);
   }
 
   private static MatchConfirmedEvent confirmed(Long gamePostId) {

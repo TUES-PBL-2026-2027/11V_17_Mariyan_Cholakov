@@ -17,7 +17,14 @@ public interface GameParticipantRepository extends JpaRepository<GameParticipant
 
   long countByGamePostIdAndLeftAtIsNull(Long gamePostId);
 
-  boolean existsByGamePostIdAndUserIdNotAndLeftAtIsNull(Long gamePostId, Long userId);
+  // Who else is still in the game, in the order they joined.
+  @Query(
+      """
+      SELECT p.userId FROM GameParticipant p
+      WHERE p.gamePostId = :gameId AND p.userId <> :userId AND p.leftAt IS NULL
+      ORDER BY p.createdAt, p.id
+      """)
+  List<Long> findOtherPlayerIds(@Param("gameId") Long gameId, @Param("userId") Long userId);
 
   // Players still in the game, in the order they joined, with their level, rating and reliability
   // in the same query. The profile and the rating are LEFT JOINs: a player without either row must

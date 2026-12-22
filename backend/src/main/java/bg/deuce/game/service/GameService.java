@@ -120,7 +120,8 @@ public class GameService {
     Instant now = clock.instant();
     game.leave(userId, active.isPresent(), now);
     active.ifPresent(participant -> participant.leave(now));
-    events.publishEvent(new GameLeftEvent(userId, gameId, game.getStartsAt(), now));
+    events.publishEvent(
+        new GameLeftEvent(userId, gameId, game.getAuthorId(), game.getStartsAt(), now));
     return details(game);
   }
 
@@ -129,10 +130,8 @@ public class GameService {
     GamePost game = lockVisible(userId, gameId);
     Instant now = clock.instant();
     game.cancel(userId, now);
-    boolean otherPlayersIn =
-        participants.existsByGamePostIdAndUserIdNotAndLeftAtIsNull(gameId, userId);
-    events.publishEvent(
-        new GameCancelledEvent(userId, gameId, game.getStartsAt(), now, otherPlayersIn));
+    List<Long> others = participants.findOtherPlayerIds(gameId, userId);
+    events.publishEvent(new GameCancelledEvent(userId, gameId, game.getStartsAt(), now, others));
     return details(game);
   }
 

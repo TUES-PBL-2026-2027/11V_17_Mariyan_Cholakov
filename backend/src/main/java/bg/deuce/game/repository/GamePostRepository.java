@@ -66,7 +66,12 @@ public interface GamePostRepository extends JpaRepository<GamePost, Long> {
   List<FeedRow> findFeed(@Param("search") FeedSearch search);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  @Query("SELECT g FROM GamePost g WHERE g.groupId = :groupId AND g.startsAt > :now")
+  @Query(
+      """
+      SELECT g FROM GamePost g
+      WHERE g.groupId = :groupId AND g.startsAt > :now
+        AND g.status <> bg.deuce.game.domain.GameStatus.CANCELLED
+      """)
   List<GamePost> findUpcomingOfGroup(@Param("groupId") Long groupId, @Param("now") Instant now);
 
   // The games the user still has a place in that are not cancelled and have not ended, soonest

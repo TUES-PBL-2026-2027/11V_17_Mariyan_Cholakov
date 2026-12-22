@@ -26,6 +26,8 @@ public class Notification extends BaseEntity {
   static final String JOINER_ID = "joinerId";
   static final String ENTERED_BY_ID = "enteredById";
   static final String SETTLED_BY_ID = "settledById";
+  static final String LEAVER_ID = "leaverId";
+  static final String CANCELLED_BY_ID = "cancelledById";
 
   private static final String GAME_ID = "gameId";
   private static final String MATCH_ID = "matchId";
@@ -53,6 +55,22 @@ public class Notification extends BaseEntity {
   public static Notification playerJoined(Long authorId, Long gameId, Long joinerId) {
     return of(
         authorId, NotificationKind.PLAYER_JOINED, Map.of(GAME_ID, gameId, JOINER_ID, joinerId));
+  }
+
+  public static Notification playerLeft(Long authorId, Long gameId, Long leaverId) {
+    return of(authorId, NotificationKind.PLAYER_LEFT, Map.of(GAME_ID, gameId, LEAVER_ID, leaverId));
+  }
+
+  public static Notification gameCancelled(Long userId, Long gameId, Long cancelledById) {
+    return of(
+        userId,
+        NotificationKind.GAME_CANCELLED,
+        Map.of(GAME_ID, gameId, CANCELLED_BY_ID, cancelledById));
+  }
+
+  /** Nobody cancelled it: its group was deleted. */
+  public static Notification groupGameCancelled(Long userId, Long gameId) {
+    return of(userId, NotificationKind.GAME_CANCELLED, Map.of(GAME_ID, gameId));
   }
 
   public static Notification scoreToConfirm(Long userId, Long matchId, Long enteredById) {

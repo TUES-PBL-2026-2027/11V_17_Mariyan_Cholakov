@@ -74,6 +74,33 @@ class NotificationTest {
   }
 
   @Test
+  void playerLeft_namesTheLeaverAsActor() {
+    Notification notification = Notification.playerLeft(1L, 7L, 2L);
+
+    assertThat(notification.getKind()).isEqualTo(NotificationKind.PLAYER_LEFT);
+    assertThat(notification.getPayload()).isEqualTo(Map.of("gameId", 7L, "leaverId", 2L));
+    assertThat(notification.actorId()).contains(2L);
+  }
+
+  @Test
+  void gameCancelled_namesWhoeverCancelledAsActor() {
+    Notification notification = Notification.gameCancelled(1L, 7L, 2L);
+
+    assertThat(notification.getKind()).isEqualTo(NotificationKind.GAME_CANCELLED);
+    assertThat(notification.getPayload()).isEqualTo(Map.of("gameId", 7L, "cancelledById", 2L));
+    assertThat(notification.actorId()).contains(2L);
+  }
+
+  @Test
+  void groupGameCancelled_hasNoActor() {
+    Notification notification = Notification.groupGameCancelled(1L, 7L);
+
+    assertThat(notification.getKind()).isEqualTo(NotificationKind.GAME_CANCELLED);
+    assertThat(notification.getPayload()).isEqualTo(Map.of("gameId", 7L));
+    assertThat(notification.actorId()).isEmpty();
+  }
+
+  @Test
   void actorId_ofEachKind_isTheIdThatKindCarries() {
     var settled = new DisputeSettledEvent(5L, 8L, List.of(1L), "KEPT_SCORE");
 

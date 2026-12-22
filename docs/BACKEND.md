@@ -153,6 +153,9 @@ Pure domain and unit tests, no API yet.
 - Reliability: a no-show or leaving a game less than N hours before the start adds a `reliability_event` and lowers the score (0–100). Others can filter the feed by it.
 - **Observer:** `ReliabilityUpdater` and `MatchNotifier` as further listeners; notifications also for "someone joined your game" and "a score waits for your confirmation".
 - `GET /api/notifications`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`.
+- `V14__game_notifications.sql` adds two kinds, both written by `GameNotifier`:
+  - `PLAYER_LEFT` (`gameId`, `leaverId`): tells the author that a player left.
+  - `GAME_CANCELLED` (`gameId`, `cancelledById`): tells the others still in the game that the author cancelled it. When the game is cancelled because its group was deleted, every player is told, the author too, there is no `cancelledById`, and nobody loses reliability.
 
 **Tests:** a late cancellation lowers the score, an early one does not; a settled dispute notifies both players exactly once.
 
@@ -169,6 +172,7 @@ Pure domain and unit tests, no API yet.
   - the author marks the court as booked after posting;
   - changing the display name;
   - the players' names in the notifications list.
+- A 400 for a bad body or query string keeps `title`, `status` and `detail`, and adds `errors`: a list of `{field, code, message}`, ordered by field and then code. `field` is the JSON path (for example `sets[0].games1`), `code` is the name of the rule (`NotBlank`, `Size`, `Email`, `typeMismatch`) for the frontend to translate. The rejected value is never sent back.
 
 **Tests:** linking a Google account to an existing email; head-to-head counts only confirmed matches; the public share card still returns no ids; only the author can mark the court as booked.
 
@@ -180,7 +184,7 @@ Pure domain and unit tests, no API yet.
 
 ## Bonus – Tournaments
 
-- `V14__tournaments.sql` with the `EXCLUDE` constraint on court and time.
+- `V15__tournaments.sql` with the `EXCLUDE` constraint on court and time.
 - **Strategy:** `TournamentFormat` with `SingleElimination` and `RoundRobin`; seeding from ratings.
 - `POST /api/tournaments`, `POST /api/tournaments/{id}/entries`, `POST /api/tournaments/{id}/draw`, `GET /api/tournaments/{id}/bracket`.
 
