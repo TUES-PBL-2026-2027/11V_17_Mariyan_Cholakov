@@ -41,7 +41,7 @@ class GameRulesTest {
   }
 
   @Test
-  void check_startMoreThanAYearAhead_throws() {
+  void check_startTooFarAhead_throws() {
     Instant start = NOW.plus(GameRules.MAX_ADVANCE).plusSeconds(1);
 
     assertThatThrownBy(() -> GameRules.check(game(start, start.plusSeconds(60), "3.0", "4.0"), NOW))

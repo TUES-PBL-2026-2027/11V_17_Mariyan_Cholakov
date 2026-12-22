@@ -45,7 +45,7 @@ class RatingTest {
   }
 
   @Test
-  void apply_fifthMatch_endsTheProvisionalPeriod() {
+  void apply_lastProvisionalMatch_endsTheProvisionalPeriod() {
     Rating rating = ratingWithMatches(Rating.PROVISIONAL_MATCHES - 1);
     assertThat(rating.isProvisional()).isTrue();
 

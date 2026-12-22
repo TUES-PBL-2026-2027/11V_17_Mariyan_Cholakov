@@ -11,10 +11,17 @@ import jakarta.validation.constraints.Size;
 import java.nio.charset.StandardCharsets;
 
 public record RegisterRequest(
-    @NotBlank @Email @Size(max = 254) @Pattern(regexp = Text.WITHOUT_NUL) String email,
+    @NotBlank
+        @Email
+        @Size(max = RegisterRequest.MAX_EMAIL_LENGTH)
+        @Pattern(regexp = Text.WITHOUT_NUL)
+        String email,
     @NotBlank @Size(min = RegisterRequest.MIN_PASSWORD_LENGTH) String password,
     @NotBlank @Size(max = User.DISPLAY_NAME_MAX_LENGTH) @Pattern(regexp = Text.WITHOUT_NUL)
         String displayName) {
+
+  // The longest address the mail standard (RFC 5321) allows.
+  static final int MAX_EMAIL_LENGTH = 254;
 
   static final int MIN_PASSWORD_LENGTH = 8;
 

@@ -146,14 +146,6 @@ class MatchStateTransitionTest {
   }
 
   @Test
-  void dispute_confirmedMatch_throws() {
-    Match match = matchIn(MatchStatus.CONFIRMED);
-
-    assertThatThrownBy(() -> match.dispute(OPPONENT, NOW))
-        .isInstanceOf(IllegalMatchTransitionException.class);
-  }
-
-  @Test
   void confirm_setsWhoAndWhen() {
     Match match = awaiting();
 

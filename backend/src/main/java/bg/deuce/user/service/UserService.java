@@ -38,7 +38,7 @@ public class UserService {
     if (users.existsByEmail(email)) {
       throw new EmailTakenException();
     }
-    var user = User.withPassword(email, passwordEncoder.encode(password), displayName.strip());
+    User user = User.withPassword(email, passwordEncoder.encode(password), displayName.strip());
     try {
       return Account.from(users.saveAndFlush(user));
     } catch (DataIntegrityViolationException e) {

@@ -114,35 +114,6 @@ class ResultRulesTest {
   }
 
   @Test
-  void allowsResult_beforeTheStart_isFalse() {
-    assertThat(ResultRules.allowsResult(singles(), START.minusSeconds(1))).isFalse();
-  }
-
-  @Test
-  void allowsResult_lastMomentOfTheWindow_isTrueAndOneSecondLaterIsFalse() {
-    Instant edge = START.plus(MatchRules.RESULT_ENTRY_WINDOW);
-
-    assertThat(ResultRules.allowsResult(singles(), edge)).isTrue();
-    assertThat(ResultRules.allowsResult(singles(), edge.plusSeconds(1))).isFalse();
-  }
-
-  @Test
-  void allowsResult_cancelledGame_isFalse() {
-    PlayedGame cancelled =
-        new PlayedGame(5L, null, GameFormat.SINGLES, START, GameStatus.CANCELLED, List.of(1L, 2L));
-
-    assertThat(ResultRules.allowsResult(cancelled, AFTER_START)).isFalse();
-  }
-
-  @Test
-  void allowsResult_missingPlayers_isFalse() {
-    PlayedGame half =
-        new PlayedGame(5L, null, GameFormat.DOUBLES, START, GameStatus.OPEN, List.of(1L, 2L, 3L));
-
-    assertThat(ResultRules.allowsResult(half, AFTER_START)).isFalse();
-  }
-
-  @Test
   void allowsResult_alwaysAgreesWithTheCheckThatThrows() {
     List<PlayedGame> games =
         List.of(

@@ -7,6 +7,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -28,7 +29,7 @@ public class AutoConfirmService {
 
   /** Returns how many matches were confirmed. */
   public int confirmDue(Instant now) {
-    var limit = PageRequest.ofSize(MatchRules.AUTO_CONFIRM_BATCH);
+    Pageable limit = PageRequest.ofSize(MatchRules.AUTO_CONFIRM_BATCH);
     int total = 0;
     while (true) {
       int confirmed = confirmBatch(matches.findDueIds(now, limit), now);

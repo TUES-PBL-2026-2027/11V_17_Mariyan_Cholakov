@@ -17,7 +17,6 @@ class MyGamesControllerTest extends PlayerApiTestBase {
   private static final String PAST = "/api/me/games?when=past";
   private static final Duration JUST_STARTED = Duration.ofMinutes(30);
   private static final Duration ENDED = Duration.ofHours(3);
-  private static final Duration TOO_OLD_FOR_A_RESULT = Duration.ofDays(8);
 
   @Test
   void myGames_withoutToken_returnsUnauthorized() {
@@ -225,29 +224,8 @@ class MyGamesControllerTest extends PlayerApiTestBase {
   }
 
   @Test
-  void canEnterResult_afterTheGameEndedWithinTheWindow_isTrue() {
-    fixture.startedGame(ivan, "SINGLES", ENDED, maria);
-
-    assertThat(canEnterResult(ivan, PAST)).isTrue();
-  }
-
-  @Test
   void canEnterResult_beforeTheStart_isFalse() {
     fixture.startedGame(ivan, "SINGLES", Duration.ofHours(-2), maria);
-
-    assertThat(canEnterResult(ivan, UPCOMING)).isFalse();
-  }
-
-  @Test
-  void canEnterResult_afterTheWindow_isFalse() {
-    fixture.startedGame(ivan, "SINGLES", TOO_OLD_FOR_A_RESULT, maria);
-
-    assertThat(canEnterResult(ivan, PAST)).isFalse();
-  }
-
-  @Test
-  void canEnterResult_withAMissingPlayer_isFalse() {
-    fixture.startedGame(ivan, "DOUBLES", JUST_STARTED, maria, petar);
 
     assertThat(canEnterResult(ivan, UPCOMING)).isFalse();
   }

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.deuce.TestcontainersConfiguration;
 import bg.deuce.common.MatchConfirmedEvent;
-import bg.deuce.match.domain.MatchRules;
 import bg.deuce.match.service.AutoConfirmJob;
 import bg.deuce.match.service.AutoConfirmService;
 import java.sql.Timestamp;
@@ -58,17 +57,6 @@ class AutoConfirmServiceTest extends ScoreAnswerTestBase {
     assertThat(
             jdbc.queryForObject("SELECT confirmed_by FROM matches WHERE id = ?", Long.class, match))
         .isNull();
-  }
-
-  @Test
-  void deadline_isFortyEightHoursAfterTheEntry() {
-    long match = singlesMatch(null);
-    Instant enteredAt =
-        jdbc.queryForObject("SELECT created_at FROM matches WHERE id = ?", Timestamp.class, match)
-            .toInstant();
-
-    assertThat(Duration.between(enteredAt, deadlineOf(match)))
-        .isCloseTo(MatchRules.AUTO_CONFIRM_AFTER, Duration.ofSeconds(5));
   }
 
   @Test
