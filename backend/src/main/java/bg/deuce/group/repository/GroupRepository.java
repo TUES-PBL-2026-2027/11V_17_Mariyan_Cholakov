@@ -1,6 +1,7 @@
 package bg.deuce.group.repository;
 
 import bg.deuce.group.domain.Group;
+import bg.deuce.group.domain.GroupPreview;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,6 +15,17 @@ public interface GroupRepository extends JpaRepository<Group, Long> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("SELECT g FROM PlayerGroup g WHERE g.inviteCode = :code AND g.deletedAt IS NULL")
   Optional<Group> findByInviteCode(@Param("code") String inviteCode);
+
+  // Not locked, unlike the lookup above: a preview changes nothing, so it must not queue behind a
+  // join or a deletion. Selects only the name and the size, so nothing private is even loaded.
+  @Query(
+      """
+      SELECT new bg.deuce.group.domain.GroupPreview(g.name,
+        (SELECT count(m) FROM GroupMember m WHERE m.groupId = g.id))
+      FROM PlayerGroup g
+      WHERE g.inviteCode = :code AND g.deletedAt IS NULL
+      """)
+  Optional<GroupPreview> findPreviewByInviteCode(@Param("code") String inviteCode);
 
   // Locks the group row until the transaction ends. Role changes and removals take it first, so
   // two admins acting at the same moment run one after the other and each sees the other's result

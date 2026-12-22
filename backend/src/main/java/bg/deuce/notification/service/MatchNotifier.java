@@ -30,15 +30,15 @@ public class MatchNotifier {
   @TransactionalEventListener
   @Transactional(propagation = REQUIRES_NEW)
   public void onScoreEntered(ScoreEnteredEvent event) {
-    tell(event.awaitingUserIds(), userId -> Notification.scoreToConfirm(userId, event.matchId()));
+    tell(
+        event.awaitingUserIds(),
+        userId -> Notification.scoreToConfirm(userId, event.matchId(), event.enteredById()));
   }
 
   @TransactionalEventListener
   @Transactional(propagation = REQUIRES_NEW)
   public void onDisputeSettled(DisputeSettledEvent event) {
-    tell(
-        event.playerIds(),
-        userId -> Notification.disputeSettled(userId, event.matchId(), event.outcome()));
+    tell(event.playerIds(), userId -> Notification.disputeSettled(userId, event));
   }
 
   @TransactionalEventListener

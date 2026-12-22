@@ -20,6 +20,7 @@ import org.springframework.context.ApplicationEventPublisher;
 
 class MatchEventPublisherTest {
 
+  private static final Long ADMIN_ID = 9L;
   private static final Instant NOW = Instant.parse("2026-12-20T10:00:00Z");
 
   private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
@@ -29,7 +30,7 @@ class MatchEventPublisherTest {
   void scoreEntered_namesThePlayersWhoMayAnswer() {
     publisher.scoreEntered(match());
 
-    verify(events).publishEvent(new ScoreEnteredEvent(null, List.of(2L)));
+    verify(events).publishEvent(new ScoreEnteredEvent(null, 1L, List.of(2L)));
   }
 
   @Test
@@ -38,9 +39,10 @@ class MatchEventPublisherTest {
     match.dispute(2L, NOW);
     match.resolve(null, NOW);
 
-    publisher.disputeResolved(match, DisputeResolution.KEPT_SCORE);
+    publisher.disputeResolved(match, DisputeResolution.KEPT_SCORE, ADMIN_ID);
 
-    verify(events).publishEvent(new DisputeSettledEvent(null, List.of(1L, 2L), "KEPT_SCORE"));
+    verify(events)
+        .publishEvent(new DisputeSettledEvent(null, ADMIN_ID, List.of(1L, 2L), "KEPT_SCORE"));
   }
 
   @Test
@@ -49,7 +51,7 @@ class MatchEventPublisherTest {
     match.dispute(2L, NOW);
     match.voidMatch();
 
-    publisher.disputeResolved(match, DisputeResolution.VOIDED);
+    publisher.disputeResolved(match, DisputeResolution.VOIDED, ADMIN_ID);
 
     verify(events).publishEvent(new MatchVoidedEvent(null, List.of(1L, 2L)));
   }

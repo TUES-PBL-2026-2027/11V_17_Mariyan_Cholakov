@@ -75,6 +75,13 @@ public class UserService {
     }
   }
 
+  @Transactional
+  public Account rename(Long userId, String displayName) {
+    User user = users.findById(userId).orElseThrow(UnknownTokenUserException::new);
+    user.rename(displayName);
+    return Account.from(user);
+  }
+
   /** Display names by user id, in one query. Ids without a user are left out. */
   @Transactional(readOnly = true)
   public Map<Long, String> displayNames(Collection<Long> userIds) {

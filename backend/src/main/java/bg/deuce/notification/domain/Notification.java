@@ -1,6 +1,7 @@
 package bg.deuce.notification.domain;
 
 import bg.deuce.common.BaseEntity;
+import bg.deuce.common.DisputeSettledEvent;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -9,6 +10,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
+import java.util.Optional;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -20,8 +22,12 @@ import org.hibernate.type.SqlTypes;
 @Table(name = "notifications")
 public class Notification extends BaseEntity {
 
+  // The ids of whoever did the thing, read by NotificationKind to find the actor.
+  static final String JOINER_ID = "joinerId";
+  static final String ENTERED_BY_ID = "enteredById";
+  static final String SETTLED_BY_ID = "settledById";
+
   private static final String GAME_ID = "gameId";
-  private static final String JOINER_ID = "joinerId";
   private static final String MATCH_ID = "matchId";
   private static final String OUTCOME = "outcome";
 
@@ -49,17 +55,37 @@ public class Notification extends BaseEntity {
         authorId, NotificationKind.PLAYER_JOINED, Map.of(GAME_ID, gameId, JOINER_ID, joinerId));
   }
 
-  public static Notification scoreToConfirm(Long userId, Long matchId) {
-    return of(userId, NotificationKind.SCORE_TO_CONFIRM, Map.of(MATCH_ID, matchId));
+  public static Notification scoreToConfirm(Long userId, Long matchId, Long enteredById) {
+    return of(
+        userId,
+        NotificationKind.SCORE_TO_CONFIRM,
+        Map.of(MATCH_ID, matchId, ENTERED_BY_ID, enteredById));
   }
 
-  public static Notification disputeSettled(Long userId, Long matchId, String outcome) {
+  public static Notification disputeSettled(Long userId, DisputeSettledEvent settled) {
     return of(
-        userId, NotificationKind.DISPUTE_SETTLED, Map.of(MATCH_ID, matchId, OUTCOME, outcome));
+        userId,
+        NotificationKind.DISPUTE_SETTLED,
+        Map.of(
+            MATCH_ID,
+            settled.matchId(),
+            SETTLED_BY_ID,
+            settled.settledById(),
+            OUTCOME,
+            settled.outcome()));
   }
 
   public static Notification matchVoided(Long userId, Long matchId) {
     return of(userId, NotificationKind.MATCH_VOIDED, Map.of(MATCH_ID, matchId));
+  }
+
+  /**
+   * Who did the thing this is about, if the kind has someone. A payload from before the id was
+   * added has none, so it reads as nobody.
+   */
+  public Optional<Long> actorId() {
+    // A jsonb number comes back as Integer or Long depending on its size.
+    return kind.actorKey().map(payload::get).map(id -> ((Number) id).longValue());
   }
 
   /** Idempotent: a second call keeps the time of the first. */

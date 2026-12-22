@@ -10,6 +10,7 @@ import bg.deuce.notification.domain.Notification;
 import bg.deuce.notification.domain.NotificationNotFoundException;
 import bg.deuce.notification.domain.NotificationView;
 import bg.deuce.notification.repository.NotificationRepository;
+import bg.deuce.user.service.UserService;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -21,8 +22,9 @@ class NotificationServiceTest {
   private static final Instant NOW = Instant.parse("2026-12-20T10:00:00Z");
 
   private final NotificationRepository notifications = mock(NotificationRepository.class);
+  private final UserService userService = mock(UserService.class);
   private final NotificationService service =
-      new NotificationService(notifications, Clock.fixed(NOW, ZoneOffset.UTC));
+      new NotificationService(notifications, userService, Clock.fixed(NOW, ZoneOffset.UTC));
 
   @Test
   void markRead_ownNotification_marksItReadAtTheClockTime() {

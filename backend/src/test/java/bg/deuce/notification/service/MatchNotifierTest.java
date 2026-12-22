@@ -21,7 +21,7 @@ class MatchNotifierTest {
 
   @Test
   void onScoreEntered_savesOneNotificationPerAwaitingPlayer() {
-    notifier.onScoreEntered(new ScoreEnteredEvent(5L, List.of(3L, 4L)));
+    notifier.onScoreEntered(new ScoreEnteredEvent(5L, 7L, List.of(3L, 4L)));
 
     List<Notification> saved = saved();
     assertThat(saved).extracting(Notification::getUserId).containsExactly(3L, 4L);
@@ -29,11 +29,12 @@ class MatchNotifierTest {
         .extracting(Notification::getKind)
         .containsOnly(NotificationKind.SCORE_TO_CONFIRM);
     assertThat(saved).allSatisfy(n -> assertThat(n.getPayload()).containsEntry("matchId", 5L));
+    assertThat(saved).allSatisfy(n -> assertThat(n.actorId()).contains(7L));
   }
 
   @Test
   void onDisputeSettled_savesOneNotificationPerPlayerWithTheOutcome() {
-    notifier.onDisputeSettled(new DisputeSettledEvent(5L, List.of(1L, 2L), "USED_PROPOSAL"));
+    notifier.onDisputeSettled(new DisputeSettledEvent(5L, 8L, List.of(1L, 2L), "USED_PROPOSAL"));
 
     List<Notification> saved = saved();
     assertThat(saved).extracting(Notification::getUserId).containsExactly(1L, 2L);
@@ -42,6 +43,7 @@ class MatchNotifierTest {
         .containsOnly(NotificationKind.DISPUTE_SETTLED);
     assertThat(saved)
         .allSatisfy(n -> assertThat(n.getPayload()).containsEntry("outcome", "USED_PROPOSAL"));
+    assertThat(saved).allSatisfy(n -> assertThat(n.actorId()).contains(8L));
   }
 
   @Test

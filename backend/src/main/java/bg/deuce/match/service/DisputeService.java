@@ -89,7 +89,7 @@ public class DisputeService {
     if (match.isConfirmed()) {
       confirmedPublisher.publish(match);
     }
-    eventPublisher.disputeResolved(match, outcome);
+    eventPublisher.disputeResolved(match, outcome, adminId);
     return assembler.assemble(match, adminId);
   }
 

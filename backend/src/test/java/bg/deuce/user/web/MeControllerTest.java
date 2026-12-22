@@ -3,6 +3,7 @@ package bg.deuce.user.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.deuce.TestcontainersConfiguration;
+import bg.deuce.user.domain.User;
 import bg.deuce.user.repository.UserRepository;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
@@ -11,6 +12,8 @@ import java.time.Instant;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -114,6 +117,58 @@ class MeControllerTest {
     String token = tokenForSubject("not-a-number", secret, Duration.ofHours(1));
 
     assertThat(getMe("Bearer " + token)).hasStatus(401);
+  }
+
+  @Test
+  void rename_validName_isStrippedAndShownByMe() {
+    register("ivan@example.com", "Ivan");
+    String token = "Bearer " + loginToken("ivan@example.com");
+
+    MvcTestResult renamed = patchMe(token, "{\"displayName\": \"  Ivan P.  \"}");
+
+    assertThat(renamed).hasStatusOk();
+    assertThat(renamed).bodyJson().extractingPath("$.displayName").isEqualTo("Ivan P.");
+    assertThat(getMe(token)).bodyJson().extractingPath("$.displayName").isEqualTo("Ivan P.");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"", "   ", "{}"})
+  void rename_blankOrMissingName_returnsBadRequest(String name) {
+    register("ivan@example.com", "Ivan");
+    String token = "Bearer " + loginToken("ivan@example.com");
+    String body = name.equals("{}") ? name : "{\"displayName\": \"%s\"}".formatted(name);
+
+    assertThat(patchMe(token, body)).hasStatus(400);
+  }
+
+  @Test
+  void rename_nameLongerThanTheLimit_returnsBadRequest() {
+    register("ivan@example.com", "Ivan");
+    String token = "Bearer " + loginToken("ivan@example.com");
+    String tooLong = "x".repeat(User.DISPLAY_NAME_MAX_LENGTH + 1);
+
+    assertThat(patchMe(token, "{\"displayName\": \"%s\"}".formatted(tooLong))).hasStatus(400);
+    assertThat(getMe(token)).bodyJson().extractingPath("$.displayName").isEqualTo("Ivan");
+  }
+
+  @Test
+  void rename_withoutToken_returnsUnauthorized() {
+    assertThat(
+            mvc.patch()
+                .uri("/api/me")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"displayName\": \"Ivan\"}")
+                .exchange())
+        .hasStatus(401);
+  }
+
+  private MvcTestResult patchMe(String authorization, String json) {
+    return mvc.patch()
+        .uri("/api/me")
+        .header("Authorization", authorization)
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(json)
+        .exchange();
   }
 
   private MvcTestResult getMe(String authorization) {

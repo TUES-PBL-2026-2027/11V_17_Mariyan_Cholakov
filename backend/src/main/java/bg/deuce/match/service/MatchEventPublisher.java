@@ -24,7 +24,8 @@ public class MatchEventPublisher {
 
   /** The match must be saved already, so it has an id. */
   void scoreEntered(Match match) {
-    events.publishEvent(new ScoreEnteredEvent(match.getId(), match.answeringPlayerIds()));
+    events.publishEvent(
+        new ScoreEnteredEvent(match.getId(), match.getEnteredBy(), match.answeringPlayerIds()));
   }
 
   void voided(Match match) {
@@ -32,10 +33,10 @@ public class MatchEventPublisher {
   }
 
   /** An admin's outcome either left the match counting or voided it; the match knows which. */
-  void disputeResolved(Match match, DisputeResolution outcome) {
+  void disputeResolved(Match match, DisputeResolution outcome, Long adminId) {
     if (match.isConfirmed()) {
       events.publishEvent(
-          new DisputeSettledEvent(match.getId(), match.playerIds(), outcome.name()));
+          new DisputeSettledEvent(match.getId(), adminId, match.playerIds(), outcome.name()));
       return;
     }
     voided(match);

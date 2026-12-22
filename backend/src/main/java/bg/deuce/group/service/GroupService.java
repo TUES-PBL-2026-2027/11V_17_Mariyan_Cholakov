@@ -7,6 +7,7 @@ import bg.deuce.group.domain.GroupDeletedEvent;
 import bg.deuce.group.domain.GroupDetails;
 import bg.deuce.group.domain.GroupMember;
 import bg.deuce.group.domain.GroupNotFoundException;
+import bg.deuce.group.domain.GroupPreview;
 import bg.deuce.group.domain.GroupRole;
 import bg.deuce.group.domain.GroupRules;
 import bg.deuce.group.domain.GroupSummary;
@@ -79,6 +80,13 @@ public class GroupService {
       throw new AlreadyMemberException();
     }
     return GroupDetails.of(group, GroupRole.MEMBER, members.countByGroupId(group.getId()));
+  }
+
+  /** For anyone, signed in or not: the name and size of the group an invite code opens. */
+  @Transactional(readOnly = true)
+  public GroupPreview preview(String inviteCode) {
+    GroupRules.requirePossibleInviteCode(inviteCode);
+    return groups.findPreviewByInviteCode(inviteCode).orElseThrow(GroupNotFoundException::new);
   }
 
   @Transactional(readOnly = true)

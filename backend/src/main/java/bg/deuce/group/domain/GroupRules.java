@@ -1,9 +1,18 @@
 package bg.deuce.group.domain;
 
+import bg.deuce.common.CodeFormat;
+
 /** Who may change a group's members, and the rule that a group always keeps an admin. */
 public final class GroupRules {
 
   private GroupRules() {}
+
+  /** A code that cannot exist is the same "not found" as one nobody holds. */
+  public static void requirePossibleInviteCode(String inviteCode) {
+    if (!CodeFormat.isPossible(inviteCode)) {
+      throw new GroupNotFoundException();
+    }
+  }
 
   public static void requireAdmin(GroupMember caller) {
     if (caller.getRole() != GroupRole.ADMIN) {

@@ -3,8 +3,10 @@ package bg.deuce.notification.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import bg.deuce.common.DisputeSettledEvent;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +35,7 @@ class NotificationTest {
 
   @Test
   void newNotification_isUnread() {
-    assertThat(Notification.scoreToConfirm(1L, 5L).getReadAt()).isNull();
+    assertThat(Notification.scoreToConfirm(1L, 5L, 3L).getReadAt()).isNull();
   }
 
   @Test
@@ -47,18 +49,20 @@ class NotificationTest {
 
   @Test
   void scoreToConfirm_carriesTheMatch() {
-    Notification notification = Notification.scoreToConfirm(1L, 5L);
+    Notification notification = Notification.scoreToConfirm(1L, 5L, 3L);
 
     assertThat(notification.getKind()).isEqualTo(NotificationKind.SCORE_TO_CONFIRM);
-    assertThat(notification.getPayload()).isEqualTo(Map.of("matchId", 5L));
+    assertThat(notification.getPayload()).isEqualTo(Map.of("matchId", 5L, "enteredById", 3L));
   }
 
   @Test
   void disputeSettled_carriesTheMatchAndTheOutcome() {
-    Notification notification = Notification.disputeSettled(1L, 5L, "KEPT_SCORE");
+    var settled = new DisputeSettledEvent(5L, 8L, List.of(1L, 2L), "KEPT_SCORE");
+    Notification notification = Notification.disputeSettled(1L, settled);
 
     assertThat(notification.getKind()).isEqualTo(NotificationKind.DISPUTE_SETTLED);
-    assertThat(notification.getPayload()).isEqualTo(Map.of("matchId", 5L, "outcome", "KEPT_SCORE"));
+    assertThat(notification.getPayload())
+        .isEqualTo(Map.of("matchId", 5L, "settledById", 8L, "outcome", "KEPT_SCORE"));
   }
 
   @Test
@@ -67,6 +71,16 @@ class NotificationTest {
 
     assertThat(notification.getKind()).isEqualTo(NotificationKind.MATCH_VOIDED);
     assertThat(notification.getPayload()).isEqualTo(Map.of("matchId", 5L));
+  }
+
+  @Test
+  void actorId_ofEachKind_isTheIdThatKindCarries() {
+    var settled = new DisputeSettledEvent(5L, 8L, List.of(1L), "KEPT_SCORE");
+
+    assertThat(Notification.playerJoined(1L, 7L, 2L).actorId()).contains(2L);
+    assertThat(Notification.scoreToConfirm(1L, 5L, 3L).actorId()).contains(3L);
+    assertThat(Notification.disputeSettled(1L, settled).actorId()).contains(8L);
+    assertThat(Notification.matchVoided(1L, 5L).actorId()).isEmpty();
   }
 
   @Test
