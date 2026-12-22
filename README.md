@@ -65,7 +65,7 @@ docs/       plans, code rules, database schema, design
 
 You need JDK 25 and Docker Desktop (running). Maven comes with the project (`mvnw`).
 
-1. Create your settings file and put a database password in it, and a `JWT_SECRET` of at least 32 characters (`openssl rand -base64 48` makes one):
+1. Create your settings file and put a database password in it, and a `JWT_SECRET` of at least 32 characters (`openssl rand -base64 48` makes one). `GOOGLE_CLIENT_ID` is optional; without it only Google sign-in is off:
 
    ```sh
    cp .env.example .env

@@ -15,6 +15,11 @@ public abstract class DomainException extends RuntimeException {
     this.status = status;
   }
 
+  protected DomainException(String message, HttpStatus status, Throwable cause) {
+    super(message, cause);
+    this.status = status;
+  }
+
   public HttpStatus status() {
     return status;
   }

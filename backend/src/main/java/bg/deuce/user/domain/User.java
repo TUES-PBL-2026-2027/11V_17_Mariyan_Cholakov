@@ -4,9 +4,14 @@ import bg.deuce.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 
-/** A person with an account. Signs in with a password, with Google, or both. */
+/** A person with an account. Signs in with a password or with Google. */
+// Only changed columns are written. A rename and a Google link can happen at the same moment in
+// two transactions; a whole-row write would put back the old display name or, worse, the password
+// hash the link just cleared.
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 public class User extends BaseEntity {
 
@@ -37,6 +42,29 @@ public class User extends BaseEntity {
     user.passwordHash = passwordHash;
     user.displayName = displayName;
     return user;
+  }
+
+  /** An account made by a first Google sign-in: it has no password. */
+  public static User withGoogle(String email, String googleSubject, String displayName) {
+    var user = new User();
+    user.email = email;
+    user.googleSubject = googleSubject;
+    user.displayName = displayName;
+    return user;
+  }
+
+  /**
+   * Attaches a Google account and removes the password. Sign-up never checks that the address is
+   * the person's own, so whoever set the password may not own it; Google has now shown who does.
+   * Keeping the password would let someone register a stranger's email in advance and still get in
+   * after the real owner links Google.
+   */
+  public void linkGoogle(String subject) {
+    if (googleSubject != null && !googleSubject.equals(subject)) {
+      throw new GoogleAccountMismatchException();
+    }
+    this.googleSubject = subject;
+    this.passwordHash = null;
   }
 
   /** Surrounding spaces are dropped; the name must already be within the limits. */

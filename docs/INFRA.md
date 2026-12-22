@@ -78,11 +78,11 @@ k8s/
 - `DB_HOST=db`, `DB_PORT`, `DB_NAME`
 - `NEXT_PUBLIC_API_URL`
 - `APP_BASE_URL`
+- `GOOGLE_CLIENT_ID` (public; Google sign-in needs no client secret)
 
 **Secret:**
 - `DB_USER`, `DB_PASSWORD`
 - `JWT_SECRET`
-- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
 
 Pods read these through `envFrom` / `secretKeyRef`. **No password appears in code, in `application.yml` or in a Deployment file.** `application.yml` only has `${DB_PASSWORD}`-style placeholders.
 

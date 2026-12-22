@@ -203,6 +203,6 @@ Pure domain and unit tests, no API yet.
 | 8 Rating engine | ☑ |
 | 9 Rankings | ☑ |
 | 10 Reliability and notifications | ☑ |
-| 11 Google, my games, player page, API gaps | ☐ |
+| 11 Google, my games, player page, API gaps | ☑ |
 | 12 Hardening and README | ☐ |
 | B Tournaments | ☐ |

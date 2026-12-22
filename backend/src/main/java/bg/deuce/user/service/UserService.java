@@ -1,5 +1,6 @@
 package bg.deuce.user.service;
 
+import bg.deuce.common.Emails;
 import bg.deuce.user.domain.Account;
 import bg.deuce.user.domain.EmailTakenException;
 import bg.deuce.user.domain.InvalidCredentialsException;
@@ -7,7 +8,6 @@ import bg.deuce.user.domain.UnknownTokenUserException;
 import bg.deuce.user.domain.User;
 import bg.deuce.user.repository.UserRepository;
 import java.util.Collection;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -34,7 +34,7 @@ public class UserService {
 
   @Transactional
   public Account register(String rawEmail, String password, String displayName) {
-    String email = normalize(rawEmail);
+    String email = Emails.normalize(rawEmail);
     if (users.existsByEmail(email)) {
       throw new EmailTakenException();
     }
@@ -49,7 +49,7 @@ public class UserService {
 
   @Transactional(readOnly = true)
   public Account authenticate(String email, String password) {
-    Optional<User> user = users.findByEmail(normalize(email));
+    Optional<User> user = users.findByEmail(Emails.normalize(email));
     // Google-only accounts have no password hash, so they cannot sign in this way.
     String hash = user.map(User::getPasswordHash).orElse(decoyHash);
     boolean matches = hash != null && passwordEncoder.matches(password, hash);
@@ -87,9 +87,5 @@ public class UserService {
   public Map<Long, String> displayNames(Collection<Long> userIds) {
     return users.findAllById(userIds).stream()
         .collect(Collectors.toMap(User::getId, User::getDisplayName));
-  }
-
-  private static String normalize(String email) {
-    return email.strip().toLowerCase(Locale.ROOT);
   }
 }

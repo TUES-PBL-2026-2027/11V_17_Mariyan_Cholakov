@@ -23,6 +23,12 @@ deuce:
   jwt:
     # HMAC key for signing access tokens; at least 32 bytes, kept in .env.
     secret: ${JWT_SECRET}
+  google:
+    # The OAuth client id Google ID tokens must be issued for. Public, not a secret. The app starts
+    # without it; Google sign-in then answers 503.
+    client-id: ${GOOGLE_CLIENT_ID:}
+    # Where Google publishes the keys its ID tokens are signed with.
+    jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
 
 management:
   endpoint:
