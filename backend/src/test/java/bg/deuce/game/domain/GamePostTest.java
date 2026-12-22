@@ -90,6 +90,26 @@ class GamePostTest {
   }
 
   @Test
+  void markCourtBooked_byTheAuthor_setsAndClearsIt() {
+    GamePost game = game(GameFormat.SINGLES);
+
+    game.markCourtBooked(AUTHOR_ID, true, NOW);
+    assertThat(game.isCourtBooked()).isTrue();
+
+    game.markCourtBooked(AUTHOR_ID, false, NOW);
+    assertThat(game.isCourtBooked()).isFalse();
+  }
+
+  @Test
+  void markCourtBooked_bySomeoneElse_throws() {
+    GamePost game = game(GameFormat.SINGLES);
+
+    assertThatThrownBy(() -> game.markCourtBooked(PLAYER_ID, true, NOW))
+        .isInstanceOf(NotGameAuthorException.class);
+    assertThat(game.isCourtBooked()).isFalse();
+  }
+
+  @Test
   void everyChange_afterCancelling_throws() {
     GamePost game = game(GameFormat.DOUBLES);
     game.cancel(AUTHOR_ID, NOW);
@@ -108,6 +128,8 @@ class GamePostTest {
     assertThatThrownBy(() -> game.leave(PLAYER_ID, true, now))
         .isInstanceOf(GameClosedException.class);
     assertThatThrownBy(() -> game.cancel(AUTHOR_ID, now)).isInstanceOf(GameClosedException.class);
+    assertThatThrownBy(() -> game.markCourtBooked(AUTHOR_ID, true, now))
+        .isInstanceOf(GameClosedException.class);
   }
 
   private static GamePost game(GameFormat format) {

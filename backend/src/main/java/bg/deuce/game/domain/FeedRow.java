@@ -28,5 +28,7 @@ public interface FeedRow {
 
   long getPlayers();
 
+  boolean getJoined();
+
   double getDistanceMeters();
 }

@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 
-/** A game as the feed lists it. */
+/** A game as the feed lists it. {@code joined} is whether the caller has a place in it. */
 public record FeedItem(
     Long id,
     Long clubId,
@@ -18,6 +18,7 @@ public record FeedItem(
     int capacity,
     Long groupId,
     boolean courtBooked,
+    boolean joined,
     BigDecimal distanceKm) {
 
   private static final int METERS_TO_KM_SHIFT = 3;
@@ -37,6 +38,7 @@ public record FeedItem(
         format.capacity(),
         row.getGroupId(),
         row.getCourtBooked(),
+        row.getJoined(),
         kilometres(row.getDistanceMeters()));
   }
 

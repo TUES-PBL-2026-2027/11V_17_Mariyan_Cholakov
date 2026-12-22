@@ -22,6 +22,8 @@ public interface GamePostRepository extends JpaRepository<GamePost, Long> {
 
   boolean existsByShareCode(String shareCode);
 
+  Optional<GamePost> findByShareCode(String shareCode);
+
   // The open games within reach of the district's centre that the user may see. One query returns
   // everything a page shows. The status is written out, not passed in, so that the partial index on
   // open games can be used. Games whose author's reliability is below the filter are left out.
@@ -35,6 +37,9 @@ public interface GamePostRepository extends JpaRepository<GamePost, Long> {
                  g.group_id AS "groupId", g.court_booked AS "courtBooked",
                  (SELECT count(*) FROM game_participants p
                    WHERE p.game_post_id = g.id AND p.left_at IS NULL) AS "players",
+                 EXISTS (SELECT 1 FROM game_participants me
+                          WHERE me.game_post_id = g.id AND me.left_at IS NULL
+                            AND me.user_id = :#{#search.userId()}) AS "joined",
                  ST_Distance(c.location, d.centre) AS "distanceMeters"
           FROM game_posts g
           JOIN clubs c ON c.id = g.club_id

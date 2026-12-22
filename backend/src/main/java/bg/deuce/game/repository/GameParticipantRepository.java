@@ -17,11 +17,19 @@ public interface GameParticipantRepository extends JpaRepository<GameParticipant
 
   boolean existsByGamePostIdAndUserIdNotAndLeftAtIsNull(Long gamePostId, Long userId);
 
-  // Players still in the game, in the order they joined.
+  // Players still in the game, in the order they joined, with their level, rating and reliability
+  // in the same query. The profile and the rating are LEFT JOINs: a player without either row must
+  // stay in the list. Without a rating row a player is provisional too.
   @Query(
       """
-      SELECT new bg.deuce.game.domain.Player(p.userId, u.displayName)
-      FROM GameParticipant p JOIN User u ON u.id = p.userId
+      SELECT new bg.deuce.game.domain.Player(p.userId, u.displayName, pr.ntrp, r.rating,
+        CASE WHEN r.ratedMatches >= bg.deuce.rating.domain.Rating.PROVISIONAL_MATCHES
+             THEN false ELSE true END,
+        pr.reliability)
+      FROM GameParticipant p
+        JOIN User u ON u.id = p.userId
+        LEFT JOIN PlayerProfile pr ON pr.userId = p.userId
+        LEFT JOIN Rating r ON r.userId = p.userId
       WHERE p.gamePostId = :gameId AND p.leftAt IS NULL
       ORDER BY p.createdAt, p.id
       """)

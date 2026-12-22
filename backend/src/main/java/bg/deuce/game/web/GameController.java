@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -50,6 +51,12 @@ public class GameController {
     return gameService.get(userId(jwt), id);
   }
 
+  @GetMapping("/by-code/{shareCode}")
+  public GameDetails getByShareCode(
+      @AuthenticationPrincipal Jwt jwt, @PathVariable String shareCode) {
+    return gameService.getByShareCode(userId(jwt), shareCode);
+  }
+
   @PostMapping("/{id}/join")
   public GameDetails join(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
     return gameService.join(userId(jwt), id);
@@ -63,6 +70,14 @@ public class GameController {
   @PostMapping("/{id}/cancel")
   public GameDetails cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
     return gameService.cancel(userId(jwt), id);
+  }
+
+  @PutMapping("/{id}/court-booking")
+  public GameDetails setCourtBooked(
+      @AuthenticationPrincipal Jwt jwt,
+      @PathVariable Long id,
+      @Valid @RequestBody CourtBookingRequest request) {
+    return gameService.setCourtBooked(userId(jwt), id, request.booked());
   }
 
   private Long userId(Jwt jwt) {

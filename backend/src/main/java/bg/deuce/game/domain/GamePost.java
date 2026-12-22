@@ -111,6 +111,15 @@ public class GamePost extends BaseEntity {
     status = GameStatus.CANCELLED;
   }
 
+  /** The author says whether a court is booked, until the game starts. */
+  public void markCourtBooked(Long userId, boolean booked, Instant now) {
+    if (!authorId.equals(userId)) {
+      throw new NotGameAuthorException();
+    }
+    requireUpcoming(now);
+    courtBooked = booked;
+  }
+
   /** Nobody is left to play it for, whoever posted it. */
   public void cancelForDeletedGroup() {
     status = GameStatus.CANCELLED;

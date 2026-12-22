@@ -15,6 +15,7 @@ import bg.deuce.game.domain.NewGame;
 import bg.deuce.game.domain.OverlappingGameException;
 import bg.deuce.game.domain.PlayedGame;
 import bg.deuce.game.domain.Player;
+import bg.deuce.game.domain.ShareCode;
 import bg.deuce.game.domain.ShareCodeUnavailableException;
 import bg.deuce.game.repository.GameParticipantRepository;
 import bg.deuce.game.repository.GamePostRepository;
@@ -30,7 +31,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Posting, reading, joining, leaving and cancelling games. */
+/** Posting, reading, joining, leaving and cancelling games, and the author's changes to one. */
 @Service
 public class GameService {
 
@@ -86,6 +87,15 @@ public class GameService {
     return details(game);
   }
 
+  /** Same as {@link #get}, for the game behind a share link. */
+  @Transactional(readOnly = true)
+  public GameDetails getByShareCode(Long userId, String shareCode) {
+    ShareCode.requirePossible(shareCode);
+    GamePost game = games.findByShareCode(shareCode).orElseThrow(GameNotFoundException::new);
+    requireVisible(game, userId);
+    return details(game);
+  }
+
   @Transactional
   public GameDetails join(Long userId, Long gameId) {
     GamePost game = lockVisible(userId, gameId);
@@ -123,6 +133,13 @@ public class GameService {
         participants.existsByGamePostIdAndUserIdNotAndLeftAtIsNull(gameId, userId);
     events.publishEvent(
         new GameCancelledEvent(userId, gameId, game.getStartsAt(), now, otherPlayersIn));
+    return details(game);
+  }
+
+  @Transactional
+  public GameDetails setCourtBooked(Long userId, Long gameId, boolean booked) {
+    GamePost game = lockVisible(userId, gameId);
+    game.markCourtBooked(userId, booked, clock.instant());
     return details(game);
   }
 

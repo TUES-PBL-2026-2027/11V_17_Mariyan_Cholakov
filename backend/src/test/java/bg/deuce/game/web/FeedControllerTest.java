@@ -229,6 +229,27 @@ class FeedControllerTest {
   }
 
   @Test
+  void feed_joined_isTrueForAParticipantAndFalseForOthersAndAfterLeaving() {
+    int game = createGame(ivan, nearClub, start);
+    // A singles game would be full, and so out of the feed, once Maria joins.
+    jdbc.update("UPDATE game_posts SET format = 'DOUBLES' WHERE id = ?", game);
+
+    assertThat(feed(ivan)).bodyJson().extractingPath("$.items[0].joined").isEqualTo(true);
+    assertThat(feed(maria)).bodyJson().extractingPath("$.items[0].joined").isEqualTo(false);
+
+    post(maria, "/api/games/" + game + "/join");
+    assertThat(feed(maria)).bodyJson().extractingPath("$.items[0].joined").isEqualTo(true);
+
+    assertThat(
+            mvc.delete()
+                .uri("/api/games/" + game + "/join")
+                .header("Authorization", maria)
+                .exchange())
+        .hasStatusOk();
+    assertThat(feed(maria)).bodyJson().extractingPath("$.items[0].joined").isEqualTo(false);
+  }
+
+  @Test
   void feed_withoutToken_returnsUnauthorized() {
     assertThat(mvc.get().uri("/api/games").exchange()).hasStatus(401);
   }
