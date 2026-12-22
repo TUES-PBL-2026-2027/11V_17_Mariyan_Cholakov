@@ -76,6 +76,11 @@ public class User extends BaseEntity {
     return email;
   }
 
+  /** False for an account that only signs in with Google. */
+  public boolean hasPassword() {
+    return passwordHash != null;
+  }
+
   public String getPasswordHash() {
     return passwordHash;
   }

@@ -94,11 +94,13 @@ class UserServiceTest {
 
   @Test
   void authenticate_accountWithoutPassword_throwsInvalidCredentials() {
-    User googleOnly = mock(User.class);
-    when(googleOnly.getPasswordHash()).thenReturn(null);
+    var googleOnly = User.withGoogle("g@example.com", "subject", "Google Only");
     when(users.findByEmail("g@example.com")).thenReturn(Optional.of(googleOnly));
 
     assertThatThrownBy(() -> service.authenticate("g@example.com", PASSWORD))
+        .isInstanceOf(InvalidCredentialsException.class);
+    // The password behind the decoy hash must not open an account that has none of its own.
+    assertThatThrownBy(() -> service.authenticate("g@example.com", UserService.DECOY_PASSWORD))
         .isInstanceOf(InvalidCredentialsException.class);
   }
 

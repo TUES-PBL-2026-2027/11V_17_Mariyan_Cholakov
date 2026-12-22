@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UserService {
 
+  static final String DECOY_PASSWORD = "decoy";
+
   // Checked against when the email is unknown, so a miss takes as long as a wrong password and
   // response time does not reveal which emails have an account.
   private final String decoyHash;
@@ -29,7 +31,7 @@ public class UserService {
   public UserService(UserRepository users, PasswordEncoder passwordEncoder) {
     this.users = users;
     this.passwordEncoder = passwordEncoder;
-    this.decoyHash = passwordEncoder.encode("decoy");
+    this.decoyHash = passwordEncoder.encode(DECOY_PASSWORD);
   }
 
   @Transactional
@@ -49,10 +51,10 @@ public class UserService {
 
   @Transactional(readOnly = true)
   public Account authenticate(String email, String password) {
-    Optional<User> user = users.findByEmail(Emails.normalize(email));
-    // Google-only accounts have no password hash, so they cannot sign in this way.
+    // A Google-only account has no password, so here it is treated like an unknown email.
+    Optional<User> user = users.findByEmail(Emails.normalize(email)).filter(User::hasPassword);
     String hash = user.map(User::getPasswordHash).orElse(decoyHash);
-    boolean matches = hash != null && passwordEncoder.matches(password, hash);
+    boolean matches = passwordEncoder.matches(password, hash);
     if (user.isEmpty() || !matches) {
       throw new InvalidCredentialsException();
     }
