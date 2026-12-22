@@ -32,34 +32,94 @@ All business logic lives in the Java backend. The frontend only shows data and c
 
 ## Architecture
 
-The backend is packaged by feature (`user`, `group`, `game`, `match`, `rating`, `ranking`, `reliability`, `club`, `notification`, `tournament`), and every feature is layered the same way:
-
+```mermaid
+flowchart TB
+    ui["Next.js frontend"] -->|"HTTP + JSON"| web
+    subgraph backend["Spring Boot backend"]
+        web["web: controllers, requests"] --> service["service: use cases, transactions"]
+        service --> domain["domain: entities, rules"]
+        service --> repository["repository: queries"]
+        repository --> domain
+    end
+    repository --> db[("PostgreSQL + PostGIS")]
 ```
-web (controllers, DTOs) → service (use cases) → domain (entities, rules) ← repository (Spring Data)
+
+- **web** turns an HTTP request into a method call and the result into JSON. It makes no decisions.
+- **service** holds one method per thing a user can do and runs it in a transaction.
+- **domain** holds the rules: which scores are valid, who may confirm, how a rating changes. It knows nothing about HTTP or SQL.
+- **repository** is the only layer that talks to the database.
+
+The code is packaged by feature, and each feature has these layers inside. A feature may use another feature's services and domain, never its repositories:
+
+```mermaid
+flowchart TB
+    player --> match & game
+    reliability --> match & game
+    ranking --> group & club & rating
+    match --> game & group
+    game --> group & club & rating
+    group --> user
+    notification --> user
+    user --> club & rating
 ```
 
-Dependencies only point that way, and an ArchUnit test fails the build if they don't. Three design patterns solve real problems in the code:
+The diagram leaves out the direct use of `user` where a feature already reaches it through another one, and the direct link from `player` to `rating`. `common` holds what every feature shares: events, error handling, security and the clock.
 
-- **State:** the match lifecycle (awaiting confirmation, confirmed, disputed, resolved, voided).
-- **Strategy:** ranking scopes (city, district, age group, group) and tournament formats.
-- **Observer:** a confirmed match publishes an event, and the rating, reliability and notifications react to it on their own.
+An [ArchUnit test](backend/src/test/java/bg/deuce/ArchitectureTest.java) fails the build if a layer or a feature uses something it shouldn't, or if two features depend on each other in a circle.
 
-The full write-up is in [`docs/CODING.md`](docs/CODING.md).
+## Design patterns
+
+### State: the life of a match
+
+```mermaid
+stateDiagram-v2
+    [*] --> AwaitingConfirmation: score entered
+    AwaitingConfirmation --> Confirmed: opponent confirms, or 48 hours pass
+    AwaitingConfirmation --> Disputed: opponent disputes
+    Disputed --> Resolved: group admin settles it
+    Disputed --> Voided: admin voids it, or there is no group
+    Confirmed --> [*]
+    Resolved --> [*]
+    Voided --> [*]
+```
+
+- **Problem:** every action on a match is allowed in some statuses and forbidden in others. With `if (status == ...)` checks in every service, the same rule is written in many places and one of them is soon forgotten.
+- **Pattern:** each status has its own state object. The `MatchState` interface refuses every action by default, and a state overrides only the ones it allows. `Match` passes each call to its current state.
+- **Why it fits:** the rules for one status are in one small class. A forbidden action is refused without anyone writing a check for it.
+- **Where:** [`MatchState`](backend/src/main/java/bg/deuce/match/domain/MatchState.java) with `AwaitingConfirmation`, `Confirmed`, `Disputed`, `Resolved` and `Voided`; [`MatchStatus`](backend/src/main/java/bg/deuce/match/domain/MatchStatus.java) links the value in the database to its state.
+
+### Strategy: the leaderboards
+
+- **Problem:** the same leaderboard is shown for the whole city, a district, an age group or a group. Only the choice of players differs, but one method with a `switch` would grow with every new leaderboard.
+- **Pattern:** each leaderboard is a class that implements `RankingScope` and says which players it ranks. `RankingService` picks one by the `scope` in the request.
+- **Why it fits:** a new leaderboard is one new class. Spring finds it by itself, and `RankingService` doesn't change.
+- **Where:** [`RankingScope`](backend/src/main/java/bg/deuce/ranking/service/RankingScope.java) with `CityScope`, `DistrictScope`, `AgeGroupScope` and `GroupScope`.
+
+### Observer: what follows a confirmed match
+
+- **Problem:** a confirmed match changes both ratings and both reliability scores. If the match code called those features directly, it would depend on all of them and change with every new reaction.
+- **Pattern:** the match code publishes a `MatchConfirmedEvent` and doesn't know who listens. Each listener reacts on its own, after the match is saved.
+- **Why it fits:** a new reaction is a new listener, and the match code stays the same. If a listener fails, the match is still confirmed. The price is that the failed reaction isn't repeated.
+- **Where:** [`MatchConfirmedPublisher`](backend/src/main/java/bg/deuce/match/service/MatchConfirmedPublisher.java) publishes; [`RatingUpdater`](backend/src/main/java/bg/deuce/rating/service/RatingUpdater.java) and [`ReliabilityUpdater`](backend/src/main/java/bg/deuce/reliability/service/ReliabilityUpdater.java) listen. Notifications work the same way with their own events, in [`GameNotifier`](backend/src/main/java/bg/deuce/notification/service/GameNotifier.java) and [`MatchNotifier`](backend/src/main/java/bg/deuce/notification/service/MatchNotifier.java).
+
+All the code rules are in [`docs/CODING.md`](docs/CODING.md).
 
 ## Repository
 
 ```
 backend/    Spring Boot API (Maven) and Flyway migrations
-frontend/   Next.js app
+frontend/   Next.js app (not started yet)
 docs/       plans, code rules, database schema, design
 ```
 
 | Document | What it holds |
 |---|---|
 | [`docs/BACKEND.md`](docs/BACKEND.md) | Phase 2 plan: the backend split into parts, with progress |
+| [`docs/FRONTEND.md`](docs/FRONTEND.md) | The plan for the frontend, split into parts |
 | [`docs/CODING.md`](docs/CODING.md) | Code rules: architecture, SOLID, patterns, clean code, testing |
-| [`docs/schema.sql`](docs/schema.sql) | The full database schema (19 tables) |
+| [`docs/schema.sql`](docs/schema.sql) | The full database schema (19 tables, 3 of them for the tournaments bonus) |
 | [`docs/INFRA.md`](docs/INFRA.md) | Docker, Kubernetes and CI/CD plan |
+| [`DESIGN.md`](DESIGN.md) | Colours, type and components of the interface |
 
 ## Running locally
 
@@ -86,8 +146,20 @@ You need JDK 25 and Docker Desktop (running). Maven comes with the project (`mvn
    ./mvnw spring-boot:run
    ```
 
-Run all tests and the format check with `./mvnw verify`; `./mvnw spotless:apply` formats the code.
+## Tests
+
+```sh
+cd backend
+./mvnw verify
+```
+
+This runs every test and the format check, and takes about 4 minutes. Docker Desktop must be running, because the integration tests start their own PostgreSQL. `./mvnw spotless:apply` formats the code.
+
+- **Unit tests** check one rule without a database: valid scores, match states, the Glicko-2 example from the paper.
+- **Integration tests** send real requests to the API and use a real database.
+- **[Flow tests](backend/src/test/java/bg/deuce/flow/PlayerFlowTest.java)** follow players from sign-up through a game and its score to the rating and the ranking.
+- **Architecture tests** guard the layers and the features.
 
 ## Status
 
-Phase 2 (backend) is in progress until 28.12.2026. See [`docs/BACKEND.md`](docs/BACKEND.md) for what is done.
+The backend is complete, except for the tournaments bonus. The frontend comes next; see [`docs/FRONTEND.md`](docs/FRONTEND.md).

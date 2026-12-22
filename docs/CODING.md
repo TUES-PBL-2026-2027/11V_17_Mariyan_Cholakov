@@ -43,6 +43,7 @@ bg.deuce
 ├── club
 ├── tournament
 ├── notification
+├── player        a player's own games and public page
 └── common        exceptions, clock, security config, shared value objects
 ```
 
@@ -96,9 +97,9 @@ Each pattern solves a real problem in Deuce. The README explains each one: **pro
 
 ### Observer: what happens after a match is confirmed
 
-- **Problem:** a confirmed match must update both ratings, refresh reliability and notify the players. If `MatchService` called all of these directly it would depend on three other features and grow with each new reaction.
+- **Problem:** a confirmed match must update both ratings and both reliability scores. If the match code called these directly it would depend on both features and grow with each new reaction.
 - **Pattern:** `ConfirmationService` (and the resolve and auto-confirm paths) publish a `MatchConfirmedEvent`. Listeners react on their own, after the transaction commits (`@TransactionalEventListener`).
-- **Where:** `common.MatchConfirmedEvent`, which lives in `common` and carries ids and the format name so `rating` never has to import `match` (that would make a cycle through `user`); listeners `rating.service.RatingUpdater`, `reliability.service.ReliabilityUpdater`, `notification.service.MatchNotifier`.
+- **Where:** `common.MatchConfirmedEvent`, which lives in `common` and carries ids and the format name so `rating` never has to import `match` (that would make a cycle through `user`); listeners `rating.service.RatingUpdater` and `reliability.service.ReliabilityUpdater`. Notifications use the same pattern with their own events (`GameJoinedEvent`, `ScoreEnteredEvent`, `DisputeSettledEvent`, `MatchVoidedEvent`) in `notification.service.GameNotifier` and `MatchNotifier`.
 
 ### Not claimed as patterns
 
