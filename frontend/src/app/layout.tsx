@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist } from 'next/font/google';
+import { AppSetup } from '@/components/AppSetup';
 import { t } from '@/lib/messages';
 import './globals.css';
 
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className={`${geist.variable} antialiased`}>
       <body>
+        <AppSetup />
         <div className="mx-auto flex min-h-dvh w-full max-w-column flex-col bg-ground ring-1 ring-line">
           {children}
         </div>

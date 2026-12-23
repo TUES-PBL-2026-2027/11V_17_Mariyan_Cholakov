@@ -8,6 +8,7 @@ import { t } from '@/lib/messages';
 const VARIANTS = {
   primary: 'bg-btn text-on-btn active:bg-btn-press',
   secondary: 'bg-control text-green ring-1 ring-inset ring-line-strong',
+  onPhoto: 'bg-on-photo-button text-green',
 };
 
 const SIZES = {

@@ -49,7 +49,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 - Welcome screen with the court photo; sign in and create account with email and password.
 - The token is kept across reloads. An expired one leads back to sign-in and then to the page that was asked for.
 - Every screen except welcome, sign-in and share links needs a session.
-- The Google button comes with backend part 11.
+- The Google button is drawn by Google and shows only when `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set.
 
 **Tests:** wrong password shows the error; signing in opens the feed; opening a protected page signed out returns to it after sign-in.
 
@@ -153,6 +153,7 @@ These are in the mocks and are not built:
 | Confirmed score | undo within 10 seconds | the ratings have already moved |
 | Welcome | "Look around first", without an account | the feed is built around the player's district |
 | Sign-in | one form that also creates an account | a new account needs a name, so there are two forms |
+| Sign-in | our own design for the Google button | only Google's own button returns the token the backend checks |
 | Settings | changing the password | not needed for the core loop |
 | Rankings | each player's district and last rating change | not needed for the core loop |
 
@@ -163,7 +164,7 @@ These are in the mocks and are not built:
 | Part | Status |
 |---|---|
 | 0 Skeleton and design system | ☑ |
-| 1 Welcome and sign-in | ☐ |
+| 1 Welcome and sign-in | ☑ |
 | 2 Onboarding and settings | ☐ |
 | 3 Games feed and game page | ☐ |
 | 4 Post a game | ☐ |

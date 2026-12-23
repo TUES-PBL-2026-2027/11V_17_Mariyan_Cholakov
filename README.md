@@ -154,6 +154,8 @@ You need JDK 25 and Docker Desktop (running). Maven comes with the project (`mvn
    npm run dev
    ```
 
+   For the Google button, copy `frontend/.env.example` to `frontend/.env.local` and put the same client id in it. Google only accepts the addresses registered for that id, so the app has to run on port 3000.
+
 ## Tests
 
 ```sh
@@ -176,7 +178,13 @@ npm run lint && npm run typecheck && npm test
 npm run e2e
 ```
 
-`npm run e2e` opens the app in a browser. It needs the backend running and creates throwaway accounts in its database.
+`npm run e2e` builds the app and opens it in a browser. It creates throwaway accounts, so it uses a second backend on port 8081 with its own database:
+
+```sh
+docker exec deuce-db createdb -U deuce deuce_e2e   # only the first time
+cd backend
+DB_URL=jdbc:postgresql://localhost:5432/deuce_e2e SERVER_PORT=8081 ./mvnw spring-boot:run
+```
 
 ## Status
 

@@ -1,3 +1,4 @@
+import { cx } from '@/lib/class-names';
 import { t } from '@/lib/messages';
 
 const SEGMENT_PATH = 'M49.81 -28.86A78 78 0 0 0 49.81 116.6Z';
@@ -11,13 +12,29 @@ const VIEW_BOXES = { wordmark: '0 0 523.91 156.36', symbol: '0 0 156 156' };
 interface LogoProps {
   variant?: keyof typeof VIEW_BOXES;
   className?: string;
+  /** White letters with a peach segment, for the court photo. */
+  tone?: 'default' | 'onPhoto';
 }
 
-export function Logo({ variant = 'wordmark', className = 'h-6 w-auto' }: LogoProps) {
+const TONES = {
+  default: { svg: '', segment: 'fill-logo-seg' },
+  onPhoto: { svg: 'text-on-photo', segment: 'fill-accent' },
+};
+
+export function Logo({
+  variant = 'wordmark',
+  className = 'h-6 w-auto',
+  tone = 'default',
+}: LogoProps) {
   return (
-    <svg role="img" aria-label={t('app.name')} viewBox={VIEW_BOXES[variant]} className={className}>
+    <svg
+      role="img"
+      aria-label={t('app.name')}
+      viewBox={VIEW_BOXES[variant]}
+      className={cx(TONES[tone].svg, className)}
+    >
       <g transform="translate(0 34.13)" fill="currentColor">
-        <path d={SEGMENT_PATH} className="fill-logo-seg" />
+        <path d={SEGMENT_PATH} className={TONES[tone].segment} />
         <path d={LETTER_D_PATH} fillRule="evenodd" />
         {variant === 'wordmark' && <path d={LETTERS_EUCE_PATH} />}
       </g>

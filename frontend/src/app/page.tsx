@@ -1,9 +1,14 @@
-import { Logo } from '@/components/Logo';
+import { Suspense } from 'react';
+import { RedirectSignedIn } from '@/components/auth/RedirectSignedIn';
+import { Welcome } from '@/components/welcome/Welcome';
 
-export default function HomePage() {
+export default function WelcomePage() {
   return (
-    <main className="grid flex-1 place-items-center">
-      <Logo />
-    </main>
+    <>
+      <Suspense>
+        <RedirectSignedIn />
+      </Suspense>
+      <Welcome />
+    </>
   );
 }

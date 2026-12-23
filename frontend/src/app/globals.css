@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 
-:root {
+/* Repeated on [data-theme='light'] for the screens that never turn dark. */
+:root,
+[data-theme='light'] {
   --page: #ede6d9;
   --ground: #f7f3eb;
   --header: #f7f3eb;
@@ -32,6 +34,21 @@
   --logo-seg: #2a4a2f;
   --sheet-shadow: 0 -12px 40px rgb(26 20 8 / 0.3);
   --segment-shadow: 0 1px 2px rgb(31 28 23 / 0.04), 0 6px 18px rgb(31 28 23 / 0.05);
+  /* Text and controls that lie on the court photo. */
+  --on-photo: #fffdfc;
+  --on-photo-button: #ffffff;
+  --photo-glass: rgb(255 253 252 / 0.18);
+  --photo-text-shadow: 0 1px 14px rgb(16 12 4 / 0.55);
+  --photo-scrim-welcome: linear-gradient(
+    180deg,
+    rgb(26 20 8 / 0.5) 0%,
+    rgb(26 20 8 / 0.22) 32%,
+    rgb(26 20 8 / 0) 44%,
+    rgb(26 20 8 / 0) 62%,
+    rgb(26 20 8 / 0.5) 84%,
+    rgb(26 20 8 / 0.68) 100%
+  );
+  --photo-scrim-sign-in: linear-gradient(180deg, rgb(26 20 8 / 0.3) 0%, rgb(26 20 8 / 0) 40%);
   color-scheme: light;
 }
 
@@ -104,6 +121,11 @@
   --color-on-disabled: var(--on-disabled);
   --color-error: var(--error);
   --color-logo-seg: var(--logo-seg);
+  --color-on-photo: var(--on-photo);
+  --color-on-photo-button: var(--on-photo-button);
+  --color-photo-glass: var(--photo-glass);
+
+  --text-shadow-photo: var(--photo-text-shadow);
 
   --shadow-sheet: var(--sheet-shadow);
   --shadow-segment: var(--segment-shadow);
@@ -152,9 +174,84 @@
 
   --animate-sheet-up: sheet-up 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 
+  /* The welcome comes in behind the splash on a cold start. */
+  --animate-rise: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 1.05s both;
+  --animate-rise-late: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 1.25s both;
+  --animate-court:
+    court-settle 2.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.9s both,
+    court-breathe 22s ease-in-out 3.1s infinite alternate;
+  --animate-court-still: court-breathe 22s ease-in-out infinite alternate;
+  --animate-splash-out: splash-out 0.22s ease-in 0.95s forwards;
+  --animate-tick-15: tick 0.3s ease-out 0.05s both;
+  --animate-tick-30: tick 0.3s ease-out 0.33s both;
+  --animate-tick-40: tick-last 0.42s ease-out 0.61s both;
+
   @keyframes sheet-up {
     from {
       transform: translateY(100%);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+
+  @keyframes court-settle {
+    from {
+      transform: scale(1.14);
+    }
+    to {
+      transform: scale(1.06);
+    }
+  }
+
+  @keyframes court-breathe {
+    from {
+      transform: scale(1.06);
+    }
+    to {
+      transform: scale(1.12) translate(-1.2%, -0.8%);
+    }
+  }
+
+  @keyframes splash-out {
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+
+  @keyframes tick {
+    0% {
+      opacity: 0;
+      transform: translateY(0.14em);
+    }
+    30%,
+    70% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-0.14em);
+    }
+  }
+
+  @keyframes tick-last {
+    0% {
+      opacity: 0;
+      transform: translateY(0.14em);
+    }
+    30% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1.04);
     }
   }
 }
@@ -206,4 +303,15 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+/* The warm light and fine film grain of the court photo. */
+@utility court-grade {
+  filter: sepia(0.18) saturate(1.05) brightness(1.06) hue-rotate(-8deg);
+}
+
+@utility court-grain {
+  opacity: 0.16;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
 }
