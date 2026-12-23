@@ -1,0 +1,100 @@
+'use client';
+
+import Link from 'next/link';
+import type { MouseEvent, ReactNode } from 'react';
+import { cx } from '@/lib/class-names';
+import { t } from '@/lib/messages';
+
+const VARIANTS = {
+  primary: 'bg-btn text-on-btn active:bg-btn-press',
+  secondary: 'bg-control text-green ring-1 ring-inset ring-line-strong',
+};
+
+const SIZES = {
+  small: 'min-h-11 min-w-11 px-[18px] text-secondary',
+  large: 'min-h-[52px] w-full px-5 text-body',
+};
+
+interface CommonProps {
+  variant?: keyof typeof VARIANTS;
+  size?: keyof typeof SIZES;
+  /** For a large button at the bottom of the screen, whose corners follow the screen's. */
+  isPinned?: boolean;
+  children: ReactNode;
+}
+
+interface ActionProps extends CommonProps {
+  href?: never;
+  type?: 'button' | 'submit';
+  onClick?: () => void;
+  disabled?: boolean;
+  isPending?: boolean;
+}
+
+interface LinkProps extends CommonProps {
+  href: string;
+  type?: never;
+  onClick?: never;
+  disabled?: never;
+  isPending?: never;
+}
+
+export type ButtonProps = ActionProps | LinkProps;
+
+function classesFor({ variant = 'primary', size = 'small', isPinned, disabled }: ButtonProps) {
+  const sizeRadius = size === 'small' ? 'rounded-small' : 'rounded-large';
+  return cx(
+    'relative inline-flex items-center justify-center gap-2 text-center font-semibold',
+    SIZES[size],
+    isPinned ? 'rounded-edge' : sizeRadius,
+    disabled ? 'cursor-not-allowed bg-disabled text-on-disabled' : VARIANTS[variant],
+  );
+}
+
+// Keeps a second tap from submitting the form again. The disabled attribute would drop focus.
+function block(event: MouseEvent) {
+  event.preventDefault();
+}
+
+function ActionButton(props: ActionProps) {
+  const { type = 'button', onClick, disabled, isPending, children } = props;
+  return (
+    <>
+      <button
+        type={type}
+        className={classesFor(props)}
+        disabled={disabled}
+        aria-disabled={isPending || undefined}
+        aria-busy={isPending || undefined}
+        onClick={isPending ? block : onClick}
+      >
+        {/* Invisible rather than removed, so the button keeps its width and name. */}
+        <span className={cx('inline-flex items-center gap-2', isPending && 'opacity-0')}>
+          {children}
+        </span>
+        {isPending && <Spinner />}
+      </button>
+      <span role="status" className="sr-only">
+        {isPending && t('button.pending')}
+      </span>
+    </>
+  );
+}
+
+function Spinner() {
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute inset-0 m-auto size-5 animate-spin rounded-full border-2 border-current border-r-transparent"
+    />
+  );
+}
+
+export function Button(props: ButtonProps) {
+  if (props.href === undefined) return <ActionButton {...props} />;
+  return (
+    <Link href={props.href} className={classesFor(props)}>
+      {props.children}
+    </Link>
+  );
+}

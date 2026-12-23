@@ -1,0 +1,40 @@
+import { cx } from '@/lib/class-names';
+
+const PATHS = {
+  games: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM5 5.5c4 3 4 10 0 13M19 5.5c-4 3-4 10 0 13',
+  rankings: 'M5 20v-8M12 20V5M19 20V9',
+  plus: 'M12 5v14M5 12h14',
+  groups:
+    'M9 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM17 6.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM3 19c0-3 3-5 6-5s6 2 6 5M16 14c3 0 5 2 5 5',
+  me: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 20c0-4 4-6 8-6s8 2 8 6',
+  back: 'M15 6l-6 6 6 6',
+  down: 'M6 9l6 6 6-6',
+  check: 'M5 12.5l4.5 4.5L19 7',
+  bell: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4',
+  warning: 'M12 4l9 16H3zM12 10v4M12 17v.01',
+};
+
+const SIZES = { medium: 'size-6', small: 'size-[18px]' };
+
+interface IconProps {
+  name: keyof typeof PATHS;
+  size?: keyof typeof SIZES;
+  className?: string;
+}
+
+export function Icon({ name, size = 'medium', className }: IconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={cx('shrink-0', SIZES[size], className)}
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

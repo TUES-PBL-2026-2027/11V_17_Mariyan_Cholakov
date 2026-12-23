@@ -180,4 +180,4 @@ npm run e2e
 
 ## Status
 
-The backend is complete, except for the tournaments bonus. The frontend comes next; see [`docs/FRONTEND.md`](docs/FRONTEND.md).
+The backend is complete, except for the tournaments bonus. The frontend is in progress; see [`docs/FRONTEND.md`](docs/FRONTEND.md).

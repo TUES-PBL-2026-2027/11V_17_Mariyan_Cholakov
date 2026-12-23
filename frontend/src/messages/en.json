@@ -2,5 +2,31 @@
   "app": {
     "name": "Deuce",
     "description": "Find a game of tennis with players at your level."
+  },
+  "nav": {
+    "label": "Main",
+    "games": "Games",
+    "rankings": "Rankings",
+    "post": "Post",
+    "groups": "Groups",
+    "me": "Me"
+  },
+  "header": {
+    "back": "Back"
+  },
+  "button": {
+    "pending": "Please wait"
+  },
+  "errors": {
+    "network": "Can't reach the server. Check your connection and try again.",
+    "unknown": "Something went wrong. Try again.",
+    "field": {
+      "required": "Fill this in.",
+      "email": "Enter a valid email address.",
+      "size": "This is too short or too long.",
+      "tooLong": "This is too long.",
+      "range": "This number is out of range.",
+      "format": "This isn't in the right format."
+    }
   }
 }
