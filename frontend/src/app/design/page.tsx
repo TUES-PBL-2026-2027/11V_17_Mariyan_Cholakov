@@ -10,6 +10,7 @@ import { FeedbackDemo } from './FeedbackDemo';
 import { HeaderDemo } from './HeaderDemo';
 import { RowsDemo } from './RowsDemo';
 import { SheetDemo } from './SheetDemo';
+import { ThemeDemo } from './ThemeDemo';
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -32,6 +33,7 @@ export default function DesignPage() {
     <>
       <Header title={PAGE_TITLE} actions={<HeaderActions />} />
       <main className="pb-9">
+        <ThemeDemo />
         <RowsDemo />
         <ButtonsDemo />
         <ControlsDemo />

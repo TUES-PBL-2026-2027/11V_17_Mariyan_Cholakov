@@ -95,6 +95,8 @@ Source of truth for every screen in `docs/design/`. Tokens live in `docs/design/
 - **Other players' numbers are quiet.** Rank changes for others are plain text; only your row gets the peach plate.
 
 ### Dark theme: composed, not inverted
+Light is the default on every device. Dark is chosen in Settings; the app does not follow the system theme.
+
 Elevation is a lighter neutral surface, never a shadow (Material dark-theme guidance):
 
 | Level | Use | Value |

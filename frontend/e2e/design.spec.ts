@@ -67,6 +67,16 @@ test('a row button scrolls under the tab bar, not over it', async ({ page }) => 
   expect(isBarOnTop).toBe(true);
 });
 
+test('the app is light on a dark device until dark is chosen', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const root = page.locator('html');
+  await expect(root).toHaveCSS('color-scheme', 'light');
+
+  await page.getByRole('radio', { name: 'Dark' }).check({ force: true });
+
+  await expect(root).toHaveCSS('color-scheme', 'dark');
+});
+
 for (const width of NARROW_AND_WIDE) {
   test(`nothing overflows sideways at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });

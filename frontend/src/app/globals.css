@@ -35,40 +35,41 @@
   color-scheme: light;
 }
 
-/* Dark is composed, not inverted: each layer above the background is lighter. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #0d0c0a;
-    --ground: #15130f;
-    --header: #1d1b17;
-    --card: #1d1b17;
-    --sheet: #1d1b17;
-    --fill: #26231e;
-    --bar: #2c2823;
-    --control: #322e28;
-    --segment: #2a2621;
-    --segment-on: #433e36;
-    --avatar: #322e28;
-    --avatar-row: #322e28;
-    --on-avatar-row: #ddd8cf;
-    --ink: #ddd8cf;
-    --ink-2: #a39d92;
-    --line: #302c26;
-    --line-strong: #6d675c;
-    --btn: #4c7046;
-    --btn-press: #42623d;
-    --on-btn: #f3f1ea;
-    --green: #9db48a;
-    --tint: #232a1d;
-    --accent: #dda085;
-    --disabled: #322e28;
-    --on-disabled: #958f84;
-    --error: #de7480;
-    --logo-seg: #f6b79c;
-    --sheet-shadow: 0 -12px 40px rgb(0 0 0 / 0.5);
-    --segment-shadow: 0 0 transparent;
-    color-scheme: dark;
-  }
+/*
+ * Light is the default whatever the device prefers; dark is the player's own choice.
+ * It is composed, not inverted: each layer above the background is lighter.
+ */
+:root[data-theme='dark'] {
+  --page: #0d0c0a;
+  --ground: #15130f;
+  --header: #1d1b17;
+  --card: #1d1b17;
+  --sheet: #1d1b17;
+  --fill: #26231e;
+  --bar: #2c2823;
+  --control: #322e28;
+  --segment: #2a2621;
+  --segment-on: #433e36;
+  --avatar: #322e28;
+  --avatar-row: #322e28;
+  --on-avatar-row: #ddd8cf;
+  --ink: #ddd8cf;
+  --ink-2: #a39d92;
+  --line: #302c26;
+  --line-strong: #6d675c;
+  --btn: #4c7046;
+  --btn-press: #42623d;
+  --on-btn: #f3f1ea;
+  --green: #9db48a;
+  --tint: #232a1d;
+  --accent: #dda085;
+  --disabled: #322e28;
+  --on-disabled: #958f84;
+  --error: #de7480;
+  --logo-seg: #f6b79c;
+  --sheet-shadow: 0 -12px 40px rgb(0 0 0 / 0.5);
+  --segment-shadow: 0 0 transparent;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -176,10 +177,8 @@
   }
 
   /* Light text on a dark ground reads heavier and tighter. */
-  @media (prefers-color-scheme: dark) {
-    body {
-      letter-spacing: 0.006em;
-    }
+  [data-theme='dark'] body {
+    letter-spacing: 0.006em;
   }
 
   /* showModal makes the page behind inert but still lets it scroll. */

@@ -24,6 +24,13 @@ export const RANKING_SCOPES = [
   { value: 'group', label: 'Group' },
 ] as const;
 
+export const THEMES = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+] as const;
+
+export const THEME_LEGEND = 'Theme';
+
 export const PAGE_TITLE = 'Components';
 
 export const SECTIONS = {

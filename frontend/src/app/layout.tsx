@@ -5,8 +5,8 @@ import './globals.css';
 
 const geist = Geist({ variable: '--font-geist', subsets: ['latin', 'cyrillic'] });
 
-// The browser reads theme-color before any CSS, so these repeat --ground from globals.css.
-const THEME_COLOR = { light: '#F7F3EB', dark: '#15130F' };
+// The browser reads theme-color before any CSS, so this repeats the light --ground from globals.css.
+const THEME_COLOR = '#F7F3EB';
 
 export const metadata: Metadata = {
   title: t('app.name'),
@@ -15,10 +15,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: 'cover',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: THEME_COLOR.light },
-    { media: '(prefers-color-scheme: dark)', color: THEME_COLOR.dark },
-  ],
+  themeColor: THEME_COLOR,
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

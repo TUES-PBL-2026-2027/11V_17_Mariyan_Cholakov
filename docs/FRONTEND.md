@@ -36,7 +36,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 **Goal:** an empty app that starts, talks to the backend and already looks like Deuce.
 
 - Next.js project in `frontend/` with ESLint, Prettier, Vitest and Playwright; `npm run lint`, `npm test` and `npm run build` all pass.
-- Colours, type, spacing and radii from `docs/design/deuce.css` as Tailwind tokens, light and dark. No hex values in components.
+- Colours, type, spacing and radii from `docs/design/deuce.css` as Tailwind tokens, light and dark. Light is the default whatever the device is set to. No hex values in components.
 - `lib/api.ts`: the one typed client. It adds the token, reads `ProblemDetail` errors into one `ApiError` type (with the `errors` list of `{field, code, message}` that a 400 for a bad form carries, so each field shows its own message, translated by `code`), and handles a 401 in one place.
 - `messages/en.json`: every UI text lives here.
 - `/api` on the same origin as the app: a Next.js rewrite locally, the ingress in Kubernetes. The backend needs no CORS setup.
@@ -56,7 +56,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 ## Part 2 – Onboarding and settings
 
 - Three steps after sign-up: district, level (NTRP 2.5–5.0), birth year. A user without a profile always lands here first.
-- Settings: edit the profile and the display name, sign out.
+- Settings: edit the profile and the display name, choose light or dark (kept on the device, light until changed), sign out.
 
 **Tests:** a new account cannot skip onboarding; the saved profile is shown again in settings.
 
