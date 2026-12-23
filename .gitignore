@@ -23,6 +23,8 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 .vercel/
+playwright-report/
+test-results/
 
 # Claude
 .claude/settings.local.json

@@ -146,6 +146,14 @@ You need JDK 25 and Docker Desktop (running). Maven comes with the project (`mvn
    ./mvnw spring-boot:run
    ```
 
+4. Start the frontend (Node 24) and open http://localhost:3000. It passes `/api` on to the backend at `API_ORIGIN`, by default http://localhost:8080:
+
+   ```sh
+   cd frontend
+   npm ci
+   npm run dev
+   ```
+
 ## Tests
 
 ```sh
@@ -159,6 +167,16 @@ This runs every test and the format check, and takes about 4 minutes. Docker Des
 - **Integration tests** send real requests to the API and use a real database.
 - **[Flow tests](backend/src/test/java/bg/deuce/flow/PlayerFlowTest.java)** follow players from sign-up through a game and its score to the rating and the ranking.
 - **Architecture tests** guard the layers and the features.
+
+The frontend has its own checks:
+
+```sh
+cd frontend
+npm run lint && npm run typecheck && npm test
+npm run e2e
+```
+
+`npm run e2e` opens the app in a browser. It needs the backend running and creates throwaway accounts in its database.
 
 ## Status
 

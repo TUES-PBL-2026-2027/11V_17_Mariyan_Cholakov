@@ -1,0 +1,206 @@
+@import 'tailwindcss';
+
+:root {
+  --page: #ede6d9;
+  --ground: #f7f3eb;
+  --header: #f7f3eb;
+  --card: #fffdf9;
+  --sheet: #f7f3eb;
+  --group: #f0eadf;
+  --fill: rgb(60 45 20 / 0.05);
+  --bar: rgb(247 243 235 / 0.9);
+  --control: #fffdf9;
+  --segment: #f0eadf;
+  --avatar: #e9e2d4;
+  --avatar-row: #e7ecdc;
+  --on-avatar-row: #213b25;
+  --handle: #e2dedb;
+  --scrim: rgb(31 28 23 / 0.42);
+  --ink: #1f1c17;
+  --ink-2: #6a6358;
+  --line: #e6dfd1;
+  --line-strong: #8e877a;
+  --btn: #2a4a2f;
+  --btn-press: #213b25;
+  --on-btn: #ffffff;
+  --green: #2a4a2f;
+  --green-strong: #213b25;
+  --tint: #e7ecdc;
+  --accent: #f6b79c;
+  --on-accent: #1f1c17;
+  --error: #a8243a;
+  --error-bg: #fbf2ec;
+  --logo-seg: #2a4a2f;
+  --sheet-shadow: 0 -12px 40px rgb(26 20 8 / 0.3);
+  --segment-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  color-scheme: light;
+}
+
+/* Dark is composed, not inverted: each layer above the background is lighter. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0d0c0a;
+    --ground: #15130f;
+    --header: #1d1b17;
+    --card: #1d1b17;
+    --sheet: #1d1b17;
+    --group: #1d1b17;
+    --fill: #26231e;
+    --bar: #2c2823;
+    --control: #322e28;
+    --segment: #26231e;
+    --avatar: #322e28;
+    --avatar-row: #322e28;
+    --on-avatar-row: #ddd8cf;
+    --ink: #ddd8cf;
+    --ink-2: #a39d92;
+    --line: #302c26;
+    --line-strong: #6d675c;
+    --btn: #4c7046;
+    --btn-press: #42623d;
+    --on-btn: #f3f1ea;
+    --green: #9db48a;
+    --green-strong: #afc49c;
+    --tint: #232a1d;
+    --accent: #dda085;
+    --on-accent: #151a10;
+    --error: #de7480;
+    --error-bg: #2b1f21;
+    --logo-seg: #f6b79c;
+    --sheet-shadow: 0 -12px 40px rgb(0 0 0 / 0.5);
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentcolor;
+  --color-page: var(--page);
+  --color-ground: var(--ground);
+  --color-header: var(--header);
+  --color-card: var(--card);
+  --color-sheet: var(--sheet);
+  --color-group: var(--group);
+  --color-fill: var(--fill);
+  --color-bar: var(--bar);
+  --color-control: var(--control);
+  --color-segment: var(--segment);
+  --color-avatar: var(--avatar);
+  --color-avatar-row: var(--avatar-row);
+  --color-on-avatar-row: var(--on-avatar-row);
+  --color-handle: var(--handle);
+  --color-scrim: var(--scrim);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-btn: var(--btn);
+  --color-btn-press: var(--btn-press);
+  --color-on-btn: var(--on-btn);
+  --color-green: var(--green);
+  --color-green-strong: var(--green-strong);
+  --color-tint: var(--tint);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-error: var(--error);
+  --color-error-bg: var(--error-bg);
+  --color-logo-seg: var(--logo-seg);
+
+  --shadow-sheet: var(--sheet-shadow);
+  --shadow-segment: var(--segment-shadow);
+
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+
+  --text-rating: 4.25rem;
+  --text-rating--line-height: 0.9;
+  --text-rating--letter-spacing: -0.035em;
+  --text-rating--font-weight: 850;
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: -0.025em;
+  --text-title--font-weight: 800;
+  --text-section: 1.25rem;
+  --text-section--line-height: 1.2;
+  --text-section--letter-spacing: -0.015em;
+  --text-section--font-weight: 750;
+  --text-time: 1.25rem;
+  --text-time--line-height: 1;
+  --text-time--letter-spacing: -0.01em;
+  --text-time--font-weight: 700;
+  --text-row: 1.0625rem;
+  --text-row--line-height: 1.2;
+  --text-row--letter-spacing: -0.005em;
+  --text-row--font-weight: 650;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.45;
+  --text-body--letter-spacing: 0em;
+  --text-body--font-weight: 400;
+  --text-secondary: 0.9375rem;
+  --text-secondary--line-height: 1.45;
+  --text-secondary--letter-spacing: 0em;
+  --text-secondary--font-weight: 450;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.45;
+  --text-meta--letter-spacing: 0em;
+  --text-meta--font-weight: 450;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.45;
+  --text-label--letter-spacing: 0.04em;
+  --text-label--font-weight: 650;
+
+  --radius-tag: 8px;
+  --radius-small: 10px;
+  --radius-large: 14px;
+  --radius-group: 16px;
+  --radius-edge: 24px;
+  --radius-sheet: 28px;
+
+  --container-column: 430px;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-size: 1.0625rem;
+    line-height: 1.45;
+    font-optical-sizing: auto;
+    font-synthesis: none;
+    caret-color: var(--green);
+    accent-color: var(--green);
+    scrollbar-color: var(--line) transparent;
+  }
+
+  /* Light text on a dark ground reads heavier and tighter. */
+  @media (prefers-color-scheme: dark) {
+    body {
+      letter-spacing: 0.006em;
+    }
+  }
+
+  ::selection {
+    background: var(--green);
+    color: var(--on-btn);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
