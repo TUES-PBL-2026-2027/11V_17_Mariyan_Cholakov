@@ -1,6 +1,6 @@
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
-import { ErrorMessage } from '@/components/ErrorMessage';
+import { TextField } from '@/components/TextField';
 import { fieldProblemText } from '@/lib/error-text';
 import { FEEDBACK, SECTIONS } from './content';
 import { GallerySection } from './GallerySection';
@@ -11,19 +11,13 @@ export function FeedbackDemo() {
   return (
     <>
       <GallerySection title={SECTIONS.fieldError}>
-        <div className="grid gap-2 px-4">
-          <label htmlFor="email" className="text-secondary font-[650]">
-            {FEEDBACK.emailLabel}
-          </label>
-          <input
-            id="email"
+        <div className="px-4">
+          <TextField
+            label={FEEDBACK.emailLabel}
             type="email"
             defaultValue={FEEDBACK.email}
-            aria-invalid="true"
-            aria-describedby="email-error"
-            className="min-h-12 rounded-large bg-fill px-3.5 ring-[1.5px] ring-error ring-inset"
+            error={fieldProblemText(EMAIL_PROBLEM)}
           />
-          <ErrorMessage id="email-error">{fieldProblemText(EMAIL_PROBLEM)}</ErrorMessage>
         </div>
       </GallerySection>
       <GallerySection title={SECTIONS.emptyState}>

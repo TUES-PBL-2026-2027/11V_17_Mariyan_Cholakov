@@ -27,6 +27,55 @@
       "tooLong": "This is too long.",
       "range": "This number is out of range.",
       "format": "This isn't in the right format."
+    },
+    "fields": {
+      "password": {
+        "Size": "Use at least 8 characters.",
+        "MaxBytes": "Use a shorter password."
+      },
+      "displayName": {
+        "Size": "Use 60 characters or fewer."
+      }
+    },
+    "credentials": "Wrong email or password.",
+    "emailTaken": "An account with this email already exists.",
+    "googleUnavailable": "Google sign-in isn't available right now. Use your email.",
+    "googleRejected": "Google couldn't sign you in. Try again."
+  },
+  "welcome": {
+    "title": "Find your next game.",
+    "text": "Play with people from your city and see your progress.",
+    "start": "Get started",
+    "haveAccount": "Have an account?",
+    "logIn": "Log in"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "name": "Name",
+    "passwordHint": "At least 8 characters",
+    "or": "or",
+    "login": {
+      "title": "Log in",
+      "submit": "Log in",
+      "switch": "New here?",
+      "switchLink": "Create an account",
+      "ready": "Your account is ready. Log in to continue."
+    },
+    "register": {
+      "title": "Create account",
+      "submit": "Create account",
+      "switch": "Have an account?",
+      "switchLink": "Log in"
     }
+  },
+  "games": {
+    "title": "Games",
+    "emptyTitle": "No games yet",
+    "emptyText": "Games near you will show up here.",
+    "signOut": "Sign out"
+  },
+  "account": {
+    "retry": "Try again"
   }
 }

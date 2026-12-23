@@ -11,13 +11,19 @@ export type MessageParams = Record<string, string | number>;
 
 const PLACEHOLDER = /\{(\w+)\}/g;
 
-function findText(messages: Messages, key: string): string {
+// Only own keys, because parts of a key can come from the server.
+function lookUp(messages: Messages, key: string): string | undefined {
   let node: string | Messages | undefined = messages;
   for (const part of key.split('.')) {
-    node = typeof node === 'object' ? node[part] : undefined;
+    node = typeof node === 'object' && Object.hasOwn(node, part) ? node[part] : undefined;
   }
-  if (typeof node !== 'string') throw new Error(`Unknown message: ${key}`);
-  return node;
+  return typeof node === 'string' ? node : undefined;
+}
+
+function findText(messages: Messages, key: string): string {
+  const text = lookUp(messages, key);
+  if (text === undefined) throw new Error(`Unknown message: ${key}`);
+  return text;
 }
 
 function fill(text: string, key: string, params: MessageParams): string {
@@ -34,3 +40,8 @@ export function createTranslator<M extends Messages>(messages: M) {
 }
 
 export const t = createTranslator(en);
+
+/** For a key built from data, where there may be no text. */
+export function findMessage(key: string): string | undefined {
+  return lookUp(en, key);
+}

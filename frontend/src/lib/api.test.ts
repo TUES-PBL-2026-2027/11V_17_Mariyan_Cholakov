@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, configureApi, listClubs, login, NETWORK_ERROR_STATUS, register } from './api';
+import {
+  ApiError,
+  configureApi,
+  getMe,
+  listClubs,
+  login,
+  loginWithGoogle,
+  NETWORK_ERROR_STATUS,
+  register,
+} from './api';
 
 const fetchStub = vi.fn<typeof fetch>();
 const CREDENTIALS = { email: 'ivan@example.com', password: 'secret-password' };
@@ -78,6 +87,27 @@ describe('requests', () => {
     await login(CREDENTIALS);
 
     expect(sentRequest().headers.has('Authorization')).toBe(false);
+  });
+});
+
+describe('sign-in endpoints', () => {
+  it('sends the Google ID token without a stored token', async () => {
+    configureApi({ getToken: () => 'old' });
+    respond(200, '{"token":"new"}');
+
+    await loginWithGoogle('id-token');
+
+    expect(sentRequest().url).toBe('/api/auth/google');
+    expect(sentRequest().init?.body).toBe('{"idToken":"id-token"}');
+    expect(sentRequest().headers.has('Authorization')).toBe(false);
+  });
+
+  it('reads the signed-in account', async () => {
+    respond(200, '{}');
+
+    await getMe();
+
+    expect(sentRequest().url).toBe('/api/me');
   });
 });
 

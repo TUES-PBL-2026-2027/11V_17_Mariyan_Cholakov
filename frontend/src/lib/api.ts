@@ -2,6 +2,7 @@ import type {
   Account,
   ClubSummary,
   FieldProblem,
+  GoogleSignInRequest,
   LoginRequest,
   ProblemDetail,
   RegisterRequest,
@@ -106,6 +107,15 @@ export function register(body: RegisterRequest): Promise<Account> {
 
 export function login(body: LoginRequest): Promise<TokenResponse> {
   return request('/api/auth/login', { method: 'POST', body, isAnonymous: true });
+}
+
+export function loginWithGoogle(idToken: string): Promise<TokenResponse> {
+  const body: GoogleSignInRequest = { idToken };
+  return request('/api/auth/google', { method: 'POST', body, isAnonymous: true });
+}
+
+export function getMe(): Promise<Account> {
+  return request('/api/me', { method: 'GET' });
 }
 
 export function listClubs(districtId?: number): Promise<ClubSummary[]> {

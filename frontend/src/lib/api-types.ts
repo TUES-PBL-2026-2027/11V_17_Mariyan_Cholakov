@@ -23,6 +23,10 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface GoogleSignInRequest {
+  idToken: string;
+}
+
 export interface Account {
   id: number;
   email: string;
