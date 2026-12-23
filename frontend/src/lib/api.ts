@@ -1,0 +1,114 @@
+import type {
+  Account,
+  ClubSummary,
+  FieldProblem,
+  LoginRequest,
+  ProblemDetail,
+  RegisterRequest,
+  TokenResponse,
+} from './api-types';
+
+export type * from './api-types';
+
+/** The status of an ApiError when no response arrived at all. */
+export const NETWORK_ERROR_STATUS = 0;
+
+const UNAUTHORIZED_STATUS = 401;
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly title: string;
+  readonly detail: string | undefined;
+  readonly fieldErrors: FieldProblem[];
+
+  constructor(status: number, problem: ProblemDetail, options?: ErrorOptions) {
+    const title = problem.title ?? `HTTP ${status}`;
+    super(problem.detail ?? title, options);
+    this.name = 'ApiError';
+    this.status = status;
+    this.title = title;
+    this.detail = problem.detail;
+    this.fieldErrors = problem.errors ?? [];
+  }
+}
+
+export interface ApiConfig {
+  baseUrl: string;
+  getToken: () => string | null;
+  onUnauthorized: () => void;
+}
+
+const DEFAULT_CONFIG: ApiConfig = {
+  baseUrl: '',
+  getToken: () => null,
+  onUnauthorized: () => {},
+};
+
+let config = DEFAULT_CONFIG;
+
+export function configureApi(overrides: Partial<ApiConfig>): void {
+  config = { ...DEFAULT_CONFIG, ...overrides };
+}
+
+interface ApiRequest {
+  method: 'GET' | 'POST';
+  body?: unknown;
+  /** Sign-up and sign-in must not carry an old token, or a wrong password would look expired. */
+  isAnonymous?: boolean;
+}
+
+function buildInit({ method, body }: ApiRequest, token: string | null): RequestInit {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return { method, headers, body: JSON.stringify(body) };
+}
+
+async function send(path: string, init: RequestInit) {
+  try {
+    const response = await fetch(`${config.baseUrl}${path}`, init);
+    return { response, text: await response.text() };
+  } catch (cause) {
+    throw new ApiError(NETWORK_ERROR_STATUS, { title: 'Server unreachable' }, { cause });
+  }
+}
+
+function toError(status: number, text: string): ApiError {
+  if (!text) return new ApiError(status, {});
+  try {
+    return new ApiError(status, JSON.parse(text) as ProblemDetail);
+  } catch (cause) {
+    // A proxy in front of a stopped backend answers with HTML or plain text.
+    return new ApiError(status, {}, { cause });
+  }
+}
+
+function parseBody<T>(status: number, text: string): T {
+  if (!text) return undefined as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch (cause) {
+    throw new ApiError(status, { title: 'Invalid response' }, { cause });
+  }
+}
+
+async function request<T>(path: string, options: ApiRequest): Promise<T> {
+  const token = options.isAnonymous ? null : config.getToken();
+  const { response, text } = await send(path, buildInit(options, token));
+  if (response.ok) return parseBody<T>(response.status, text);
+  if (response.status === UNAUTHORIZED_STATUS && token) config.onUnauthorized();
+  throw toError(response.status, text);
+}
+
+export function register(body: RegisterRequest): Promise<Account> {
+  return request('/api/auth/register', { method: 'POST', body, isAnonymous: true });
+}
+
+export function login(body: LoginRequest): Promise<TokenResponse> {
+  return request('/api/auth/login', { method: 'POST', body, isAnonymous: true });
+}
+
+export function listClubs(districtId?: number): Promise<ClubSummary[]> {
+  const query = districtId === undefined ? '' : `?districtId=${districtId}`;
+  return request(`/api/clubs${query}`, { method: 'GET' });
+}
