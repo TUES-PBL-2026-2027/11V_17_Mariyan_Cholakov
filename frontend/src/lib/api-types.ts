@@ -267,3 +267,20 @@ export interface GameResultRequest {
   partnerId?: number;
   sets: SetScore[];
 }
+
+export interface RatingHistoryEntry {
+  matchId: number;
+  ratingBefore: number;
+  ratingAfter: number;
+  change: number;
+  ratedAt: string;
+}
+
+export interface RatingHistory {
+  rating: number;
+  deviation: number;
+  ratedMatches: number;
+  provisional: boolean;
+  /** Oldest first. */
+  entries: RatingHistoryEntry[];
+}

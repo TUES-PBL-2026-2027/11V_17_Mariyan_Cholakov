@@ -23,12 +23,13 @@ export const soon = () =>
 type GameOptions = Partial<Pick<CreateGameRequest, 'format' | 'note'>> & {
   startsAt?: number;
   level?: number;
+  authorName?: string;
 };
 
 /** Another player posts a game, singles unless asked otherwise. */
 export async function postGame(baseUrl: string, options: GameOptions = {}) {
-  const { startsAt = soon(), level = 3.5, format = 'SINGLES', note } = options;
-  const author = await createUser(baseUrl);
+  const { startsAt = soon(), level = 3.5, format = 'SINGLES', note, authorName } = options;
+  const author = await createUser(baseUrl, { name: authorName });
   await actAs(baseUrl, author);
   const club = (await listClubs()).find((one) => one.name === CLUB);
   const game = await createGame({

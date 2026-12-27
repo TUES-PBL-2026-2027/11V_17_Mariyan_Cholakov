@@ -23,16 +23,18 @@ function GameNotAvailable() {
 }
 
 function LoadingGame({ id }: { id: number }) {
-  const { loaded, ...actions } = useGame(id);
-  if (loaded && 'game' in loaded) return <GameView {...loaded} {...actions} />;
-  if (loaded?.isMissing) return <GameNotAvailable />;
+  const { shown, ...actions } = useGame(id);
+  if (shown && 'value' in shown) {
+    return <GameView game={shown.value} seenAt={shown.seenAt} {...actions} />;
+  }
+  if (shown?.isMissing) return <GameNotAvailable />;
   return (
     <>
       <Header title={t('game.tab')} back={backTarget()} />
       <main>
-        {loaded ? (
+        {shown ? (
           <div className="pt-9">
-            <LoadError error={loaded.error} onRetry={actions.retry} />
+            <LoadError error={shown.error} onRetry={actions.retry} />
           </div>
         ) : (
           <FactsSkeleton label={t('game.loading')} />

@@ -1,25 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { enterGameResult, joinGame, type GameFormat } from '../src/lib/api';
+import { enterGameResult } from '../src/lib/api';
 import { expectNoOverflow, logIn, postGame } from './feed';
-import { startGameEarlier } from './test-db';
-import { actAs, createUser, type Credentials } from './users';
+import { playedGame } from './played-game';
+import { actAs } from './users';
 
 const NARROW = { width: 320, height: 568 };
 const MATCH_PAGE = /\/matches\/\d+$/;
-
-/** A game that has started, with every place taken. The first player posted it. */
-async function playedGame(baseUrl: string, names: string[], format: GameFormat = 'SINGLES') {
-  const { id, author } = await postGame(baseUrl, { format });
-  const players: Credentials[] = [author];
-  for (const name of names) {
-    const player = await createUser(baseUrl, { name });
-    await actAs(baseUrl, player);
-    await joinGame(id);
-    players.push(player);
-  }
-  await startGameEarlier(id);
-  return { id, players, path: `/games/${id}/score` };
-}
 
 const singles = (baseUrl: string, name = 'Stefan K') => playedGame(baseUrl, [name]);
 
@@ -72,7 +58,8 @@ test('a score entered from the game page is on the match page, flipped for the o
   await logIn(other, game.players[1]!);
   await other.goto(match);
   await expect(rows(other)).toHaveText(['Player12TB', 'You478', 'E2E player66tiebreak (5)10']);
-  await expect(other.getByText(/sent this score\. It counts on/)).toBeVisible();
+  await expect(other.getByRole('heading', { name: 'Confirm score' })).toBeVisible();
+  await expect(other.getByText('E2E player sent this score.')).toBeVisible();
   await context.close();
 });
 

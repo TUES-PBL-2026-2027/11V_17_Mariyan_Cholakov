@@ -6,11 +6,12 @@ import { FactsSkeleton } from '@/components/FactsSkeleton';
 import { Header } from '@/components/Header';
 import { LoadError } from '@/components/LoadError';
 import { NotAvailable } from '@/components/NotAvailable';
-import { ApiError, getGame, getMatch, NOT_FOUND_STATUS } from '@/lib/api';
+import { ApiError, getGame, getMatch, type MatchDetails } from '@/lib/api';
 import { backTarget } from '@/lib/back-target';
 import { t } from '@/lib/messages';
 import { toId } from '@/lib/route-id';
-import { useLoad } from '@/lib/useLoad';
+import { useOnReturn } from '@/lib/useOnReturn';
+import { useShown } from '@/lib/useShown';
 import { MatchView, type LoadedMatch } from './MatchView';
 
 /** A refusal costs only the club's name; anything else is a fault and goes on. */
@@ -48,23 +49,24 @@ function Pending({ children }: { children: ReactNode }) {
 }
 
 function LoadingMatch({ id }: { id: number }) {
-  const load = useCallback(() => readMatch(id), [id]);
-  const { result, retry } = useLoad(load);
-  if (!result) {
-    return (
-      <Pending>
-        <FactsSkeleton label={t('match.loading')} />
-      </Pending>
-    );
+  const read = useCallback(() => readMatch(id), [id]);
+  const { shown, show, reload, retry } = useShown(read);
+  useOnReturn(reload);
+  if (shown && 'value' in shown) {
+    const { club } = shown.value;
+    const showMatch = (match: MatchDetails) => show({ match, club });
+    return <MatchView {...shown.value} show={showMatch} />;
   }
-  if ('value' in result) return <MatchView {...result.value} />;
-  const { error } = result;
-  if (error instanceof ApiError && error.status === NOT_FOUND_STATUS) return <MatchGone />;
+  if (shown?.isMissing) return <MatchGone />;
   return (
     <Pending>
-      <div className="pt-9">
-        <LoadError error={error} onRetry={retry} />
-      </div>
+      {shown ? (
+        <div className="pt-9">
+          <LoadError error={shown.error} onRetry={retry} />
+        </div>
+      ) : (
+        <FactsSkeleton label={t('match.loading')} />
+      )}
     </Pending>
   );
 }

@@ -24,6 +24,7 @@ import type {
   PublicGroup,
   RankingPage,
   RankingQuery,
+  RatingHistory,
   RegisterRequest,
   RenameRequest,
   TokenResponse,
@@ -266,4 +267,13 @@ export function enterGameResult(gameId: number, body: GameResultRequest): Promis
 
 export function getMatch(id: number): Promise<MatchDetails> {
   return request(`/api/matches/${id}`, { method: 'GET' });
+}
+
+/** For a player of the side that did not send the score. */
+export function confirmMatch(id: number): Promise<MatchDetails> {
+  return request(`/api/matches/${id}/confirm`, { method: 'POST' });
+}
+
+export function getRatingHistory(playerId: number): Promise<RatingHistory> {
+  return request(`/api/players/${playerId}/rating-history`, { method: 'GET' });
 }

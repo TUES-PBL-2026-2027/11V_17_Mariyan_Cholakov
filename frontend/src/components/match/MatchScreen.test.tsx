@@ -9,6 +9,7 @@ vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
   getGame: vi.fn(),
   getMatch: vi.fn(),
+  getRatingHistory: vi.fn(() => new Promise(() => {})),
 }));
 
 const player = (userId: number, displayName: string) => ({ userId, displayName });
@@ -78,25 +79,23 @@ describe('MatchScreen', () => {
 
   it.each<[string, Partial<MatchDetails>, number, string]>([
     ['its sender', {}, SENDER, `Sent to Stefan for an answer. Without one, it counts on ${WHEN}.`],
-    ['who can answer', { canAnswer: true }, OPPONENT, `Ana sent this score. It counts on ${WHEN}.`],
-    [
-      'a player a group admin added it for',
-      { canAnswer: true, enteredBy: 7, source: 'PAST_RESULT', gamePostId: null },
-      OPPONENT,
-      `A group admin added this score. It counts on ${WHEN}.`,
-    ],
     [
       'a member of the group',
       {},
       8,
       `Waiting for Stefan to answer. If they don't, it counts on ${WHEN}.`,
     ],
-    ['a confirmed one', { status: 'CONFIRMED' }, SENDER, 'Confirmed. It counts toward ratings.'],
+    [
+      'a confirmed one, to who did not play',
+      { status: 'CONFIRMED' },
+      8,
+      'Confirmed. It counts toward ratings.',
+    ],
     [
       'confirmed doubles',
       { status: 'CONFIRMED', format: 'DOUBLES' },
       SENDER,
-      "Confirmed. Doubles don't change ratings.",
+      "Doubles don't change ratings.",
     ],
     [
       'a disputed one',

@@ -9,33 +9,48 @@ function listed(players: SidePlayer[]): string {
   return names.length === 0 ? second : t('match.and', { first: names.join(', '), second });
 }
 
-/** Where a score that waits for an answer stands, for the one who reads it. */
-function awaitingText(match: MatchDetails, { sides }: Oriented, viewerId: number): string {
-  const players = [...match.side1, ...match.side2];
-  const sender = players.find((player) => player.userId === match.enteredBy);
+/** When a score that nobody answers starts to count. */
+export function deadlineText(match: MatchDetails): string {
+  return t('match.when', startParts(match.confirmDeadline));
+}
+
+/** Who sent the score. A group admin who did not play is not named. */
+export function senderText({ side1, side2, enteredBy }: MatchDetails): string {
+  const sender = [...side1, ...side2].find((player) => player.userId === enteredBy);
+  return sender ? t('match.sentBy', { name: sender.displayName }) : t('match.sentByAdmin');
+}
+
+/** For a score that waits, read by someone who cannot answer it. */
+function waitingText(match: MatchDetails, { sides }: Oriented, viewerId: number): string {
   // The answer is the other side's, or everyone's where the sender did not play.
   const isAnswering = (side: SidePlayer[]) =>
     !side.some((player) => player.userId === match.enteredBy);
   const names = listed(sides.filter(isAnswering).flat());
-  const when = t('match.when', startParts(match.confirmDeadline));
-  if (match.enteredBy === viewerId) return t('match.sent', { names, when });
-  if (!match.canAnswer) return t('match.waiting', { names, when });
-  if (!sender) return t('match.toAnswerAdmin', { when });
-  return t('match.toAnswer', { name: sender.displayName, when });
+  const key = match.enteredBy === viewerId ? 'match.sent' : 'match.waiting';
+  return t(key, { names, when: deadlineText(match) });
 }
 
-/** One true sentence about what the score counts for. */
-export function statusText(match: MatchDetails, oriented: Oriented, viewerId: number): string {
+/** A rated player reads what a confirmed score did from the rating itself. */
+function confirmedLines({ format }: MatchDetails, { isPlayer }: Oriented): string[] {
+  if (format === 'DOUBLES') return [t('match.confirmedDoubles')];
+  return isPlayer ? [] : [t('match.confirmed')];
+}
+
+/** The true sentences about where the score stands, under the board. */
+export function statusLines(match: MatchDetails, oriented: Oriented, viewerId: number): string[] {
   switch (match.status) {
     case 'AWAITING_CONFIRMATION':
-      return awaitingText(match, oriented, viewerId);
+      // Whoever can answer reads it next to the button.
+      return match.canAnswer ? [] : [waitingText(match, oriented, viewerId)];
     case 'CONFIRMED':
-      return t(match.format === 'DOUBLES' ? 'match.confirmedDoubles' : 'match.confirmed');
+      return confirmedLines(match, oriented);
     case 'DISPUTED':
-      return t('match.disputed');
-    case 'RESOLVED':
-      return t('match.resolved');
+      return [t('match.disputed')];
+    case 'RESOLVED': {
+      const doubles = match.format === 'DOUBLES' ? [t('match.confirmedDoubles')] : [];
+      return [t('match.resolved'), ...doubles];
+    }
     case 'VOIDED':
-      return t('match.voided');
+      return [t('match.voided')];
   }
 }
