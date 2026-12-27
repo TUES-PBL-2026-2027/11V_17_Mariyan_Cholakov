@@ -149,3 +149,12 @@ export interface CreateGameRequest {
   courtBooked?: boolean;
   note?: string;
 }
+
+export type GroupRole = 'MEMBER' | 'ADMIN';
+
+export interface GroupSummary {
+  id: number;
+  name: string;
+  role: GroupRole;
+  memberCount: number;
+}

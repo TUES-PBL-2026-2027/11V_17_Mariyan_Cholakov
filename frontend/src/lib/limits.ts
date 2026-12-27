@@ -5,3 +5,7 @@ export const NAME_MAX_LENGTH = 60;
 export const NTRP_MIN = 2.5;
 export const NTRP_MAX = 5;
 export const NTRP_LEVELS = [NTRP_MIN, 3, 3.5, 4, 4.5, NTRP_MAX] as const;
+export const NTRP_STEP = 0.5;
+
+/** The longest note on a game the backend accepts. */
+export const NOTE_MAX_LENGTH = 300;

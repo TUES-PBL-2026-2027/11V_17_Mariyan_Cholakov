@@ -8,6 +8,7 @@ import type {
   FieldProblem,
   GameDetails,
   GoogleSignInRequest,
+  GroupSummary,
   LoginRequest,
   Profile,
   ProblemDetail,
@@ -146,6 +147,10 @@ export function listDistricts(): Promise<DistrictSummary[]> {
 export function listClubs(districtId?: number): Promise<ClubSummary[]> {
   const query = districtId === undefined ? '' : `?districtId=${districtId}`;
   return request(`/api/clubs${query}`, { method: 'GET' });
+}
+
+export function listMyGroups(): Promise<GroupSummary[]> {
+  return request('/api/me/groups', { method: 'GET' });
 }
 
 export function listGames(filter: FeedFilter = {}): Promise<FeedPage> {

@@ -6,6 +6,7 @@ import { t } from './messages';
  */
 const TIME_ZONE = 'Europe/Sofia';
 const DAY_LENGTH_IN_TEXT = 'YYYY-MM-DD'.length;
+const MINUTE = 60_000;
 
 const WALL_CLOCK = new Intl.DateTimeFormat('en-GB', {
   timeZone: TIME_ZONE,
@@ -66,11 +67,16 @@ export function weekdayOf(day: string): number {
   return utcMidnight(day).getUTCDay();
 }
 
+/** The moment Sofia's clocks show that many minutes after midnight on that day. */
+export function instantAt(day: string, minutes: number): Date {
+  const shown = utcMidnight(day).getTime() + minutes * MINUTE;
+  // The clocks may change between UTC's moment and Sofia's, so the offset is read again near it.
+  const guess = shown - offsetAt(shown);
+  return new Date(shown - offsetAt(guess));
+}
+
 export function dayStart(day: string): Date {
-  const midnight = utcMidnight(day).getTime();
-  // The clocks may change between the two midnights, so the offset is read again near Sofia's.
-  const guess = midnight - offsetAt(midnight);
-  return new Date(midnight - offsetAt(guess));
+  return instantAt(day, 0);
 }
 
 /** The last millisecond of the day. */

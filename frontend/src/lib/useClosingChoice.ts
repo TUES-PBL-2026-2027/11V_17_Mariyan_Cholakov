@@ -14,6 +14,8 @@ export function useClosingChoice(isOpen: boolean, onClose: () => void) {
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
+    // Preventing the key also keeps a radio from being picked, so it is clicked here.
+    (event.target as HTMLElement).click();
     onClose();
   };
   return { ref, onClick, onKeyDown };

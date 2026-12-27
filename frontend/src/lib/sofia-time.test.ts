@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { addDays, dateText, dayEnd, dayOf, dayStart, dayTitle, timeText } from './sofia-time';
+import {
+  addDays,
+  dateText,
+  dayEnd,
+  dayOf,
+  dayStart,
+  dayTitle,
+  instantAt,
+  timeText,
+} from './sofia-time';
 
 const HOUR = 3_600_000;
 
@@ -30,6 +39,17 @@ describe('Sofia time', () => {
 
     expect(dayStart(day).toISOString()).toBe(start);
     expect(length / HOUR).toBe(hours);
+  });
+
+  it.each([
+    ['a normal day', '2026-11-24', '2026-11-24T16:00:00.000Z'],
+    ['the day the clocks go back', '2026-10-25', '2026-10-25T16:00:00.000Z'],
+    ['the day the clocks go forward', '2027-03-28', '2027-03-28T15:00:00.000Z'],
+  ])('finds 18:00 in Sofia on %s', (_, day, instant) => {
+    const found = instantAt(day, 18 * 60);
+
+    expect(found.toISOString()).toBe(instant);
+    expect([dayOf(found), timeText(found)]).toEqual([day, '18:00']);
   });
 
   it('counts days across the end of a month', () => {

@@ -35,6 +35,9 @@
       },
       "displayName": {
         "Size": "Use 60 characters or fewer."
+      },
+      "note": {
+        "Size": "Use 300 characters or fewer."
       }
     },
     "credentials": "Wrong email or password.",
@@ -249,5 +252,31 @@
     "missingTitle": "This game isn't available",
     "missingText": "It may have been removed, or it is for a group you aren't in.",
     "toGames": "Go to games"
+  },
+  "post": {
+    "title": "Post a game",
+    "format": "Format",
+    "doublesHint": "Doubles are friendly and don't change ratings.",
+    "when": "When",
+    "from": "From",
+    "to": "To",
+    "club": "Club",
+    "chooseClub": "Choose a club",
+    "clubMissing": "Choose a club.",
+    "clubHint": "Book the court with the club, then mark it as booked on the game page.",
+    "search": "Search {count} clubs",
+    "loadingClubs": "Loading clubs",
+    "noClubs": "No clubs match",
+    "otherDistrict": "Other",
+    "level": "Level (NTRP)",
+    "levelHint": "2.5 beginner · 3.5 club player · 4.5 strong",
+    "lowest": "Lowest level",
+    "highest": "Highest level",
+    "group": "Group",
+    "everyone": "Everyone in Sofia",
+    "optional": "Optional",
+    "note": "Note",
+    "notePlaceholder": "Balls provided. I can bring a second can.",
+    "submit": "Post game"
   }
 }
