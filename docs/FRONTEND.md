@@ -62,7 +62,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 
 ## Part 3 – Games feed and game page
 
-- Feed grouped by day, with filters for level, date and minimum reliability, and more games loading on scroll.
+- Feed grouped by day, with filters for level, date, distance and minimum reliability (the whole city until narrowed), and more games loading on scroll.
 - Game page: players, free spots, level, club with its Click&Play link; join, leave and cancel. Leaving or cancelling asks first and says when it is late (under 24 hours).
 - States: open, full, you're in, cancelled; an empty feed offers to post a game.
 
@@ -155,7 +155,6 @@ These are in the mocks and are not built:
 | Sign-in | one form that also creates an account | a new account needs a name, so there are two forms |
 | Sign-in | our own design for the Google button | only Google's own button returns the token the backend checks |
 | Settings | changing the password | not needed for the core loop |
-| Feed | choosing the distance | the backend always uses 5 km around the player's district |
 | Game page | the distance to the club | the game's own data does not have it, so the address stands there |
 | Rankings | each player's district and last rating change | not needed for the core loop |
 

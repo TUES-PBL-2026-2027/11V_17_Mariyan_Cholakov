@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 public class District extends BaseEntity {
 
   // The "centre" column (a PostGIS point) is deliberately not mapped: nothing in Java reads it,
-  // and the 5 km feed uses it only inside native ST_DWithin queries.
+  // and the feed uses it only inside native ST_DWithin queries.
   @Column(nullable = false)
   private String name;
 

@@ -2,11 +2,11 @@ import { useState, type Ref } from 'react';
 import { Chip } from '@/components/Chip';
 import { hasLevelFilter, type FeedFilters } from '@/lib/feed-filters';
 import { t } from '@/lib/messages';
-import { DateSheet, ReliabilitySheet } from './ChoiceSheets';
+import { DateSheet, DistanceSheet, ReliabilitySheet } from './ChoiceSheets';
 import { levelRange } from './game-text';
 import { LevelFilterSheet } from './LevelFilterSheet';
 
-type SheetName = 'level' | 'date' | 'reliability';
+type SheetName = 'level' | 'date' | 'distance' | 'reliability';
 
 interface FilterBarProps {
   ref: Ref<HTMLDivElement>;
@@ -39,9 +39,10 @@ function FilterChip({ name, choice, unset, isOpen, onOpen }: FilterChipProps) {
 }
 
 function chipsFor(filters: FeedFilters) {
-  const { levelMin, levelMax, date, reliability } = filters;
+  const { levelMin, levelMax, date, distance, reliability } = filters;
   const level = hasLevelFilter(filters) ? levelRange(levelMin, levelMax) : null;
   const atLeast = reliability ? t('filters.atLeast', { percent: reliability }) : null;
+  const within = distance ? t('filters.within', { km: distance }) : null;
   return [
     { sheet: 'level', name: t('filters.level'), unset: t('filters.level'), choice: level },
     {
@@ -49,6 +50,12 @@ function chipsFor(filters: FeedFilters) {
       name: t('filters.date'),
       unset: t('filters.anyTime'),
       choice: date && t(`filters.${date}`),
+    },
+    {
+      sheet: 'distance',
+      name: t('filters.distance'),
+      unset: t('filters.distance'),
+      choice: within,
     },
     {
       sheet: 'reliability',
@@ -76,6 +83,7 @@ export function FilterBar({ ref, filters, onChange }: FilterBarProps) {
       </div>
       <LevelFilterSheet {...sheet('level')} />
       <DateSheet {...sheet('date')} />
+      <DistanceSheet {...sheet('distance')} />
       <ReliabilitySheet {...sheet('reliability')} />
     </>
   );

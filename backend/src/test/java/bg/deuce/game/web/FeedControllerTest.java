@@ -66,11 +66,23 @@ class FeedControllerTest {
   }
 
   @Test
-  void feed_listsGameFourKilometresAwayButNotSix() {
+  void feed_withoutDistance_listsTheWholeCity() {
+    // Farther than any club of Sofia is from any district.
+    jdbc.update(
+        "UPDATE clubs SET location = ST_Project(location, 25000, radians(90)) WHERE id = ?",
+        farClub);
+    int near = createGame(ivan, nearClub, start);
+    int far = createGame(ivan, farClub, start.plus(Duration.ofHours(2)));
+
+    assertIds(feed(maria), near, far);
+  }
+
+  @Test
+  void feed_maxDistanceKm_listsGameFourKilometresAwayButNotSix() {
     int near = createGame(ivan, nearClub, start);
     createGame(ivan, farClub, start.plus(Duration.ofHours(2)));
 
-    MvcTestResult response = feed(maria);
+    MvcTestResult response = feed(maria, "maxDistanceKm", "5");
 
     assertThat(response).hasStatusOk();
     assertIds(response, near);
@@ -115,7 +127,6 @@ class FeedControllerTest {
     int groupId = idOf(group);
     int cityGame = createGame(ivan, nearClub, start);
     int groupGame = createGame(ivan, nearClub, start.plus(Duration.ofHours(2)), 3.0, 4.0, groupId);
-    createGame(ivan, farClub, start.plus(Duration.ofHours(4)), 3.0, 4.0, groupId);
 
     assertIds(feed(maria), cityGame);
     MvcTestResult refused = feed(maria, "groupId", String.valueOf(groupId));
@@ -207,6 +218,9 @@ class FeedControllerTest {
     "minReliability, -1",
     "minReliability, 101",
     "minReliability, abc",
+    "maxDistanceKm, 0",
+    "maxDistanceKm, 101",
+    "maxDistanceKm, abc",
     "page, -1",
     "page, 99999999999",
     "size, 0",

@@ -21,7 +21,7 @@ Three containers, each in its own service:
 
 | Service | Image | Notes |
 |---|---|---|
-| `db` | own `db/Dockerfile`, `FROM postgres:16` + PostGIS package | PostGIS is needed for "games within 5 km". `postgis/postgis` is a community image, not a Docker Official Image, so we build on the official `postgres:16` instead. |
+| `db` | own `db/Dockerfile`, `FROM postgres:16` + PostGIS package | PostGIS is needed for the distance to a game. `postgis/postgis` is a community image, not a Docker Official Image, so we build on the official `postgres:16` instead. |
 | `backend` | own `backend/Dockerfile` | Spring Boot API |
 | `frontend` | own `frontend/Dockerfile` | Next.js |
 

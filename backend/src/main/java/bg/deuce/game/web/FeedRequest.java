@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 /** The query string of the feed. Everything is optional. */
-// "near=me" is the only mode: the feed is always around the caller's own district.
+// "near=me" is the only mode: distances are always measured from the caller's own district.
 public record FeedRequest(
     @Pattern(regexp = "me") String near,
     BigDecimal levelMin,
@@ -15,10 +15,12 @@ public record FeedRequest(
     Instant to,
     Long groupId,
     Integer minReliability,
+    Integer maxDistanceKm,
     Integer page,
     Integer size) {
 
   FeedFilter toFilter() {
-    return new FeedFilter(levelMin, levelMax, from, to, groupId, minReliability, page, size);
+    return new FeedFilter(
+        levelMin, levelMax, from, to, groupId, minReliability, maxDistanceKm, page, size);
   }
 }

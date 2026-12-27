@@ -18,7 +18,7 @@ class FeedRulesTest {
   @Test
   void check_nothingGiven_fillsDefaults() {
     FeedFilter filter =
-        FeedRules.check(new FeedFilter(null, null, null, null, null, null, null, null));
+        FeedRules.check(new FeedFilter(null, null, null, null, null, null, null, null, null));
 
     assertThat(filter.levelMin()).isEqualByComparingTo("2.5");
     assertThat(filter.levelMax()).isEqualByComparingTo("5.0");
@@ -32,20 +32,21 @@ class FeedRulesTest {
   void check_levelsInTheWrongOrder_throws() {
     FeedFilter filter =
         new FeedFilter(
-            new BigDecimal("4.0"), new BigDecimal("3.0"), null, null, null, null, null, null);
+            new BigDecimal("4.0"), new BigDecimal("3.0"), null, null, null, null, null, null, null);
 
     assertRefused(filter);
   }
 
   @Test
   void check_fromAfterTo_throws() {
-    assertRefused(new FeedFilter(null, null, DAY.plusSeconds(1), DAY, null, null, null, null));
+    assertRefused(
+        new FeedFilter(null, null, DAY.plusSeconds(1), DAY, null, null, null, null, null));
   }
 
   @Test
   void check_datesOutOfRange_throws() {
-    assertRefused(new FeedFilter(null, null, Instant.MAX, null, null, null, null, null));
-    assertRefused(new FeedFilter(null, null, null, Instant.MIN, null, null, null, null));
+    assertRefused(new FeedFilter(null, null, Instant.MAX, null, null, null, null, null, null));
+    assertRefused(new FeedFilter(null, null, null, Instant.MIN, null, null, null, null, null));
   }
 
   @Test
@@ -70,7 +71,7 @@ class FeedRulesTest {
   }
 
   private static FeedFilter withMinReliability(Integer minReliability) {
-    return new FeedFilter(null, null, null, null, null, minReliability, null, null);
+    return new FeedFilter(null, null, null, null, null, minReliability, null, null, null);
   }
 
   private static void assertRefused(FeedFilter filter) {

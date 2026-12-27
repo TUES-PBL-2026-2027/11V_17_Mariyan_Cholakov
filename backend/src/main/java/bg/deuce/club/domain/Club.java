@@ -28,7 +28,7 @@ public class Club extends BaseEntity {
   private District district;
 
   // The "location" column (a PostGIS point) is deliberately not mapped: nothing in Java reads it,
-  // and the 5 km feed uses it only inside native ST_DWithin queries.
+  // and the feed uses it only inside native ST_DWithin queries.
 
   protected Club() {
     // Required by JPA.

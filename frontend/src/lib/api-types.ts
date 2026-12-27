@@ -80,6 +80,7 @@ export interface FeedFilter {
   to?: string;
   groupId?: number;
   minReliability?: number;
+  maxDistanceKm?: number;
   page?: number;
   size?: number;
 }

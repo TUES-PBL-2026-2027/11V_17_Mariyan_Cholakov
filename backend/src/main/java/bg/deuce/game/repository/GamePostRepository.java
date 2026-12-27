@@ -27,7 +27,8 @@ public interface GamePostRepository extends JpaRepository<GamePost, Long> {
 
   Optional<GamePost> findByShareCode(String shareCode);
 
-  // The open games within reach of the district's centre that the user may see. One query returns
+  // The open games within the asked distance of the district's centre that the user may see. One
+  // query returns
   // everything a page shows. The status is written out, not passed in, so that the partial index on
   // open games can be used. Games whose author's reliability is below the filter are left out.
   @Query(

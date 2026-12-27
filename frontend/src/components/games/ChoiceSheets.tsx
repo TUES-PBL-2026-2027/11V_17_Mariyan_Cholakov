@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { RadioRow } from '@/components/RadioRow';
 import { Sheet } from '@/components/Sheet';
-import { DATE_CHOICES, RELIABILITY_CHOICES } from '@/lib/feed-filters';
+import { DATE_CHOICES, DISTANCE_CHOICES, RELIABILITY_CHOICES } from '@/lib/feed-filters';
 import { t } from '@/lib/messages';
 import { useClosingChoice } from '@/lib/useClosingChoice';
 import type { FilterSheetProps } from './LevelFilterSheet';
@@ -59,6 +59,23 @@ export function DateSheet({ filters, onChange, ...sheet }: FilterSheetProps) {
       choices={choices}
       value={filters.date}
       onChange={(date) => onChange({ ...filters, date })}
+    />
+  );
+}
+
+export function DistanceSheet({ filters, onChange, ...sheet }: FilterSheetProps) {
+  const choices = [
+    { value: null, label: t('filters.anyDistance') },
+    ...DISTANCE_CHOICES.map((value) => ({ value, label: t('filters.within', { km: value }) })),
+  ];
+  return (
+    <ChoiceSheet<number | null>
+      {...sheet}
+      title={t('filters.distance')}
+      note={t('filters.distanceNote')}
+      choices={choices}
+      value={filters.distance}
+      onChange={(distance) => onChange({ ...filters, distance })}
     />
   );
 }

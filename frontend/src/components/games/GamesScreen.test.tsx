@@ -210,11 +210,11 @@ describe('GamesScreen', () => {
     expect(listGames).toHaveBeenLastCalledWith({ levelMin: 4, levelMax: 5, page: 0 });
   });
 
-  it('offers to post a game when there is none near', async () => {
+  it('offers to post a game when there is none', async () => {
     vi.mocked(listGames).mockResolvedValue(page([]));
     renderScreen();
 
-    expect(await screen.findByRole('heading', { name: 'No games near you yet' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'No games yet' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Post a game' })).toHaveAttribute('href', '/games/new');
   });
 

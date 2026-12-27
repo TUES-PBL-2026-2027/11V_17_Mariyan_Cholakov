@@ -9,12 +9,14 @@ public record FeedSearch(Long userId, Long districtId, Instant now, FeedFilter f
   // Ids start at 1, and the service refuses a group the caller is not in.
   static final long ANY_GROUP = 0;
 
+  private static final int METERS_IN_KM = 1_000;
+
   public long groupIdOrAny() {
     return filter.groupId() == null ? ANY_GROUP : filter.groupId();
   }
 
   public int radiusMeters() {
-    return FeedRules.NEARBY_RADIUS_METERS;
+    return filter.maxDistanceKm() * METERS_IN_KM;
   }
 
   // One row more than the page shows tells whether another page follows, without a count query.

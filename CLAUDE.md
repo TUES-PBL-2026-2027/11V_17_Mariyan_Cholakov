@@ -80,7 +80,7 @@ reliability_events, notifications
 PostgreSQL features to use on purpose:
 - An `EXCLUDE USING gist (tournament_id WITH =, court_label WITH =, tstzrange(starts_at, ends_at) WITH &&)` constraint on tournament matches, so the database itself refuses two matches on one court at once
 - Window functions (`RANK() OVER (PARTITION BY ...)`) for every leaderboard
-- PostGIS for "games within 5 km"
+- PostGIS for the distance to a game and "games within N km"
 - Partial indexes, for example on open game posts only
 
 ## Plan (4 weeks)

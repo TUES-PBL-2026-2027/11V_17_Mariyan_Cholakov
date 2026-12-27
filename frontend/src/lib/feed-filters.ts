@@ -3,6 +3,7 @@ import { NTRP_LEVELS, NTRP_MAX, NTRP_MIN } from './limits';
 import { addDays, dayEnd, dayOf, dayStart, weekdayOf } from './sofia-time';
 
 export const DATE_CHOICES = ['today', 'tomorrow', 'weekend', 'week'] as const;
+export const DISTANCE_CHOICES = [5, 10, 20] as const;
 export const RELIABILITY_CHOICES = [70, 80, 90] as const;
 
 const SATURDAY = 6;
@@ -16,6 +17,8 @@ export interface FeedFilters {
   levelMin: number;
   levelMax: number;
   date: DateChoice | null;
+  /** In kilometres from the centre of the player's district. Null is the whole city. */
+  distance: number | null;
   reliability: number | null;
 }
 
@@ -23,6 +26,7 @@ export const NO_FILTERS: FeedFilters = {
   levelMin: NTRP_MIN,
   levelMax: NTRP_MAX,
   date: null,
+  distance: null,
   reliability: null,
 };
 
@@ -46,17 +50,19 @@ export function readFilters(params: Pick<URLSearchParams, 'get'>): FeedFilters {
   return {
     ...readLevels(params),
     date: oneOf(DATE_CHOICES, params.get('date')),
+    distance: oneOf(DISTANCE_CHOICES, params.get('distance')),
     reliability: oneOf(RELIABILITY_CHOICES, params.get('reliability')),
   };
 }
 
 /** The query string that keeps the filters in the address, empty when none is set. */
 export function filterQuery(filters: FeedFilters): string {
-  const { levelMin, levelMax, date, reliability } = filters;
+  const { levelMin, levelMax, date, distance, reliability } = filters;
   const query = new URLSearchParams();
   if (levelMin !== NTRP_MIN) query.set('levelMin', String(levelMin));
   if (levelMax !== NTRP_MAX) query.set('levelMax', String(levelMax));
   if (date) query.set('date', date);
+  if (distance) query.set('distance', String(distance));
   if (reliability) query.set('reliability', String(reliability));
   return query.toString();
 }
@@ -82,10 +88,11 @@ function dateRange(choice: DateChoice | null, now: Date): Pick<FeedFilter, 'from
 }
 
 export function toFeedFilter(filters: FeedFilters, now: Date): FeedFilter {
-  const { levelMin, levelMax, date, reliability } = filters;
+  const { levelMin, levelMax, date, distance, reliability } = filters;
   return {
     ...(hasLevelFilter(filters) && { levelMin, levelMax }),
     ...dateRange(date, now),
+    ...(distance && { maxDistanceKm: distance }),
     ...(reliability && { minReliability: reliability }),
   };
 }

@@ -9,7 +9,10 @@ import java.time.Instant;
 /** Which filters the feed accepts and what stands in for the ones left out. */
 public final class FeedRules {
 
-  public static final int NEARBY_RADIUS_METERS = 5_000;
+  public static final int MIN_DISTANCE_KM = 1;
+
+  // Wider than Sofia, so it is the same as no limit and the query needs no special case.
+  public static final int MAX_DISTANCE_KM = 100;
 
   // Far beyond any real game, and well inside what a timestamp column can hold.
   public static final Instant EARLIEST_DATE = Instant.parse("2000-01-01T00:00:00Z");
@@ -37,6 +40,7 @@ public final class FeedRules {
         to,
         filter.groupId(),
         minReliability(filter.minReliability()),
+        maxDistanceKm(filter.maxDistanceKm()),
         paging.page(),
         paging.size());
   }
@@ -50,6 +54,17 @@ public final class FeedRules {
       throw new InvalidFeedFilterException(
           "The reliability must be between %d and %d"
               .formatted(PlayerProfile.MIN_RELIABILITY, PlayerProfile.MAX_RELIABILITY));
+    }
+    return requested;
+  }
+
+  private static int maxDistanceKm(Integer requested) {
+    if (requested == null) {
+      return MAX_DISTANCE_KM;
+    }
+    if (requested < MIN_DISTANCE_KM || requested > MAX_DISTANCE_KM) {
+      throw new InvalidFeedFilterException(
+          "The distance must be between %d and %d km".formatted(MIN_DISTANCE_KM, MAX_DISTANCE_KM));
     }
     return requested;
   }
