@@ -4,10 +4,22 @@ import { configureApi, listDistricts, login, register, saveProfile } from '../sr
 const BIRTH_YEAR = 1990;
 const NTRP = 3.5;
 
-async function addProfile(baseUrl: string, credentials: { email: string; password: string }) {
+export interface Credentials {
+  email: string;
+  password: string;
+}
+
+/** Makes the client's next calls as this player. The client is shared, so one player at a time. */
+export async function actAs(baseUrl: string, credentials: Credentials) {
+  configureApi({ baseUrl });
   const { token } = await login(credentials);
   configureApi({ baseUrl, getToken: () => token });
-  const [district] = await listDistricts();
+}
+
+async function addProfile(baseUrl: string, credentials: Credentials, districtName?: string) {
+  await actAs(baseUrl, credentials);
+  const districts = await listDistricts();
+  const district = districtName ? districts.find((one) => one.name === districtName) : districts[0];
   if (!district) throw new Error('The test backend has no districts');
   await saveProfile({ districtId: district.id, ntrp: NTRP, birthYear: BIRTH_YEAR });
 }
@@ -16,10 +28,13 @@ async function addProfile(baseUrl: string, credentials: { email: string; passwor
  * Registers a new player through the app's own client and returns how to sign in as them.
  * Without a profile they still have onboarding ahead.
  */
-export async function createUser(baseUrl: string, { withProfile = true } = {}) {
+export async function createUser(
+  baseUrl: string,
+  { withProfile = true, district }: { withProfile?: boolean; district?: string } = {},
+) {
   configureApi({ baseUrl });
   const credentials = { email: `e2e-${randomUUID()}@example.com`, password: randomUUID() };
   await register({ ...credentials, displayName: 'E2E player' });
-  if (withProfile) await addProfile(baseUrl, credentials);
+  if (withProfile) await addProfile(baseUrl, credentials, district);
   return credentials;
 }

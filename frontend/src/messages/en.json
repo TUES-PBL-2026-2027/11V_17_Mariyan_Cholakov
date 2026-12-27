@@ -71,8 +71,25 @@
   },
   "games": {
     "title": "Games",
-    "emptyTitle": "No games yet",
-    "emptyText": "Games near you will show up here."
+    "profile": "Your profile",
+    "loading": "Loading games",
+    "levels": "{min}–{max}",
+    "distance": "{km} km",
+    "doubles": "Doubles",
+    "group": "Group",
+    "join": "Join",
+    "joinGame": "{club}, {date} at {time}",
+    "joined": "You're in",
+    "full": "Full",
+    "closed": "Closed",
+    "more": "Load more",
+    "end": "No more games.",
+    "emptyTitle": "No games near you yet",
+    "emptyText": "This list covers clubs within 5 km of your district.",
+    "post": "Post a game",
+    "noMatchTitle": "No games match",
+    "noMatchText": "Try other filters or clear them.",
+    "clear": "Clear filters"
   },
   "account": {
     "retry": "Try again"
@@ -159,5 +176,26 @@
     "save": "Save",
     "saved": "Saved",
     "conflict": "Your profile was not saved. Press Save again."
+  },
+  "filters": {
+    "level": "Level",
+    "date": "Date",
+    "anyTime": "Any time",
+    "reliability": "Reliability",
+    "from": "From",
+    "to": "To",
+    "anyLevel": "Any level",
+    "anyReliability": "Any",
+    "atLeast": "{percent}%+",
+    "reliabilityNote": "About the player who posted the game.",
+    "done": "Done",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "weekend": "This weekend",
+    "week": "Next 7 days"
+  },
+  "days": {
+    "today": "Today",
+    "tomorrow": "Tomorrow"
   }
 }

@@ -67,3 +67,84 @@ export interface DistrictSummary {
   id: number;
   name: string;
 }
+
+export type GameFormat = 'SINGLES' | 'DOUBLES';
+
+export type GameStatus = 'OPEN' | 'FULL' | 'CANCELLED';
+
+/** What the feed is narrowed by; the dates are ISO instants and both ends count. */
+export interface FeedFilter {
+  levelMin?: number;
+  levelMax?: number;
+  from?: string;
+  to?: string;
+  groupId?: number;
+  minReliability?: number;
+  page?: number;
+  size?: number;
+}
+
+export interface FeedItem {
+  id: number;
+  clubId: number;
+  clubName: string;
+  format: GameFormat;
+  startsAt: string;
+  endsAt: string;
+  levelMin: number;
+  levelMax: number;
+  freeSpots: number;
+  capacity: number;
+  groupId: number | null;
+  courtBooked: boolean;
+  joined: boolean;
+  distanceKm: number;
+}
+
+export interface FeedPage {
+  items: FeedItem[];
+  page: number;
+  size: number;
+  hasNext: boolean;
+}
+
+export interface Player {
+  userId: number;
+  displayName: string;
+  ntrp: number | null;
+  rating: number | null;
+  provisional: boolean;
+  reliability: number | null;
+}
+
+export interface GameDetails {
+  id: number;
+  authorId: number;
+  groupId: number | null;
+  clubId: number;
+  clubName: string;
+  format: GameFormat;
+  startsAt: string;
+  endsAt: string;
+  levelMin: number;
+  levelMax: number;
+  status: GameStatus;
+  courtBooked: boolean;
+  note: string | null;
+  shareCode: string;
+  capacity: number;
+  freeSpots: number;
+  participants: Player[];
+}
+
+export interface CreateGameRequest {
+  clubId: number;
+  groupId?: number;
+  format: GameFormat;
+  startsAt: string;
+  endsAt: string;
+  levelMin: number;
+  levelMax: number;
+  courtBooked?: boolean;
+  note?: string;
+}

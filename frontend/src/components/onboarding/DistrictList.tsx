@@ -1,5 +1,5 @@
 import { LoadError } from '@/components/LoadError';
-import { Radio } from '@/components/Radio';
+import { RadioRow } from '@/components/RadioRow';
 import type { DistrictSummary } from '@/lib/api';
 import { t } from '@/lib/messages';
 import { sortByName } from '@/lib/sort-by-name';
@@ -20,13 +20,9 @@ function Options({ list, value, onChange }: OptionsProps) {
     <fieldset className="min-w-0">
       <legend className="sr-only">{t('district.legend')}</legend>
       {sorted.map(({ id, name }) => (
-        <label
-          key={id}
-          className="flex min-h-13 scroll-mb-24 cursor-pointer items-center justify-between gap-3 border-b border-line py-2 wrap-anywhere last:border-b-0"
-        >
+        <RadioRow key={id} name="district" isChecked={id === value} onChange={() => onChange(id)}>
           {name}
-          <Radio name="district" checked={id === value} onChange={() => onChange(id)} />
-        </label>
+        </RadioRow>
       ))}
     </fieldset>
   );

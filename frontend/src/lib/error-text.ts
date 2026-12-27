@@ -16,11 +16,16 @@ const FIELD_TEXTS = new Map<string, MessageKey>([
   ['typeMismatch', 'errors.field.format'],
 ]);
 
+// The server writes most of its sentences without a full stop.
+function asSentence(text: string): string {
+  return /[.?!]$/.test(text) ? text : `${text}.`;
+}
+
 /** A sentence for the player. An ApiError's message is not one, only its detail is. */
 export function errorText(error: unknown): string {
   if (!(error instanceof ApiError)) return t('errors.unknown');
   if (error.status === NETWORK_ERROR_STATUS) return t('errors.network');
-  return error.detail ?? t('errors.unknown');
+  return error.detail ? asSentence(error.detail) : t('errors.unknown');
 }
 
 /** The sentence of a status is preferred over the server's, so that it can be translated. */

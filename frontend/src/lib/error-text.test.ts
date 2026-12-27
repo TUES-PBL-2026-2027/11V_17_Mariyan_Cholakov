@@ -8,6 +8,11 @@ describe('errorText', () => {
   it.each([
     ["the API's detail", new ApiError(409, { detail: 'The game is full.' }), 'The game is full.'],
     [
+      "the API's detail as a sentence",
+      new ApiError(409, { detail: 'This game is full' }),
+      'This game is full.',
+    ],
+    [
       'a text of its own when no answer arrived',
       new ApiError(NETWORK_ERROR_STATUS, { title: 'Server unreachable' }),
       "Can't reach the server. Check your connection and try again.",
@@ -56,6 +61,6 @@ describe('statusErrorText', () => {
     expect(statusErrorText(refused, { 401: 'errors.credentials' })).toBe(
       'Wrong email or password.',
     );
-    expect(statusErrorText(refused, {})).toBe('Server sentence');
+    expect(statusErrorText(refused, {})).toBe('Server sentence.');
   });
 });

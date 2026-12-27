@@ -1,8 +1,12 @@
 import type {
   Account,
   ClubSummary,
+  CreateGameRequest,
   DistrictSummary,
+  FeedFilter,
+  FeedPage,
   FieldProblem,
+  GameDetails,
   GoogleSignInRequest,
   LoginRequest,
   Profile,
@@ -141,4 +145,18 @@ export function listDistricts(): Promise<DistrictSummary[]> {
 export function listClubs(districtId?: number): Promise<ClubSummary[]> {
   const query = districtId === undefined ? '' : `?districtId=${districtId}`;
   return request(`/api/clubs${query}`, { method: 'GET' });
+}
+
+export function listGames(filter: FeedFilter = {}): Promise<FeedPage> {
+  const given = Object.entries(filter).filter(([, value]) => value !== undefined);
+  const query = new URLSearchParams(given.map(([name, value]) => [name, String(value)]));
+  return request(given.length === 0 ? '/api/games' : `/api/games?${query}`, { method: 'GET' });
+}
+
+export function createGame(body: CreateGameRequest): Promise<GameDetails> {
+  return request('/api/games', { method: 'POST', body });
+}
+
+export function joinGame(id: number): Promise<GameDetails> {
+  return request(`/api/games/${id}/join`, { method: 'POST' });
 }

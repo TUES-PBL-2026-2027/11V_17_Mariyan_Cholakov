@@ -1,17 +1,15 @@
 import type { Metadata } from 'next';
-import { EmptyState } from '@/components/EmptyState';
-import { Header } from '@/components/Header';
+import { Suspense } from 'react';
+import { GamesScreen } from '@/components/games/GamesScreen';
 import { t } from '@/lib/messages';
 
 export const metadata: Metadata = { title: t('games.title') };
 
 export default function GamesPage() {
+  // The filters are read from the address, which needs a Suspense boundary to prerender.
   return (
-    <>
-      <Header title={t('games.title')} />
-      <main>
-        <EmptyState title={t('games.emptyTitle')} text={t('games.emptyText')} />
-      </main>
-    </>
+    <Suspense>
+      <GamesScreen />
+    </Suspense>
   );
 }
