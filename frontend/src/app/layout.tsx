@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist } from 'next/font/google';
 import { AppSetup } from '@/components/AppSetup';
-import { t } from '@/lib/messages';
 import { APP_ORIGIN } from '@/lib/origins';
 import { SESSION_SCRIPT } from '@/lib/session-script';
+import { SITE_METADATA } from '@/lib/site-metadata';
 import { THEME_SCRIPT } from '@/lib/theme-script';
 import './globals.css';
 
@@ -15,8 +15,7 @@ const THEME_COLOR = '#F7F3EB';
 export const metadata: Metadata = {
   // Chat apps only follow absolute addresses, such as the preview image's.
   metadataBase: new URL(APP_ORIGIN),
-  title: t('app.name'),
-  description: t('app.description'),
+  ...SITE_METADATA,
 };
 
 export const viewport: Viewport = {

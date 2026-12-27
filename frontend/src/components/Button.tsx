@@ -15,6 +15,8 @@ const VARIANTS = {
 const SIZES = {
   small: 'min-h-11 min-w-11 px-[18px] text-secondary',
   large: 'min-h-[52px] w-full px-5 text-body',
+  /** A square for one icon, as tall as a large button. */
+  icon: 'size-[52px]',
 };
 
 interface CommonProps {
@@ -31,6 +33,8 @@ interface ActionProps extends CommonProps {
   onClick?: () => void;
   disabled?: boolean;
   isPending?: boolean;
+  /** The name of a button that shows only an icon. */
+  label?: string;
 }
 
 interface LinkProps extends CommonProps {
@@ -41,6 +45,7 @@ interface LinkProps extends CommonProps {
   onClick?: never;
   disabled?: never;
   isPending?: never;
+  label?: never;
 }
 
 export type ButtonProps = ActionProps | LinkProps;
@@ -61,13 +66,14 @@ function block(event: MouseEvent) {
 }
 
 function ActionButton(props: ActionProps) {
-  const { type = 'button', onClick, disabled, isPending, children } = props;
+  const { type = 'button', onClick, disabled, isPending, label, children } = props;
   return (
     <>
       <button
         type={type}
         className={classesFor(props)}
         disabled={disabled}
+        aria-label={label}
         aria-disabled={isPending || undefined}
         aria-busy={isPending || undefined}
         onClick={isPending ? block : onClick}

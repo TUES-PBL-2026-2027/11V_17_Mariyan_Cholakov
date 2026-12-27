@@ -79,8 +79,9 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 ## Part 5 – Share links
 
 - `/g/{shareCode}`: works signed out, with the Join button leading through sign-in and back.
-- `generateMetadata` and a 1200×630 image route draw the card: day, time, club, level, free spots. This is the only server-rendered part.
-- The game page gets a share button. It uses the phone's share sheet, or copies the link where there is none.
+- `generateMetadata` writes the tags, and the route `/g/{code}/card.jpg` draws the 1200×630 card: day, time, club, level, free spots. This is the only server-rendered part.
+- Every other address carries the site's own card, a fixed picture.
+- The game page gets a share button. It uses the phone's share sheet, copies the link where there is none, and shows it where it can't be copied.
 
 **Tests:** the page's HTML contains the right title and image tags without JavaScript; an unknown code shows the 404 screen.
 
@@ -133,7 +134,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 
 - Manifest, icons and install; an offline screen.
 - Accessibility pass: keyboard, screen-reader labels, contrast, 44px targets, reduced motion.
-- 404 and error screens. Checked on a real iPhone and a real Android phone.
+- Error screens (the 404 screen came with Part 5). Checked on a real iPhone and a real Android phone.
 - Playwright runs the core loop with two users, from sign-up to the ranking change.
 
 ## Bonus – Tournaments
@@ -157,6 +158,7 @@ These are in the mocks and are not built:
 | Settings | changing the password | not needed for the core loop |
 | Game page | the distance to the club | the game's own data does not have it, so the address stands there |
 | Link preview | the distance, the host, their rating and their avatar | anyone with the link sees it, so only the public preview's data is on it |
+| Game page | the "What your group sees" preview | the share sheet and the chat show it |
 | Post a game | a game longer than an hour (the mock shows 18:00 – 19:30) | the backend's limit is one hour |
 | Choose club | nearest first with distances, Click&Play links | clubs come grouped by district, the API has no distance here and no club has a booking link yet |
 | Rankings | each player's district and last rating change | not needed for the core loop |
@@ -172,7 +174,7 @@ These are in the mocks and are not built:
 | 2 Onboarding and settings | ☑ |
 | 3 Games feed and game page | ☑ |
 | 4 Post a game | ☑ |
-| 5 Share links | ☐ |
+| 5 Share links | ☑ |
 | 6 Groups | ☐ |
 | 7 Scores | ☐ |
 | 8 Disputes and past results | ☐ |

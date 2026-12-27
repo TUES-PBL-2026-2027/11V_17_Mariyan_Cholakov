@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "Deuce",
-    "description": "Find a game of tennis with players at your level."
+    "description": "Find a game of tennis with players at your level.",
+    "imageAlt": "Deuce. Find your next game."
   },
   "nav": {
     "label": "Main",
@@ -241,6 +242,11 @@
     "started": "This game has already started.",
     "cancelled": "This game was cancelled.",
     "cancelledBar": "Nobody can join a cancelled game.",
+    "share": "Share this game",
+    "shareLink": "Share link",
+    "shareText": "{format} on {weekday} {date} at {time}, anyone {range}?",
+    "linkCopied": "Link copied",
+    "copyByHand": "Copy this link to share it:",
     "leftDone": "You left the game.",
     "cancelDone": "The game was cancelled.",
     "leaveTitle": "Leave this game?",

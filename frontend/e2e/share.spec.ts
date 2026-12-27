@@ -2,18 +2,15 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { dateText, dayOf, shortWeekday, timeText } from '../src/lib/sofia-time';
-import { CLUB, DISTRICT, expectNoOverflow, postGame } from './feed';
+import { CLUB, DISTRICT, expectNoOverflow, postUpcomingGame } from './feed';
 import { createUser, type Credentials } from './users';
 
-// Far enough ahead that no game starts while its test runs.
-const START_DELAY = 3 * 60 * 60_000;
 const MAX_IMAGE_BYTES = 300 * 1024;
 const NARROW = { width: 320, height: 568 };
 
 async function share(baseUrl: string) {
-  const startsAt = Date.now() + START_DELAY;
-  const game = await postGame(baseUrl, { startsAt });
-  return { ...game, startsAt: new Date(startsAt).toISOString(), path: `/g/${game.shareCode}` };
+  const game = await postUpcomingGame(baseUrl);
+  return { ...game, path: `/g/${game.shareCode}` };
 }
 
 async function headOf(request: APIRequestContext, path: string) {
@@ -22,8 +19,25 @@ async function headOf(request: APIRequestContext, path: string) {
   return html.slice(0, html.indexOf('</head>'));
 }
 
-const tag = (head: string, name: string) =>
-  head.match(new RegExp(`(?:name|property)="${name}" content="([^"]*)"`))?.[1];
+const tags = (head: string, name: string) =>
+  [...head.matchAll(new RegExp(`(?:name|property)="${name}" content="([^"]*)"`, 'g'))].map(
+    (found) => found[1]!,
+  );
+
+const tag = (head: string, name: string) => tags(head, name)[0];
+
+const PREVIEW_TAGS = ['og:title', 'og:description', 'og:image', 'twitter:image'];
+
+async function expectPicture(request: APIRequestContext, address: string) {
+  const picture = await request.get(address);
+  expect(picture.status()).toBe(200);
+  expect(picture.headers()['content-type']).toBe('image/jpeg');
+  const bytes = await picture.body();
+  const size = { format: 'jpeg', width: 1200, height: 630 };
+  expect(await sharp(bytes).metadata()).toMatchObject(size);
+  expect(bytes.byteLength).toBeLessThan(MAX_IMAGE_BYTES);
+  return picture;
+}
 
 test('the first HTML carries the tags of the preview, and the picture', async ({
   request,
@@ -35,24 +49,31 @@ test('the first HTML carries the tags of the preview, and the picture', async ({
 
   const head = await headOf(request, path);
   const image = tag(head, 'og:image')!;
-  const picture = await request.get(image);
 
   expect(head).toContain(`<title>${title}</title>`);
   expect(tag(head, 'og:title')).toBe(title);
   expect(tag(head, 'og:description')).toBe(`${CLUB} · Level 3.5 · 1 spot open`);
   expect(image).toBe(`${baseURL}${path}/card.jpg`);
   expect(tag(head, 'twitter:image')).toBe(image);
-  expect(picture.status()).toBe(200);
-  expect(picture.headers()['content-type']).toBe('image/jpeg');
+  for (const name of PREVIEW_TAGS) expect(tags(head, name)).toHaveLength(1);
+  const picture = await expectPicture(request, image);
   expect(picture.headers()['cache-control']).toBe('public, max-age=300');
-  const bytes = await picture.body();
-  expect(await sharp(bytes).metadata()).toMatchObject({
-    format: 'jpeg',
-    width: 1200,
-    height: 630,
-  });
-  expect(bytes.byteLength).toBeLessThan(MAX_IMAGE_BYTES);
 });
+
+for (const path of ['/', '/login']) {
+  test(`${path} carries the site's own preview`, async ({ request, baseURL }) => {
+    const head = await headOf(request, path);
+    const image = tag(head, 'og:image')!;
+
+    expect(tag(head, 'og:title')).toBe('Deuce');
+    expect(tag(head, 'og:site_name')).toBe('Deuce');
+    expect(tag(head, 'og:description')).toBe('Find a game of tennis with players at your level.');
+    expect(image.startsWith(`${baseURL}/_next/static/`)).toBe(true);
+    expect(tag(head, 'twitter:image')).toBe(image);
+    for (const name of PREVIEW_TAGS) expect(tags(head, name)).toHaveLength(1);
+    await expectPicture(request, image);
+  });
+}
 
 test('an unknown code is not found, as a page and as a picture', async ({ page, request }) => {
   const response = await page.goto('/g/unknown0000');

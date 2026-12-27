@@ -1,15 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '@/components/Button';
-import { ErrorMessage } from '@/components/ErrorMessage';
-import { JoinedStatus } from '@/components/games/JoinedStatus';
 import { useJoin } from '@/components/games/useJoin';
 import { PinnedBar } from '@/components/PinnedBar';
 import type { GameDetails } from '@/lib/api';
 import { isLateNotice } from '@/lib/late-notice';
 import { t } from '@/lib/messages';
+import { BarContent, type BarJoin } from './BarContent';
 import type { BarState } from './bar-state';
 import { ConfirmSheet, type Question } from './ConfirmSheet';
-import { Sentence } from './Sentence';
 
 interface GameBarProps {
   game: GameDetails;
@@ -25,7 +22,9 @@ function useBarFocus() {
   useEffect(() => {
     const bar = ref.current;
     if (!requests || !bar || bar.contains(document.activeElement)) return;
-    bar.querySelector<HTMLElement>('[data-focus], button')?.focus();
+    const targets = bar.querySelectorAll<HTMLElement>('[data-focus], button');
+    // Sharing is never what took the place of Join, Leave or Cancel.
+    [...targets].find((target) => !target.closest('[data-share]'))?.focus();
   }, [requests]);
   const focusBar = () => setRequests((count) => count + 1);
   // For an answer that may come after the player has moved elsewhere.
@@ -40,7 +39,7 @@ function useBarJoin(
   { game, show, reload }: GameBarProps,
   onAnswer: () => void,
   announce: (text: string) => void,
-) {
+): BarJoin {
   const { join, isPending, refusal } = useJoin(game.id, {
     onJoined: (_, answer) => {
       if (!answer) return reload();
@@ -50,61 +49,6 @@ function useBarJoin(
     onRefused: reload,
   });
   return { join: () => void join(onAnswer), isPending, refusal };
-}
-
-type ContentProps = Pick<GameBarProps, 'game' | 'state'> & {
-  join: ReturnType<typeof useBarJoin>;
-  onAsk: () => void;
-};
-
-const SENTENCES = {
-  cancelled: 'game.cancelledBar',
-  started: 'game.started',
-  full: 'game.full',
-} as const;
-
-function JoinOffer({ game, join }: Pick<ContentProps, 'game' | 'join'>) {
-  return (
-    <>
-      {join.refusal && <ErrorMessage>{join.refusal.text}</ErrorMessage>}
-      <Button size="large" isPinned isPending={join.isPending} onClick={join.join}>
-        {t(game.format === 'DOUBLES' ? 'game.joinDoubles' : 'game.join')}
-      </Button>
-    </>
-  );
-}
-
-function BarContent({ game, state, join, onAsk }: ContentProps) {
-  const { refusal } = join;
-  // These refusals say what the bar would say, and the game may not have been read again yet.
-  if (refusal?.effect === 'full' || refusal?.effect === 'closed') {
-    return (
-      <div data-focus tabIndex={-1} className="outline-hidden">
-        <ErrorMessage>{refusal.text}</ErrorMessage>
-      </div>
-    );
-  }
-  if (state === 'join') return <JoinOffer game={game} join={join} />;
-  if (state === 'joined') return <Joined onLeave={onAsk} />;
-  if (state === 'author') {
-    return (
-      <Button variant="danger" size="large" isPinned onClick={onAsk}>
-        {t('game.cancel')}
-      </Button>
-    );
-  }
-  return <Sentence>{t(SENTENCES[state])}</Sentence>;
-}
-
-function Joined({ onLeave }: { onLeave: () => void }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <JoinedStatus data-focus tabIndex={-1} />
-      <Button variant="secondary" onClick={onLeave}>
-        {t('game.leave')}
-      </Button>
-    </div>
-  );
 }
 
 function isCostly({ action, askedAt }: Question, game: GameDetails): boolean {

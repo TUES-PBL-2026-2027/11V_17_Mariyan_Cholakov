@@ -14,6 +14,8 @@ const GAME_MINUTES = 60;
 const PRESS_TIMEOUT = 1000;
 // Short, so that going through many pages stays within the test's time.
 const RETRY_WAIT = 100;
+// Far enough ahead that a game does not start while its test runs.
+const UPCOMING_DELAY = 3 * 60 * MINUTE;
 
 export const soon = () =>
   Date.now() + randomInt(EARLIEST_START_MINUTES, LATEST_START_MINUTES) * MINUTE;
@@ -39,6 +41,13 @@ export async function postGame(baseUrl: string, options: GameOptions = {}) {
     note,
   });
   return { id: game.id, shareCode: game.shareCode, author };
+}
+
+/** A game for tests that need it still to come at their end, with its start as text. */
+export async function postUpcomingGame(baseUrl: string, format: GameOptions['format'] = 'SINGLES') {
+  const startsAt = Date.now() + UPCOMING_DELAY;
+  const game = await postGame(baseUrl, { startsAt, format });
+  return { ...game, startsAt: new Date(startsAt).toISOString() };
 }
 
 export async function logIn(page: Page, { email, password }: Credentials) {
