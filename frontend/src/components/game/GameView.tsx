@@ -43,7 +43,7 @@ export function GameView({ game, seenAt, show, reload }: GameViewProps) {
         {state === 'cancelled' && (
           <p className="mx-4 mt-4 rounded-group bg-fill p-4 font-bold">{t('game.cancelled')}</p>
         )}
-        <GameFacts game={game} />
+        <GameFacts game={game} canBook={state === 'author'} show={show} reload={reload} />
         <PlayerList game={game} hasOpenSpots={!isOver} />
       </main>
       <GameBar game={game} state={state} show={show} reload={reload} />

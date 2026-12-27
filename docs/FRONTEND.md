@@ -72,7 +72,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 
 - Singles or doubles, day, start and end time, club, level range, group (optional), note (optional).
 - The club picker is searchable and grouped by district.
-- After posting, the game page opens with its share link ready. The author can mark the court as booked there.
+- After posting, the game page opens. The author can mark the court as booked there.
 
 **Tests:** a posted game appears in the feed; the API's validation errors show next to the right field.
 
@@ -80,7 +80,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 
 - `/g/{shareCode}`: works signed out, with the Join button leading through sign-in and back.
 - `generateMetadata` and a 1200×630 image route draw the card: day, time, club, level, free spots. This is the only server-rendered part.
-- The share button uses the phone's share sheet, or copies the link where there is none.
+- The game page gets a share button. It uses the phone's share sheet, or copies the link where there is none.
 
 **Tests:** the page's HTML contains the right title and image tags without JavaScript; an unknown code shows the 404 screen.
 
@@ -156,6 +156,8 @@ These are in the mocks and are not built:
 | Sign-in | our own design for the Google button | only Google's own button returns the token the backend checks |
 | Settings | changing the password | not needed for the core loop |
 | Game page | the distance to the club | the game's own data does not have it, so the address stands there |
+| Post a game | a game longer than an hour (the mock shows 18:00 – 19:30) | the backend's limit is one hour |
+| Choose club | nearest first with distances, Click&Play links | clubs come grouped by district, the API has no distance here and no club has a booking link yet |
 | Rankings | each player's district and last rating change | not needed for the core loop |
 
 ---
@@ -168,7 +170,7 @@ These are in the mocks and are not built:
 | 1 Welcome and sign-in | ☑ |
 | 2 Onboarding and settings | ☑ |
 | 3 Games feed and game page | ☑ |
-| 4 Post a game | ☐ |
+| 4 Post a game | ☑ |
 | 5 Share links | ☐ |
 | 6 Groups | ☐ |
 | 7 Scores | ☐ |

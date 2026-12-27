@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CLUB, DISTRICT, expectNoOverflow, findRow, logIn } from './feed';
+import { CLUB, DISTRICT, expectNoOverflow, findRow, logIn, postGame } from './feed';
 import { createUser } from './users';
 
 // The highest level alone, which keeps the games of other tests out of the filtered feed.
@@ -89,6 +89,43 @@ test('the form and the club sheet do not overflow sideways at 320px', async ({ p
   await expectNoOverflow(page);
   const list = page.getByRole('dialog').locator('[tabindex="-1"]');
   expect(await list.evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
+});
+
+test('the author marks the court as booked, and others are only told', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const { id, author } = await postGame(baseURL!);
+  await logIn(page, author);
+  await page.goto(`/games/${id}`);
+
+  await page.getByRole('button', { name: /^Mark as booked/ }).click();
+
+  await expect(page.getByRole('button', { name: /^Undo/ })).toBeFocused();
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Undo/ })).toBeVisible();
+
+  const context = await browser.newContext({ baseURL });
+  const other = await context.newPage();
+  await logIn(other, await newPlayer(baseURL!));
+  await other.goto(`/games/${id}`);
+  await expect(other.getByRole('listitem').getByText('Court booked')).toBeVisible();
+  await expect(other.getByRole('button', { name: /booked|undo/i })).toHaveCount(0);
+  await context.close();
+});
+
+test('the page of the author does not overflow sideways at 320px', async ({ page, baseURL }) => {
+  const { id, author } = await postGame(baseURL!);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await logIn(page, author);
+  await page.goto(`/games/${id}`);
+  await expect(page.getByRole('button', { name: /^Mark as booked/ })).toBeVisible();
+  await expectNoOverflow(page);
+
+  await page.getByRole('button', { name: /^Mark as booked/ }).click();
+  await expect(page.getByRole('button', { name: /^Undo/ })).toBeVisible();
+  await expectNoOverflow(page);
 });
 
 async function drag(page: Page, from: number, to: number) {

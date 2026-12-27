@@ -1,32 +1,14 @@
-import type { ReactNode } from 'react';
 import { useProfile } from '@/components/account/AccountContext';
 import { levelRange } from '@/components/games/game-text';
-import { Icon } from '@/components/Icon';
 import { listClubs, type ClubSummary, type GameDetails } from '@/lib/api';
 import { t } from '@/lib/messages';
 import { timeText } from '@/lib/sofia-time';
 import { useLoad } from '@/lib/useLoad';
+import { CourtFact, type CourtFactProps } from './CourtFact';
+import { Fact } from './Fact';
 
 // The address comes from the database, and a link must not be able to run a script.
 const WEB_ADDRESS = /^https?:\/\//i;
-
-interface FactProps {
-  icon: 'rankings' | 'clock' | 'pin' | 'court';
-  aside?: ReactNode;
-  children: ReactNode;
-}
-
-function Fact({ icon, aside, children }: FactProps) {
-  return (
-    <li className="flex gap-3 border-b border-line py-[1.125rem]">
-      <Icon name={icon} />
-      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <div className="min-w-0 font-bold wrap-anywhere">{children}</div>
-        {aside}
-      </div>
-    </li>
-  );
-}
 
 function LevelFact({ game }: { game: GameDetails }) {
   const ntrp = useProfile().profile?.ntrp;
@@ -63,7 +45,8 @@ function ClubFact({ club }: { club: ClubSummary }) {
   );
 }
 
-export function GameFacts({ game }: { game: GameDetails }) {
+export function GameFacts(props: CourtFactProps) {
+  const { game } = props;
   // Without the clubs only the address is missing, so a failure here is not shown.
   const { result } = useLoad(listClubs);
   const clubs = result && 'value' in result ? result.value : [];
@@ -76,7 +59,7 @@ export function GameFacts({ game }: { game: GameDetails }) {
           {t('game.hours', { from: timeText(game.startsAt), to: timeText(game.endsAt) })}
         </Fact>
         {club && <ClubFact club={club} />}
-        <Fact icon="court">{t(game.courtBooked ? 'game.booked' : 'game.notBooked')}</Fact>
+        <CourtFact {...props} />
       </ul>
       {game.note && (
         <p className="pt-4 whitespace-pre-wrap wrap-anywhere">

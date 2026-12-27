@@ -175,6 +175,10 @@ export function cancelGame(id: number): Promise<GameDetails> {
   return request(`/api/games/${id}/cancel`, { method: 'POST' });
 }
 
+export function setCourtBooked(id: number, booked: boolean): Promise<GameDetails> {
+  return request(`/api/games/${id}/court-booking`, { method: 'PUT', body: { booked } });
+}
+
 export function joinGame(id: number): Promise<GameDetails> {
   return request(`/api/games/${id}/join`, { method: 'POST' });
 }

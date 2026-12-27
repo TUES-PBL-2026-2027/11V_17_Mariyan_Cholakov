@@ -108,7 +108,7 @@ All the code rules are in [`docs/CODING.md`](docs/CODING.md).
 
 ```
 backend/    Spring Boot API (Maven) and Flyway migrations
-frontend/   Next.js app (not started yet)
+frontend/   Next.js app
 docs/       plans, code rules, database schema, design
 ```
 

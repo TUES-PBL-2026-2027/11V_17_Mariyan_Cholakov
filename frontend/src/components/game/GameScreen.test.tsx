@@ -9,6 +9,7 @@ import {
   joinGame,
   leaveGame,
   listClubs,
+  setCourtBooked,
   type GameDetails,
   type Player,
 } from '@/lib/api';
@@ -22,6 +23,7 @@ vi.mock('@/lib/api', async (original) => ({
   leaveGame: vi.fn(),
   cancelGame: vi.fn(),
   listClubs: vi.fn(),
+  setCourtBooked: vi.fn(),
 }));
 
 const ME = 1;
@@ -264,5 +266,87 @@ describe('GameScreen', () => {
 
     expect(screen.getByRole('heading', { name: "This game isn't available" })).toBeVisible();
     expect(getGame).not.toHaveBeenCalled();
+  });
+});
+
+describe('the court booking', () => {
+  const booking = () => screen.queryByRole('button', { name: /^(Mark as booked|Undo)/ });
+  const court = () => screen.getByText(/^Court (booked|not booked yet)$/, { selector: 'div' });
+  const answerAsAsked = () =>
+    vi
+      .mocked(setCourtBooked)
+      .mockImplementation(async (_, courtBooked) => game({ ...MINE, courtBooked }));
+
+  it('is marked and unmarked by the author, keeping the focus and saying so', async () => {
+    answerAsAsked();
+    renderGame(game(MINE));
+    await loaded();
+
+    await userEvent.click(booking()!);
+
+    expect(setCourtBooked).toHaveBeenLastCalledWith(5, true);
+    expect(court()).toHaveTextContent('Court booked');
+    expect(booking()).toHaveAccessibleName('Undo: mark the court as not booked');
+    expect(booking()).toHaveFocus();
+    expect(screen.getByText('Court booked', { selector: '[role="status"]' })).toBeInTheDocument();
+
+    await userEvent.click(booking()!);
+
+    expect(setCourtBooked).toHaveBeenLastCalledWith(5, false);
+    expect(booking()).toHaveAccessibleName('Mark as booked: the court');
+    expect(booking()).toHaveFocus();
+  });
+
+  it('sends one request on a double press', async () => {
+    vi.mocked(setCourtBooked).mockReturnValue(new Promise(() => {}));
+    renderGame(game(MINE));
+    await loaded();
+
+    await userEvent.dblClick(booking()!);
+
+    expect(setCourtBooked).toHaveBeenCalledOnce();
+    expect(booking()).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it.each<[string, Partial<GameDetails>]>([
+    ['another player', {}],
+    ['a player who is in', JOINED],
+    ['the author of a cancelled game', { ...MINE, status: 'CANCELLED' }],
+    ['the author of a started game', { ...MINE, startsAt: inHours(-1) }],
+  ])('is only told to %s', async (_, more) => {
+    renderGame(game({ ...more, courtBooked: true }));
+    await loaded();
+
+    expect(court()).toHaveTextContent('Court booked');
+    expect(booking()).not.toBeInTheDocument();
+  });
+
+  it.each<[string, Partial<GameDetails>]>([
+    ['This game was cancelled', { status: 'CANCELLED' }],
+    ['This game has already started', { startsAt: inHours(-1) }],
+  ])('keeps the reason "%s" once the game is read again', async (detail, now) => {
+    vi.mocked(setCourtBooked).mockRejectedValue(new ApiError(409, { detail }));
+    renderGame(game(MINE));
+    await loaded();
+    vi.mocked(getGame).mockResolvedValue(game({ ...MINE, ...now }));
+
+    await userEvent.click(booking()!);
+
+    expect(getGame).toHaveBeenCalledTimes(2);
+    expect(booking()).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(`${detail}.`);
+    expect(screen.getByRole('alert').parentElement).toHaveFocus();
+  });
+
+  it('keeps the button when the server cannot be reached', async () => {
+    vi.mocked(setCourtBooked).mockRejectedValue(new ApiError(0, {}));
+    renderGame(game(MINE));
+    await loaded();
+
+    await userEvent.click(booking()!);
+
+    expect(screen.getByRole('alert')).toHaveTextContent("Can't reach the server.");
+    expect(court()).toHaveTextContent('Court not booked yet');
+    expect(booking()).toHaveFocus();
   });
 });
