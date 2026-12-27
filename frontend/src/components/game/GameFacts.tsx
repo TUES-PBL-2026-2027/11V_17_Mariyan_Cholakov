@@ -1,10 +1,10 @@
 import { useProfile } from '@/components/account/AccountContext';
 import { hoursText, levelText } from '@/components/games/game-text';
+import { Fact } from '@/components/Fact';
 import { listClubs, type ClubSummary, type GameDetails } from '@/lib/api';
 import { t } from '@/lib/messages';
 import { useLoad } from '@/lib/useLoad';
 import { CourtFact, type CourtFactProps } from './CourtFact';
-import { Fact } from './Fact';
 
 // The address comes from the database, and a link must not be able to run a script.
 const WEB_ADDRESS = /^https?:\/\//i;

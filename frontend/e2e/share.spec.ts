@@ -1,9 +1,17 @@
-import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { dateText, dayOf, shortWeekday, timeText } from '../src/lib/sofia-time';
-import { CLUB, DISTRICT, expectNoOverflow, postUpcomingGame } from './feed';
-import { createUser, type Credentials } from './users';
+import { CLUB, expectNoOverflow, postUpcomingGame } from './feed';
+import { createUser } from './users';
+import {
+  fillRegistration,
+  finishOnboarding,
+  headOf,
+  PREVIEW_TAGS,
+  submitLogin,
+  tag,
+  tags,
+} from './visitor';
 
 const MAX_IMAGE_BYTES = 300 * 1024;
 const NARROW = { width: 320, height: 568 };
@@ -12,21 +20,6 @@ async function share(baseUrl: string) {
   const game = await postUpcomingGame(baseUrl);
   return { ...game, path: `/g/${game.shareCode}` };
 }
-
-async function headOf(request: APIRequestContext, path: string) {
-  const response = await request.get(path);
-  const html = await response.text();
-  return html.slice(0, html.indexOf('</head>'));
-}
-
-const tags = (head: string, name: string) =>
-  [...head.matchAll(new RegExp(`(?:name|property)="${name}" content="([^"]*)"`, 'g'))].map(
-    (found) => found[1]!,
-  );
-
-const tag = (head: string, name: string) => tags(head, name)[0];
-
-const PREVIEW_TAGS = ['og:title', 'og:description', 'og:image', 'twitter:image'];
 
 async function expectPicture(request: APIRequestContext, address: string) {
   const picture = await request.get(address);
@@ -89,22 +82,6 @@ async function expectGamePage(page: Page, id: number) {
   await expect(page.getByRole('button', { name: 'Join this game' })).toBeVisible();
 }
 
-async function fillRegistration(page: Page) {
-  await page.getByLabel('Name').fill('E2E player');
-  await page.getByLabel('Email').fill(`e2e-${randomUUID()}@example.com`);
-  await page.getByLabel('Password').fill(randomUUID());
-  await page.getByRole('button', { name: 'Create account' }).click();
-}
-
-async function finishOnboarding(page: Page) {
-  await page.getByRole('radio', { name: DISTRICT }).check();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('radio', { name: /Club player/ }).check();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByLabel('Year of birth').selectOption('1990');
-  await page.getByRole('button', { name: 'Finish' }).click();
-}
-
 test('a visitor joins by creating an account and lands on the game', async ({ page, baseURL }) => {
   const { id, path } = await share(baseURL!);
   await page.goto(path);
@@ -119,19 +96,13 @@ test('a visitor joins by creating an account and lands on the game', async ({ pa
   await expectGamePage(page, id);
 });
 
-async function logIn(page: Page, { email, password }: Credentials) {
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Log in' }).click();
-}
-
 test('a player with an account logs in and lands on the game', async ({ page, baseURL }) => {
   const { id, path } = await share(baseURL!);
   const user = await createUser(baseURL!);
   await page.goto(path);
   await page.getByRole('link', { name: 'Log in' }).click();
 
-  await logIn(page, user);
+  await submitLogin(page, user);
   await expectGamePage(page, id);
 
   // The share page is still behind, and must not send the player straight back.
@@ -146,7 +117,7 @@ test('a signed-in player goes straight to the game, and Back does not loop', asy
 }) => {
   const { id, path } = await share(baseURL!);
   await page.goto('/login');
-  await logIn(page, await createUser(baseURL!));
+  await submitLogin(page, await createUser(baseURL!));
   await expect(page).toHaveURL('/games');
 
   await page.goto(path);

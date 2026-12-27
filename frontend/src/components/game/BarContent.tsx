@@ -2,10 +2,10 @@ import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { JoinedStatus } from '@/components/games/JoinedStatus';
 import type { useJoin } from '@/components/games/useJoin';
+import { Sentence } from '@/components/Sentence';
 import type { GameDetails } from '@/lib/api';
 import { t } from '@/lib/messages';
 import type { BarState } from './bar-state';
-import { Sentence } from './Sentence';
 import { ShareGameButton, WithShareLink } from './ShareGame';
 
 export interface BarJoin {

@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { Fact } from '@/components/Fact';
 import type { GameDetails } from '@/lib/api';
 import { t } from '@/lib/messages';
-import { Fact } from './Fact';
 import { courtText, useCourtBooking, type CourtBookingListeners } from './useCourtBooking';
 
 export interface CourtFactProps extends CourtBookingListeners {

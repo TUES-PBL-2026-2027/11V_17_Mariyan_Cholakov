@@ -19,7 +19,7 @@ export function GroupField({ value, onChange, error }: GroupFieldProps) {
   return (
     <SelectField
       label={t('post.group')}
-      note={t('post.optional')}
+      note={t('field.optional')}
       value={value ?? ''}
       onChange={(event) => onChange(Number(event.target.value) || null)}
       error={error}

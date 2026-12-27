@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
+import { ShareResult } from '@/components/ShareResult';
 import { formatName, levelRange, startParts } from '@/components/games/game-text';
 import type { GameDetails } from '@/lib/api';
-import { cx } from '@/lib/class-names';
 import { t } from '@/lib/messages';
-import { useShareLink, type ShareOutcome } from './useShareLink';
+import { useShareLink } from '@/lib/useShareLink';
 
 /** The words that go to the group chat above the link's preview. */
 function shareText(game: GameDetails): string {
@@ -25,23 +25,6 @@ function useShareGame(game: GameDetails) {
       url: `${window.location.origin}/g/${game.shareCode}`,
     });
   return { outcome, url, shareGame };
-}
-
-// Always there, because a screen reader only reads what is put into a region it already knows.
-function ShareResult({ outcome, url }: { outcome: ShareOutcome; url: string }) {
-  return (
-    <div role="status" className={cx('col-span-full text-center', outcome === 'idle' && 'sr-only')}>
-      {outcome === 'copied' && (
-        <p className="text-secondary font-semibold text-ink-2">{t('game.linkCopied')}</p>
-      )}
-      {outcome === 'manual' && (
-        <>
-          <p className="text-secondary text-ink-2">{t('game.copyByHand')}</p>
-          <p className="font-semibold wrap-anywhere select-all">{url}</p>
-        </>
-      )}
-    </div>
-  );
 }
 
 /** Sharing as the screen's main action, for the player who is looking for others. */

@@ -1,20 +1,31 @@
 'use client';
 
+import { Button } from '@/components/Button';
+import { FactsSkeleton } from '@/components/FactsSkeleton';
 import { Header } from '@/components/Header';
 import { LoadError } from '@/components/LoadError';
+import { NotAvailable } from '@/components/NotAvailable';
 import { backTarget } from '@/lib/back-target';
 import { t } from '@/lib/messages';
-import { GameSkeleton } from './GameSkeleton';
+import { toId } from '@/lib/route-id';
 import { GameView } from './GameView';
-import { NotAvailable } from './NotAvailable';
 import { useGame } from './useGame';
 
-const POSITIVE_WHOLE_NUMBER = /^[1-9]\d*$/;
+function GameNotAvailable() {
+  return (
+    <NotAvailable
+      header={t('game.tab')}
+      title={t('game.missingTitle')}
+      text={t('game.missingText')}
+      action={<Button href="/games">{t('game.toGames')}</Button>}
+    />
+  );
+}
 
 function LoadingGame({ id }: { id: number }) {
   const { loaded, ...actions } = useGame(id);
   if (loaded && 'game' in loaded) return <GameView {...loaded} {...actions} />;
-  if (loaded?.isMissing) return <NotAvailable />;
+  if (loaded?.isMissing) return <GameNotAvailable />;
   return (
     <>
       <Header title={t('game.tab')} back={backTarget()} />
@@ -24,7 +35,7 @@ function LoadingGame({ id }: { id: number }) {
             <LoadError error={loaded.error} onRetry={actions.retry} />
           </div>
         ) : (
-          <GameSkeleton />
+          <FactsSkeleton label={t('game.loading')} />
         )}
       </main>
     </>
@@ -33,7 +44,6 @@ function LoadingGame({ id }: { id: number }) {
 
 /** `id` is whatever the address says, so it is checked before the server is asked. */
 export function GameScreen({ id }: { id: string }) {
-  const number = Number(id);
-  if (!POSITIVE_WHOLE_NUMBER.test(id) || !Number.isSafeInteger(number)) return <NotAvailable />;
-  return <LoadingGame id={number} />;
+  const number = toId(id);
+  return number === null ? <GameNotAvailable /> : <LoadingGame id={number} />;
 }

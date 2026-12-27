@@ -2,18 +2,21 @@ import type {
   Account,
   ClubSummary,
   CreateGameRequest,
+  CreateGroupRequest,
   DistrictSummary,
   FeedFilter,
   FeedPage,
   FieldProblem,
   GameDetails,
   GoogleSignInRequest,
+  GroupDetails,
   GroupSummary,
   LoginRequest,
   Profile,
   ProblemDetail,
   ProfileRequest,
   PublicGame,
+  PublicGroup,
   RegisterRequest,
   RenameRequest,
   TokenResponse,
@@ -24,6 +27,7 @@ export type * from './api-types';
 /** The status of an ApiError when no response arrived at all. */
 export const NETWORK_ERROR_STATUS = 0;
 export const NOT_FOUND_STATUS = 404;
+export const CONFLICT_STATUS = 409;
 
 const UNAUTHORIZED_STATUS = 401;
 
@@ -155,6 +159,24 @@ export function listClubs(districtId?: number): Promise<ClubSummary[]> {
 
 export function listMyGroups(): Promise<GroupSummary[]> {
   return request('/api/me/groups', { method: 'GET' });
+}
+
+export function createGroup(body: CreateGroupRequest): Promise<GroupDetails> {
+  return request('/api/groups', { method: 'POST', body });
+}
+
+export function getGroup(id: number): Promise<GroupDetails> {
+  return request(`/api/groups/${id}`, { method: 'GET' });
+}
+
+export function joinGroup(inviteCode: string): Promise<GroupDetails> {
+  return request(`/api/groups/join/${encodeURIComponent(inviteCode)}`, { method: 'POST' });
+}
+
+/** Sends no token: it is the preview anyone with the invite link sees. */
+export function getPublicGroup(inviteCode: string, baseUrl?: string): Promise<PublicGroup> {
+  const path = `/api/public/groups/${encodeURIComponent(inviteCode)}`;
+  return request(path, { method: 'GET', isAnonymous: true, baseUrl });
 }
 
 export function listGames(filter: FeedFilter = {}): Promise<FeedPage> {

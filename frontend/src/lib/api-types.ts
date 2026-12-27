@@ -170,3 +170,24 @@ export interface GroupSummary {
   role: GroupRole;
   memberCount: number;
 }
+
+export interface CreateGroupRequest {
+  name: string;
+  description?: string;
+}
+
+/** A group as one of its members sees it. */
+export interface GroupDetails {
+  id: number;
+  name: string;
+  description: string | null;
+  inviteCode: string;
+  memberCount: number;
+  myRole: GroupRole;
+}
+
+/** What anyone holding an invite link may know of its group. */
+export interface PublicGroup {
+  name: string;
+  memberCount: number;
+}

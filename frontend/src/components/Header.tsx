@@ -5,6 +5,8 @@ import { Logo } from './Logo';
 
 interface HeaderProps {
   title: string;
+  /** A line that leads into the title, such as who the title is an invitation to. */
+  eyebrow?: string;
   sub?: ReactNode;
   /** A screen reached from another one shows a back button where the logo would be. */
   back?: { href?: string };
@@ -30,7 +32,7 @@ function Bar({ back, leading, actions }: Pick<HeaderProps, 'back' | 'leading' | 
 }
 
 export function Header(props: HeaderProps) {
-  const { title, sub, children, progress, titleRef } = props;
+  const { title, eyebrow, sub, children, progress, titleRef } = props;
   return (
     <header
       className={cx(
@@ -40,6 +42,7 @@ export function Header(props: HeaderProps) {
     >
       <Bar {...props} />
       {progress}
+      {eyebrow && <p className="mt-0.5 text-secondary">{eyebrow}</p>}
       <h1
         ref={titleRef}
         tabIndex={titleRef ? -1 : undefined}

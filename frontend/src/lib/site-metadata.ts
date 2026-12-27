@@ -8,7 +8,7 @@ import { t } from './messages';
  */
 const title = t('app.name');
 const description = t('app.description');
-const images = [
+export const SITE_IMAGES = [
   {
     url: siteCard.src,
     width: siteCard.width,
@@ -21,6 +21,6 @@ const images = [
 export const SITE_METADATA: Metadata = {
   title,
   description,
-  openGraph: { title, description, type: 'website', siteName: title, images },
-  twitter: { card: 'summary_large_image', title, description, images },
+  openGraph: { title, description, type: 'website', siteName: title, images: SITE_IMAGES },
+  twitter: { card: 'summary_large_image', title, description, images: SITE_IMAGES },
 };

@@ -33,7 +33,7 @@ async function shareOrCopy(link: SharedLink): Promise<ShareOutcome> {
   }
 }
 
-/** Hands a link to the phone's share sheet, or gets it to the player another way. */
+/** Hands a link to the phone's share sheet or clipboard, or gets it to the player another way. */
 export function useShareLink() {
   const [shared, setShared] = useState<{ outcome: ShareOutcome; url: string }>({
     outcome: 'idle',
@@ -41,14 +41,15 @@ export function useShareLink() {
   });
   // A second tap while the sheet is open would fail, and copy behind the sheet's back.
   const isBusy = useRef(false);
-  const share = async (link: SharedLink) => {
+  const deliver = async (url: string, send: () => Promise<ShareOutcome>) => {
     if (isBusy.current) return;
     isBusy.current = true;
     // Emptied first, so that the same answer is read out again.
-    setShared({ outcome: 'idle', url: link.url });
-    const outcome = await shareOrCopy(link);
-    setShared({ outcome, url: link.url });
+    setShared({ outcome: 'idle', url });
+    setShared({ outcome: await send(), url });
     isBusy.current = false;
   };
-  return { ...shared, share };
+  const share = (link: SharedLink) => deliver(link.url, () => shareOrCopy(link));
+  const copy = (url: string) => deliver(url, () => copyLink(url));
+  return { ...shared, share, copy };
 }

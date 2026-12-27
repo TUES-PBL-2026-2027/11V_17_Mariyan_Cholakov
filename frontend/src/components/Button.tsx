@@ -45,7 +45,8 @@ interface LinkProps extends CommonProps {
   onClick?: never;
   disabled?: never;
   isPending?: never;
-  label?: never;
+  /** The name of a link that shows only an icon. */
+  label?: string;
 }
 
 export type ButtonProps = ActionProps | LinkProps;
@@ -104,7 +105,7 @@ export function Button(props: ButtonProps) {
   if (props.href === undefined) return <ActionButton {...props} />;
   const Anchor = props.isFullLoad ? 'a' : Link;
   return (
-    <Anchor href={props.href} className={classesFor(props)}>
+    <Anchor href={props.href} className={classesFor(props)} aria-label={props.label}>
       {props.children}
     </Anchor>
   );

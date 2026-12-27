@@ -1,4 +1,4 @@
-import { Fact } from '@/components/game/Fact';
+import { Fact } from '@/components/Fact';
 import { hoursText, levelText } from '@/components/games/game-text';
 import type { PublicGame } from '@/lib/api';
 import type { ShareState } from '@/lib/share-state';

@@ -2,6 +2,7 @@
 
 import { useProfile } from '@/components/account/AccountContext';
 import { Header } from '@/components/Header';
+import { SubmitBar } from '@/components/SubmitBar';
 import { backTarget } from '@/lib/back-target';
 import { t } from '@/lib/messages';
 import { ClubField } from './ClubField';
@@ -9,7 +10,6 @@ import { FormatField } from './FormatField';
 import { GroupField } from './GroupField';
 import { LevelRangeField } from './LevelRangeField';
 import { NoteField } from './NoteField';
-import { PostBar } from './PostBar';
 import { usePostForm } from './usePostForm';
 import { WhenField } from './WhenField';
 
@@ -42,7 +42,7 @@ function PostForm({ ntrp }: { ntrp: number }) {
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-1 flex-col">
       <Fields {...fields} />
-      <PostBar isPending={isPending} error={fields.failure.formError} />
+      <SubmitBar label={t('post.submit')} isPending={isPending} error={fields.failure.formError} />
     </form>
   );
 }

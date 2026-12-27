@@ -1,11 +1,10 @@
-import { t } from '@/lib/messages';
-
 const ROWS = [1, 2, 3, 4];
 
-export function GameSkeleton() {
+/** Stands for a list of rows while it is loading; the label says what is awaited. */
+export function FactsSkeleton({ label }: { label: string }) {
   return (
     <div role="status" className="px-4 pt-1.5">
-      <span className="sr-only">{t('game.loading')}</span>
+      <span className="sr-only">{label}</span>
       {ROWS.map((row) => (
         <div key={row} aria-hidden="true" className="flex gap-3 border-b border-line py-[1.125rem]">
           <div className="size-6 rounded-small bg-fill" />

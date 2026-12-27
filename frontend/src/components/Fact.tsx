@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Icon } from '@/components/Icon';
+import { Icon } from './Icon';
 
 interface FactProps {
   icon: 'rankings' | 'clock' | 'pin' | 'court' | 'groups';
@@ -7,7 +7,7 @@ interface FactProps {
   children: ReactNode;
 }
 
-/** One row of what there is to know about a game. */
+/** One row of what there is to know about a game or a group. */
 export function Fact({ icon, aside, children }: FactProps) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line py-[1.125rem]">

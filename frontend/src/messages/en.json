@@ -39,6 +39,12 @@
       },
       "note": {
         "Size": "Use 300 characters or fewer."
+      },
+      "name": {
+        "Size": "Use 80 characters or fewer."
+      },
+      "description": {
+        "Size": "Use 300 characters or fewer."
       }
     },
     "credentials": "Wrong email or password.",
@@ -245,8 +251,6 @@
     "share": "Share this game",
     "shareLink": "Share link",
     "shareText": "{format} on {weekday} {date} at {time}, anyone {range}?",
-    "linkCopied": "Link copied",
-    "copyByHand": "Copy this link to share it:",
     "leftDone": "You left the game.",
     "cancelDone": "The game was cancelled.",
     "leaveTitle": "Leave this game?",
@@ -284,7 +288,6 @@
     "highest": "Highest level",
     "group": "Group",
     "everyone": "Everyone in Sofia",
-    "optional": "Optional",
     "note": "Note",
     "notePlaceholder": "Balls provided. I can bring a second can.",
     "submit": "Post game"
@@ -304,9 +307,65 @@
     "pageTitle": "Out · Deuce",
     "code": "404",
     "title": "That one landed long.",
-    "text": "The page is past the baseline. The link may be old, or the game was cancelled.",
+    "text": "The page is past the baseline. The link may be old, or what it led to is gone.",
     "back": "Back to games",
     "or": "or go to the",
     "start": "start page"
+  },
+  "field": {
+    "optional": "Optional"
+  },
+  "shareLink": {
+    "copied": "Link copied",
+    "byHand": "Copy this link to share it:"
+  },
+  "groups": {
+    "title": "Groups",
+    "sub": "The chats you already play in, with their own leaderboard.",
+    "loading": "Loading your groups",
+    "new": "New group",
+    "hint": "Got an invite link? Just open it, and you join from there.",
+    "emptyTitle": "No groups yet",
+    "emptyText": "Start one for the people you already play with.",
+    "admin": "{players} · admin"
+  },
+  "group": {
+    "tab": "Group",
+    "loading": "Loading the group",
+    "onePlayer": "1 player",
+    "players": "{count} players",
+    "missingTitle": "This group isn't available",
+    "missingText": "It may have been deleted, or you aren't in it.",
+    "toGroups": "Go to groups",
+    "invite": "Invite to the group",
+    "share": "Share",
+    "shareText": "Join {name} on Deuce"
+  },
+  "groupForm": {
+    "title": "New group",
+    "sub": "For a chat you already play in.",
+    "name": "Name",
+    "nameMissing": "Give the group a name.",
+    "description": "Description",
+    "descriptionPlaceholder": "Who plays and where.",
+    "hint": "You become the admin. People join with the invite link you get next, so the group stays among people you know.",
+    "submit": "Create group"
+  },
+  "invite": {
+    "created": "Group created. You are the admin.",
+    "title": "Invite your chat",
+    "copy": "Copy",
+    "text": "Paste it into the Viber or WhatsApp group. Anyone who opens it can join.",
+    "share": "Share invite",
+    "open": "Open the group"
+  },
+  "join": {
+    "tab": "Group invite",
+    "eyebrow": "You're invited to",
+    "hint": "You see the group's games and its leaderboard. Your games and rating stay the same everywhere.",
+    "submit": "Join the group",
+    "already": "You're already in this group.",
+    "gone": "This invite link no longer works. Ask the group for a new one.",
+    "description": "Join the group on Deuce: games, scores and a leaderboard for the group."
   }
 }

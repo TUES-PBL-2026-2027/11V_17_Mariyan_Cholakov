@@ -158,10 +158,12 @@ These are in the mocks and are not built:
 | Settings | changing the password | not needed for the core loop |
 | Game page | the distance to the club | the game's own data does not have it, so the address stands there |
 | Link preview | the distance, the host, their rating and their avatar | anyone with the link sees it, so only the public preview's data is on it |
-| Game page | the "What your group sees" preview | the share sheet and the chat show it |
+| Game page, group created | the preview of what the chat sees | the share sheet and the chat show it |
 | Post a game | a game longer than an hour (the mock shows 18:00 – 19:30) | the backend's limit is one hour |
 | Choose club | nearest first with distances, Click&Play links | clubs come grouped by district, the API has no distance here and no club has a booking link yet |
 | Rankings | each player's district and last rating change | not needed for the core loop |
+| My groups | your rank and new games on each row | the list does not give them, and a request per group is too much |
+| Group invite | who invited you, levels, activity, districts and top players | anyone with the link sees it, and the public preview is only the name and size |
 
 ---
 
