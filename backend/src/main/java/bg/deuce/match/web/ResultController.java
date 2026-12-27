@@ -1,5 +1,6 @@
 package bg.deuce.match.web;
 
+import bg.deuce.match.domain.GameResultStatus;
 import bg.deuce.match.domain.MatchDetails;
 import bg.deuce.match.service.ResultService;
 import bg.deuce.user.service.UserService;
@@ -7,6 +8,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,6 +27,11 @@ public class ResultController {
   public ResultController(UserService userService, ResultService resultService) {
     this.userService = userService;
     this.resultService = resultService;
+  }
+
+  @GetMapping("/games/{id}/result")
+  public GameResultStatus gameResult(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+    return resultService.statusOf(userId(jwt), id);
   }
 
   @PostMapping("/games/{id}/result")

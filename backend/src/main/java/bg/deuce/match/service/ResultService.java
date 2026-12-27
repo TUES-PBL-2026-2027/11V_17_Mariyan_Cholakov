@@ -4,6 +4,7 @@ import bg.deuce.game.domain.PlayedGame;
 import bg.deuce.game.service.GameService;
 import bg.deuce.group.service.GroupService;
 import bg.deuce.match.domain.GameResult;
+import bg.deuce.match.domain.GameResultStatus;
 import bg.deuce.match.domain.InvalidMatchException;
 import bg.deuce.match.domain.Match;
 import bg.deuce.match.domain.MatchDetails;
@@ -78,6 +79,17 @@ public class ResultService {
     Match saved = saveGameMatch(Match.record(entered, now));
     eventPublisher.scoreEntered(saved);
     return assembler.assemble(saved, callerId);
+  }
+
+  /** For a player of the game: the match entered for it, or whether they may enter one now. */
+  @Transactional(readOnly = true)
+  public GameResultStatus statusOf(Long callerId, Long gameId) {
+    PlayedGame game = gameService.getAsPlayer(callerId, gameId);
+    return matches.findOfGames(List.of(gameId)).stream()
+        .findFirst()
+        .map(match -> new GameResultStatus(match.matchId(), false))
+        .orElseGet(
+            () -> new GameResultStatus(null, ResultRules.allowsResult(game, clock.instant())));
   }
 
   /** Only an admin of the group; the admin need not be one of the players. */

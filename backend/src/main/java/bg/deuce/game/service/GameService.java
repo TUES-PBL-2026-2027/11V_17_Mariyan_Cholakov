@@ -149,12 +149,24 @@ public class GameService {
    */
   @Transactional
   public PlayedGame lockAsPlayer(Long userId, Long gameId) {
-    GamePost game = games.findByIdForUpdate(gameId).orElseThrow(GameNotFoundException::new);
-    List<Long> playerIds = participants.findPlayers(gameId).stream().map(Player::userId).toList();
-    if (!playerIds.contains(userId)) {
+    return asPlayer(userId, games.findByIdForUpdate(gameId));
+  }
+
+  /** Same as {@link #lockAsPlayer}, only to look at the game: nothing is locked. */
+  @Transactional(readOnly = true)
+  public PlayedGame getAsPlayer(Long userId, Long gameId) {
+    return asPlayer(userId, games.findById(gameId));
+  }
+
+  private PlayedGame asPlayer(Long userId, Optional<GamePost> found) {
+    GamePost game = found.orElseThrow(GameNotFoundException::new);
+    PlayedGame played =
+        PlayedGame.of(
+            game, participants.findPlayers(game.getId()).stream().map(Player::userId).toList());
+    if (!played.hasPlayer(userId)) {
       throw new GameNotFoundException();
     }
-    return PlayedGame.of(game, playerIds);
+    return played;
   }
 
   // A player without a profile has no rating, so a match of theirs could not be rated.
