@@ -156,6 +156,7 @@ These are in the mocks and are not built:
 | Sign-in | our own design for the Google button | only Google's own button returns the token the backend checks |
 | Settings | changing the password | not needed for the core loop |
 | Game page | the distance to the club | the game's own data does not have it, so the address stands there |
+| Link preview | the distance, the host, their rating and their avatar | anyone with the link sees it, so only the public preview's data is on it |
 | Post a game | a game longer than an hour (the mock shows 18:00 – 19:30) | the backend's limit is one hour |
 | Choose club | nearest first with distances, Click&Play links | clubs come grouped by district, the API has no distance here and no club has a booking link yet |
 | Rankings | each player's district and last rating change | not needed for the core loop |

@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
+import { TOKEN_KEY } from './session-script';
 import { createStoredValue } from './stored-value';
 
-export const TOKEN_KEY = 'deuce.token';
+export { TOKEN_KEY };
 
 export type Session =
   { status: 'unknown' } | { status: 'signedOut' } | { status: 'signedIn'; token: string };

@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import { Geist } from 'next/font/google';
 import { AppSetup } from '@/components/AppSetup';
 import { t } from '@/lib/messages';
+import { APP_ORIGIN } from '@/lib/origins';
+import { SESSION_SCRIPT } from '@/lib/session-script';
 import { THEME_SCRIPT } from '@/lib/theme-script';
 import './globals.css';
 
@@ -11,6 +13,8 @@ const geist = Geist({ variable: '--font-geist', subsets: ['latin', 'cyrillic'] }
 const THEME_COLOR = '#F7F3EB';
 
 export const metadata: Metadata = {
+  // Chat apps only follow absolute addresses, such as the preview image's.
+  metadataBase: new URL(APP_ORIGIN),
   title: t('app.name'),
   description: t('app.description'),
 };
@@ -22,10 +26,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    // The script below may add data-theme before React takes over.
+    // The scripts below may add data attributes before React takes over.
     <html lang="en" className={`${geist.variable} antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: SESSION_SCRIPT }} />
       </head>
       <body>
         <AppSetup />

@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ApiError,
   configureApi,
+  getGameByCode,
   getMe,
+  getPublicGame,
   listClubs,
   login,
   loginWithGoogle,
@@ -87,6 +89,46 @@ describe('requests', () => {
     await login(CREDENTIALS);
 
     expect(sentRequest().headers.has('Authorization')).toBe(false);
+  });
+});
+
+describe('share links', () => {
+  it('asks for the public preview without the token', async () => {
+    configureApi({ getToken: () => 'abc' });
+    respond(200, '{}');
+
+    await getPublicGame('x7Kp');
+
+    expect(sentRequest().url).toBe('/api/public/games/x7Kp');
+    expect(sentRequest().headers.has('Authorization')).toBe(false);
+  });
+
+  it('asks the given origin, leaving the shared configuration as it was', async () => {
+    respond(200, '{}');
+    await getPublicGame('x7Kp', 'http://api.test');
+    respond(200, '[]');
+    await listClubs();
+
+    const urls = fetchStub.mock.calls.map(([url]) => url);
+    expect(urls).toEqual(['http://api.test/api/public/games/x7Kp', '/api/clubs']);
+  });
+
+  it('keeps a code from changing the address', async () => {
+    respond(200, '{}');
+
+    await getPublicGame('a/../b?c');
+
+    expect(sentRequest().url).toBe('/api/public/games/a%2F..%2Fb%3Fc');
+  });
+
+  it('asks for the game behind a code as the signed-in player', async () => {
+    configureApi({ getToken: () => 'abc' });
+    respond(200, '{}');
+
+    await getGameByCode('x7Kp');
+
+    expect(sentRequest().url).toBe('/api/games/by-code/x7Kp');
+    expect(sentRequest().headers.get('Authorization')).toBe('Bearer abc');
   });
 });
 

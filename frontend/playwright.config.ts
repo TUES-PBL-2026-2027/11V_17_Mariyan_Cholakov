@@ -22,6 +22,8 @@ export default defineConfig({
     env: {
       // Read by the build, which writes it into the /api rewrite.
       API_ORIGIN: process.env.API_ORIGIN ?? TEST_API_ORIGIN,
+      // The address in the share tags.
+      APP_ORIGIN: BASE_URL,
       // Without a client id the pages have no Google button and never contact Google.
       NEXT_PUBLIC_GOOGLE_CLIENT_ID: '',
     },

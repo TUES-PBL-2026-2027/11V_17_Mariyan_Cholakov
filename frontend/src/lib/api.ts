@@ -13,6 +13,7 @@ import type {
   Profile,
   ProblemDetail,
   ProfileRequest,
+  PublicGame,
   RegisterRequest,
   RenameRequest,
   TokenResponse,
@@ -66,6 +67,8 @@ interface ApiRequest {
   body?: unknown;
   /** Sign-up and sign-in must not carry an old token, or a wrong password would look expired. */
   isAnonymous?: boolean;
+  /** For the server, which has no origin of its own to ask and shares no configuration. */
+  baseUrl?: string;
 }
 
 function buildInit({ method, body }: ApiRequest, token: string | null): RequestInit {
@@ -75,9 +78,9 @@ function buildInit({ method, body }: ApiRequest, token: string | null): RequestI
   return { method, headers, body: JSON.stringify(body) };
 }
 
-async function send(path: string, init: RequestInit) {
+async function send(url: string, init: RequestInit) {
   try {
-    const response = await fetch(`${config.baseUrl}${path}`, init);
+    const response = await fetch(url, init);
     return { response, text: await response.text() };
   } catch (cause) {
     throw new ApiError(NETWORK_ERROR_STATUS, { title: 'Server unreachable' }, { cause });
@@ -105,7 +108,8 @@ function parseBody<T>(status: number, text: string): T {
 
 async function request<T>(path: string, options: ApiRequest): Promise<T> {
   const token = options.isAnonymous ? null : config.getToken();
-  const { response, text } = await send(path, buildInit(options, token));
+  const url = `${options.baseUrl ?? config.baseUrl}${path}`;
+  const { response, text } = await send(url, buildInit(options, token));
   if (response.ok) return parseBody<T>(response.status, text);
   if (response.status === UNAUTHORIZED_STATUS && token) config.onUnauthorized();
   throw toError(response.status, text);
@@ -165,6 +169,16 @@ export function createGame(body: CreateGameRequest): Promise<GameDetails> {
 
 export function getGame(id: number): Promise<GameDetails> {
   return request(`/api/games/${id}`, { method: 'GET' });
+}
+
+/** Sends no token: it is the preview anyone with the link sees. */
+export function getPublicGame(code: string, baseUrl?: string): Promise<PublicGame> {
+  const path = `/api/public/games/${encodeURIComponent(code)}`;
+  return request(path, { method: 'GET', isAnonymous: true, baseUrl });
+}
+
+export function getGameByCode(code: string): Promise<GameDetails> {
+  return request(`/api/games/by-code/${encodeURIComponent(code)}`, { method: 'GET' });
 }
 
 export function leaveGame(id: number): Promise<GameDetails> {

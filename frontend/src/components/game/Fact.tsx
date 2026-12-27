@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 
 interface FactProps {
-  icon: 'rankings' | 'clock' | 'pin' | 'court';
+  icon: 'rankings' | 'clock' | 'pin' | 'court' | 'groups';
   aside?: ReactNode;
   children: ReactNode;
 }

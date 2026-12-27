@@ -38,7 +38,7 @@ export async function postGame(baseUrl: string, options: GameOptions = {}) {
     levelMax: level,
     note,
   });
-  return { id: game.id, author };
+  return { id: game.id, shareCode: game.shareCode, author };
 }
 
 export async function logIn(page: Page, { email, password }: Credentials) {

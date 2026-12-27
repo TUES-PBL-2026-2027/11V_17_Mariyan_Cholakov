@@ -282,5 +282,25 @@
     "note": "Note",
     "notePlaceholder": "Balls provided. I can bring a second can.",
     "submit": "Post game"
+  },
+  "share": {
+    "title": "{format}, {weekday} {date} at {time}",
+    "description": "{club} · Level {range} · {state}",
+    "cancelled": "Cancelled",
+    "started": "Already started",
+    "imageAlt": "An invitation to a game of tennis on Deuce",
+    "opening": "Opening the game",
+    "open": "Open the game",
+    "groupOnly": "This game is for a group you aren't in.",
+    "findAnother": "Find another game"
+  },
+  "notFound": {
+    "pageTitle": "Out · Deuce",
+    "code": "404",
+    "title": "That one landed long.",
+    "text": "The page is past the baseline. The link may be old, or the game was cancelled.",
+    "back": "Back to games",
+    "or": "or go to the",
+    "start": "start page"
   }
 }

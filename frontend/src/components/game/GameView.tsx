@@ -1,10 +1,10 @@
 import { useAccount } from '@/components/account/AccountContext';
+import { gameSub, gameTitle } from '@/components/games/game-text';
 import { Header } from '@/components/Header';
 import type { GameDetails } from '@/lib/api';
 import { backTarget } from '@/lib/back-target';
-import { t } from '@/lib/messages';
-import { dateText, dayOf, shortWeekday, timeText } from '@/lib/sofia-time';
 import { barState } from './bar-state';
+import { CancelledNotice } from './CancelledNotice';
 import { GameBar } from './GameBar';
 import { GameFacts } from './GameFacts';
 import { PlayerList } from './PlayerList';
@@ -17,17 +17,10 @@ interface GameViewProps {
 }
 
 function GameHeader({ game }: { game: GameDetails }) {
-  const day = dayOf(game.startsAt);
-  const title = t('game.title', {
-    weekday: shortWeekday(day),
-    date: dateText(day),
-    time: timeText(game.startsAt),
-  });
-  const format = game.format === 'DOUBLES' ? t('game.doubles') : t('game.singles');
   return (
     <Header
-      title={title}
-      sub={<span className="wrap-anywhere">{t('game.sub', { format, club: game.clubName })}</span>}
+      title={gameTitle(game.startsAt)}
+      sub={<span className="wrap-anywhere">{gameSub(game.format, game.clubName)}</span>}
       back={backTarget()}
     />
   );
@@ -40,9 +33,7 @@ export function GameView({ game, seenAt, show, reload }: GameViewProps) {
     <>
       <GameHeader game={game} />
       <main className="pb-9">
-        {state === 'cancelled' && (
-          <p className="mx-4 mt-4 rounded-group bg-fill p-4 font-bold">{t('game.cancelled')}</p>
-        )}
+        {state === 'cancelled' && <CancelledNotice />}
         <GameFacts game={game} canBook={state === 'author'} show={show} reload={reload} />
         <PlayerList game={game} hasOpenSpots={!isOver} />
       </main>

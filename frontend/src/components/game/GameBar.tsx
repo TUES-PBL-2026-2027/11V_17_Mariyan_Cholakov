@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { JoinedStatus } from '@/components/games/JoinedStatus';
@@ -9,6 +9,7 @@ import { isLateNotice } from '@/lib/late-notice';
 import { t } from '@/lib/messages';
 import type { BarState } from './bar-state';
 import { ConfirmSheet, type Question } from './ConfirmSheet';
+import { Sentence } from './Sentence';
 
 interface GameBarProps {
   game: GameDetails;
@@ -32,19 +33,6 @@ function useBarFocus() {
     if (ref.current?.contains(document.activeElement)) focusBar();
   };
   return { ref, focusBar, keepFocus };
-}
-
-/** A text that stands where a button would, and can be given its focus. */
-function Sentence({ children }: { children: ReactNode }) {
-  return (
-    <p
-      data-focus
-      tabIndex={-1}
-      className="py-3 text-center font-semibold text-ink-2 outline-hidden"
-    >
-      {children}
-    </p>
-  );
 }
 
 /** Join, and what the server said when it refused. */

@@ -1,12 +1,14 @@
 import type { NextConfig } from 'next';
-
-const API_ORIGIN = process.env.API_ORIGIN ?? 'http://localhost:8080';
+import { API_ORIGIN } from './src/lib/origins';
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Without this, `next dev` writes instruction files that are not part of the project.
   agentRules: false,
   experimental: { agentUpgrade: false },
+  // Chat apps read a link's tags from the first HTML, and not all of them are on Next's list of
+  // bots. So metadata is never streamed into the body later.
+  htmlLimitedBots: /.*/,
   // The API is served from the app's own origin, so the backend needs no CORS setup.
   rewrites: async () => [{ source: '/api/:path*', destination: `${API_ORIGIN}/api/:path*` }],
   turbopack: {

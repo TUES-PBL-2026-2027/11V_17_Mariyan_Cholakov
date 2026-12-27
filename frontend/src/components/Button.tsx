@@ -35,6 +35,8 @@ interface ActionProps extends CommonProps {
 
 interface LinkProps extends CommonProps {
   href: string;
+  /** Loads the page anew, its title and tags included, instead of moving inside the app. */
+  isFullLoad?: boolean;
   type?: never;
   onClick?: never;
   disabled?: never;
@@ -94,9 +96,10 @@ function Spinner() {
 
 export function Button(props: ButtonProps) {
   if (props.href === undefined) return <ActionButton {...props} />;
+  const Anchor = props.isFullLoad ? 'a' : Link;
   return (
-    <Link href={props.href} className={classesFor(props)}>
+    <Anchor href={props.href} className={classesFor(props)}>
       {props.children}
-    </Link>
+    </Anchor>
   );
 }

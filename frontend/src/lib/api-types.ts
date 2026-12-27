@@ -138,6 +138,18 @@ export interface GameDetails {
   participants: Player[];
 }
 
+/** What anyone holding a share link may know of its game. */
+export interface PublicGame {
+  startsAt: string;
+  endsAt: string;
+  clubName: string;
+  format: GameFormat;
+  levelMin: number;
+  levelMax: number;
+  freeSpots: number;
+  status: GameStatus;
+}
+
 export interface CreateGameRequest {
   clubId: number;
   groupId?: number;

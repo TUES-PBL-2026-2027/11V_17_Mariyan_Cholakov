@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* Set by the script in the head when this device holds a token. */
+@custom-variant session-stored (&:where([data-session='stored'] *));
+
 /* Repeated on [data-theme='light'] for the screens that never turn dark. */
 :root,
 [data-theme='light'] {
@@ -325,4 +328,11 @@
   opacity: 0.16;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* The court's white lines taken out of the photo, faint on the stone ground. */
+@utility court-lines {
+  filter: grayscale(1) brightness(0.8) contrast(8) invert(1);
+  mix-blend-mode: multiply;
+  opacity: 0.11;
 }

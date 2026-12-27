@@ -1,8 +1,7 @@
 import { useProfile } from '@/components/account/AccountContext';
-import { levelRange } from '@/components/games/game-text';
+import { hoursText, levelText } from '@/components/games/game-text';
 import { listClubs, type ClubSummary, type GameDetails } from '@/lib/api';
 import { t } from '@/lib/messages';
-import { timeText } from '@/lib/sofia-time';
 import { useLoad } from '@/lib/useLoad';
 import { CourtFact, type CourtFactProps } from './CourtFact';
 import { Fact } from './Fact';
@@ -21,7 +20,7 @@ function LevelFact({ game }: { game: GameDetails }) {
   );
   return (
     <Fact icon="rankings" aside={fits}>
-      {t('game.level', { range: levelRange(game.levelMin, game.levelMax) })}
+      {levelText(game.levelMin, game.levelMax)}
     </Fact>
   );
 }
@@ -55,9 +54,7 @@ export function GameFacts(props: CourtFactProps) {
     <div className="px-4 pt-1.5">
       <ul>
         <LevelFact game={game} />
-        <Fact icon="clock">
-          {t('game.hours', { from: timeText(game.startsAt), to: timeText(game.endsAt) })}
-        </Fact>
+        <Fact icon="clock">{hoursText(game.startsAt, game.endsAt)}</Fact>
         {club && <ClubFact club={club} />}
         <CourtFact {...props} />
       </ul>
