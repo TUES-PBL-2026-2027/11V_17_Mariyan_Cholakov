@@ -2,6 +2,7 @@ import { cx } from '@/lib/class-names';
 import { initials } from '@/lib/initials';
 
 const SIZES = {
+  tiny: 'size-8 text-[0.75rem]',
   small: 'size-10 text-[0.875rem]',
   medium: 'size-11 text-[0.875rem]',
   large: 'size-16 text-[1.375rem]',

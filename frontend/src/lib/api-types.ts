@@ -221,3 +221,49 @@ export interface RankingPage {
   page: number;
   size: number;
 }
+
+/** A set from the first side's point of view. A match tiebreak has points and no games. */
+export interface SetScore {
+  games1: number | null;
+  games2: number | null;
+  tiebreak1: number | null;
+  tiebreak2: number | null;
+  matchTiebreak: boolean;
+}
+
+export type MatchStatus =
+  'AWAITING_CONFIRMATION' | 'CONFIRMED' | 'DISPUTED' | 'RESOLVED' | 'VOIDED';
+
+export interface SidePlayer {
+  userId: number;
+  displayName: string;
+}
+
+export interface MatchDetails {
+  id: number;
+  source: 'GAME' | 'PAST_RESULT' | 'TOURNAMENT';
+  format: GameFormat;
+  status: MatchStatus;
+  playedAt: string;
+  groupId: number | null;
+  gamePostId: number | null;
+  enteredBy: number;
+  side1: SidePlayer[];
+  side2: SidePlayer[];
+  sets: SetScore[];
+  winnerSide: 1 | 2;
+  confirmDeadline: string;
+  confirmedAt: string | null;
+  canAnswer: boolean;
+}
+
+export interface GameResultStatus {
+  matchId: number | null;
+  canEnterResult: boolean;
+}
+
+export interface GameResultRequest {
+  /** Doubles only, and required there. */
+  partnerId?: number;
+  sets: SetScore[];
+}

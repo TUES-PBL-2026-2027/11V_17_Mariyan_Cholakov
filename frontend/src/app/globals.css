@@ -23,6 +23,9 @@
   --option: transparent;
   --step-rest: rgb(31 28 23 / 0.1);
   --scrim: rgb(31 28 23 / 0.42);
+  --board: #f0eadf;
+  --board-cell: #fffdf9;
+  --board-selected: #e7ecdc;
   --ink: #1f1c17;
   --ink-2: #6a6358;
   --line: #e6dfd1;
@@ -80,6 +83,10 @@
   --step-rest: rgb(221 216 207 / 0.32);
   --avatar-row: #322e28;
   --on-avatar-row: #ddd8cf;
+  --board: #1d1b17;
+  --board-cell: #2a2721;
+  /* The tint is darker than a cell, so here the ring alone marks the selection. */
+  --board-selected: #2a2721;
   --ink: #ddd8cf;
   --ink-2: #a39d92;
   --line: #302c26;
@@ -119,6 +126,9 @@
   --color-option: var(--option);
   --color-step-rest: var(--step-rest);
   --color-scrim: var(--scrim);
+  --color-board: var(--board);
+  --color-board-cell: var(--board-cell);
+  --color-board-selected: var(--board-selected);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-line: var(--line);

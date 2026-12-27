@@ -76,7 +76,7 @@ export function Field(props: Props) {
     className: cx(CONTROL_CLASSES, ring),
   };
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2 wrap-anywhere">
       <Label {...{ controlId, labelId, noteId, label, note }} />
       {children(control, labelId)}
       {hint && (

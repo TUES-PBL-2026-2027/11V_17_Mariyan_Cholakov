@@ -8,11 +8,14 @@ import type {
   FeedPage,
   FieldProblem,
   GameDetails,
+  GameResultRequest,
+  GameResultStatus,
   GoogleSignInRequest,
   GroupDetails,
   GroupRole,
   GroupSummary,
   LoginRequest,
+  MatchDetails,
   Member,
   Profile,
   ProblemDetail,
@@ -249,4 +252,18 @@ export function setCourtBooked(id: number, booked: boolean): Promise<GameDetails
 
 export function joinGame(id: number): Promise<GameDetails> {
   return request(`/api/games/${id}/join`, { method: 'POST' });
+}
+
+/** Only for a player of the game. */
+export function getGameResult(gameId: number): Promise<GameResultStatus> {
+  return request(`/api/games/${gameId}/result`, { method: 'GET' });
+}
+
+/** The caller's side is the first side of every set. */
+export function enterGameResult(gameId: number, body: GameResultRequest): Promise<MatchDetails> {
+  return request(`/api/games/${gameId}/result`, { method: 'POST', body });
+}
+
+export function getMatch(id: number): Promise<MatchDetails> {
+  return request(`/api/matches/${id}`, { method: 'GET' });
 }

@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react';
 import { Button } from './Button';
 import { ErrorMessage } from './ErrorMessage';
 import { PinnedBar } from './PinnedBar';
 
 interface SubmitBarProps {
-  label: string;
+  label: ReactNode;
   isPending: boolean;
   /** What was refused that belongs to no field. */
   error?: string;

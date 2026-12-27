@@ -13,6 +13,8 @@ interface GameBarProps {
   state: BarState;
   show: (game: GameDetails) => void;
   reload: () => void;
+  /** Whether the viewer is one of the game's players. */
+  isPlaying?: boolean;
 }
 
 /** When what was in the bar is replaced, focus moves to what took its place. */
@@ -86,7 +88,7 @@ function useSheet({ show }: GameBarProps, onDismiss: () => void, announce: (text
 
 // The sheet is not part of the bar's content, so a refusal stays in it when the bar changes.
 export function GameBar(props: GameBarProps) {
-  const { game, state, reload } = props;
+  const { game, state, reload, isPlaying = false } = props;
   const { ref, focusBar, keepFocus } = useBarFocus();
   const [announcement, announce] = useState('');
   const join = useBarJoin(props, keepFocus, announce);
@@ -99,7 +101,7 @@ export function GameBar(props: GameBarProps) {
   return (
     <PinnedBar>
       <div ref={ref} className="grid gap-3">
-        <BarContent game={game} state={state} join={join} onAsk={onAsk} />
+        <BarContent {...{ game, state, join, onAsk, isPlaying }} />
       </div>
       <span role="status" className="sr-only">
         {announcement}

@@ -16,3 +16,17 @@ export const NOTE_MAX_LENGTH = 300;
 
 /** The rated matches it takes to be ranked. The backend decides; this is only for saying so. */
 export const PROVISIONAL_MATCHES = 3;
+
+/*
+ * The numbers of a set, for the keypad and for filling in what follows from the loser's points.
+ * Whether a score is possible is for the backend alone to say.
+ */
+export const MAX_SETS = 3;
+export const SETS_TO_WIN = 2;
+export const GAMES_IN_TIEBREAK_SET = [7, 6] as const;
+export const MAX_GAMES_IN_SET = 7;
+export const TIEBREAK_POINTS = 7;
+export const MATCH_TIEBREAK_POINTS = 10;
+export const MIN_POINT_LEAD = 2;
+/** How long after a game starts its score can still be entered; only for saying so. */
+export const RESULT_ENTRY_DAYS = 7;

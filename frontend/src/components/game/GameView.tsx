@@ -27,7 +27,9 @@ function GameHeader({ game }: { game: GameDetails }) {
 }
 
 export function GameView({ game, seenAt, show, reload }: GameViewProps) {
-  const state = barState(game, useAccount().id, seenAt);
+  const { id } = useAccount();
+  const state = barState(game, id, seenAt);
+  const isPlaying = game.participants.some((player) => player.userId === id);
   const isOver = state === 'cancelled' || state === 'started';
   return (
     <>
@@ -37,7 +39,7 @@ export function GameView({ game, seenAt, show, reload }: GameViewProps) {
         <GameFacts game={game} canBook={state === 'author'} show={show} reload={reload} />
         <PlayerList game={game} hasOpenSpots={!isOver} />
       </main>
-      <GameBar game={game} state={state} show={show} reload={reload} />
+      <GameBar {...{ game, state, show, reload, isPlaying }} />
     </>
   );
 }

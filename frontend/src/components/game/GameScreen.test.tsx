@@ -6,6 +6,7 @@ import {
   ApiError,
   cancelGame,
   getGame,
+  getGameResult,
   joinGame,
   leaveGame,
   listClubs,
@@ -19,6 +20,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({}) }));
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
   getGame: vi.fn(),
+  getGameResult: vi.fn(),
   joinGame: vi.fn(),
   leaveGame: vi.fn(),
   cancelGame: vi.fn(),
@@ -95,6 +97,7 @@ beforeAll(() => {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(listClubs).mockResolvedValue([CLUB]);
+  vi.mocked(getGameResult).mockResolvedValue({ matchId: null, canEnterResult: false });
 });
 
 function renderGame(shown: GameDetails | ApiError = game(), id = '5') {
@@ -348,5 +351,60 @@ describe('the court booking', () => {
     expect(screen.getByRole('alert')).toHaveTextContent("Can't reach the server.");
     expect(court()).toHaveTextContent('Court not booked yet');
     expect(booking()).toHaveFocus();
+  });
+});
+
+describe("the score of a started game, in its player's bar", () => {
+  const PLAYED: Partial<GameDetails> = { ...JOINED, startsAt: inHours(-2) };
+  const link = (name: string) => screen.findByRole('link', { name });
+  const sentence = () => screen.getByText('This game has already started.');
+
+  it('offers to enter it', async () => {
+    vi.mocked(getGameResult).mockResolvedValue({ matchId: null, canEnterResult: true });
+    renderGame(game(PLAYED));
+
+    expect(await link('Enter score')).toHaveAttribute('href', '/games/5/score');
+    expect(screen.queryByText('This game has already started.')).not.toBeInTheDocument();
+    expect(getGameResult).toHaveBeenCalledWith(5);
+  });
+
+  it('leads to the one that was entered', async () => {
+    vi.mocked(getGameResult).mockResolvedValue({ matchId: 9, canEnterResult: false });
+    renderGame(game(PLAYED));
+
+    expect(await link('See the score')).toHaveAttribute('href', '/matches/9');
+  });
+
+  it('says only that it has started when neither is possible, or while asking', async () => {
+    vi.mocked(getGameResult).mockReturnValue(new Promise(() => {}));
+    renderGame(game(PLAYED));
+    await loaded();
+
+    expect(sentence()).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /score/i })).not.toBeInTheDocument();
+  });
+
+  it('can ask again after a failure', async () => {
+    vi.mocked(getGameResult)
+      .mockRejectedValueOnce(new ApiError(0, {}))
+      .mockResolvedValueOnce({ matchId: null, canEnterResult: true });
+    renderGame(game(PLAYED));
+    expect(await screen.findByRole('alert')).toHaveTextContent("Can't reach the server.");
+    expect(sentence()).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await link('Enter score')).toBeInTheDocument();
+  });
+
+  it.each<[string, Partial<GameDetails>]>([
+    ['one who did not play', { startsAt: inHours(-2) }],
+    ['a cancelled game', { ...PLAYED, status: 'CANCELLED' }],
+    ['a game still to come', JOINED],
+  ])('is not asked for %s', async (_, more) => {
+    renderGame(game(more));
+    await loaded();
+
+    expect(getGameResult).not.toHaveBeenCalled();
   });
 });

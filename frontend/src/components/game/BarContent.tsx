@@ -6,6 +6,7 @@ import { Sentence } from '@/components/Sentence';
 import type { GameDetails } from '@/lib/api';
 import { t } from '@/lib/messages';
 import type { BarState } from './bar-state';
+import { ResultOffer } from './ResultOffer';
 import { ShareGameButton, WithShareLink } from './ShareGame';
 
 export interface BarJoin {
@@ -19,6 +20,8 @@ interface BarContentProps {
   state: BarState;
   join: BarJoin;
   onAsk: () => void;
+  /** Whether the viewer is one of the game's players. */
+  isPlaying: boolean;
 }
 
 const SENTENCES = {
@@ -66,7 +69,7 @@ function Hosting({ game, onCancel }: { game: GameDetails; onCancel: () => void }
 }
 
 /** What the bar offers for where the player stands with the game. */
-export function BarContent({ game, state, join, onAsk }: BarContentProps) {
+export function BarContent({ game, state, join, onAsk, isPlaying }: BarContentProps) {
   const { refusal } = join;
   // These refusals say what the bar would say, and the game may not have been read again yet.
   if (refusal?.effect === 'full' || refusal?.effect === 'closed') {
@@ -79,5 +82,6 @@ export function BarContent({ game, state, join, onAsk }: BarContentProps) {
   if (state === 'join') return <JoinOffer game={game} join={join} />;
   if (state === 'joined') return <Joined game={game} onLeave={onAsk} />;
   if (state === 'author') return <Hosting game={game} onCancel={onAsk} />;
+  if (state === 'started' && isPlaying) return <ResultOffer gameId={game.id} />;
   return <Sentence>{t(SENTENCES[state])}</Sentence>;
 }
