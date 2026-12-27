@@ -41,6 +41,8 @@ interface LinkProps extends CommonProps {
   href: string;
   /** Loads the page anew, its title and tags included, instead of moving inside the app. */
   isFullLoad?: boolean;
+  /** Takes this screen's place in the history. */
+  isReplace?: boolean;
   type?: never;
   onClick?: never;
   disabled?: never;
@@ -103,10 +105,11 @@ function Spinner() {
 
 export function Button(props: ButtonProps) {
   if (props.href === undefined) return <ActionButton {...props} />;
-  const Anchor = props.isFullLoad ? 'a' : Link;
-  return (
-    <Anchor href={props.href} className={classesFor(props)} aria-label={props.label}>
-      {props.children}
-    </Anchor>
-  );
+  const link = {
+    href: props.href,
+    className: classesFor(props),
+    'aria-label': props.label,
+    children: props.children,
+  };
+  return props.isFullLoad ? <a {...link} /> : <Link {...link} replace={props.isReplace} />;
 }

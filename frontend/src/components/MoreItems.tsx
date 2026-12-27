@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { Button } from '@/components/Button';
-import { ErrorMessage } from '@/components/ErrorMessage';
 import { errorText } from '@/lib/error-text';
-import { t } from '@/lib/messages';
-import { useNearEnd } from './useNearEnd';
+import { useNearEnd } from '@/lib/useNearEnd';
+import { Button } from './Button';
+import { ErrorMessage } from './ErrorMessage';
 
-interface MoreGamesProps {
+interface MoreItemsProps {
   hasNext: boolean;
   isLoading: boolean;
   error?: unknown;
   loadMore: () => void;
+  moreLabel: string;
+  endText: string;
 }
 
 // The button goes away with the last page, and focus must not fall to the top of the page.
@@ -18,7 +19,8 @@ function focusIfLost(element: HTMLElement | null) {
 }
 
 /** Loads the next page as the end comes near; the button is for a keyboard and after a failure. */
-export function MoreGames({ hasNext, isLoading, error, loadMore }: MoreGamesProps) {
+export function MoreItems(props: MoreItemsProps) {
+  const { hasNext, isLoading, error, loadMore, moreLabel, endText } = props;
   const [wasFocused, setFocused] = useState(false);
   const isFailed = error !== undefined;
   const endRef = useNearEnd(loadMore, hasNext && !isLoading && !isFailed);
@@ -30,7 +32,7 @@ export function MoreGames({ hasNext, isLoading, error, loadMore }: MoreGamesProp
           tabIndex={-1}
           className="p-4 text-center text-secondary text-ink-2 outline-hidden"
         >
-          {t('games.end')}
+          {endText}
         </p>
       )
     );
@@ -43,7 +45,7 @@ export function MoreGames({ hasNext, isLoading, error, loadMore }: MoreGamesProp
         </div>
       )}
       <Button variant="secondary" isPending={isLoading} onClick={loadMore}>
-        {t('games.more')}
+        {moreLabel}
       </Button>
     </div>
   );

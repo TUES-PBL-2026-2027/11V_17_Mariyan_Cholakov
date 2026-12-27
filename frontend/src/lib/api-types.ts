@@ -191,3 +191,33 @@ export interface PublicGroup {
   name: string;
   memberCount: number;
 }
+
+export interface Member {
+  userId: number;
+  displayName: string;
+  role: GroupRole;
+  joinedAt: string;
+}
+
+export interface RankingEntry {
+  position: number;
+  userId: number;
+  displayName: string;
+  rating: number;
+}
+
+export interface RankingQuery {
+  scope: 'city' | 'district' | 'age' | 'group';
+  /** What the scope is narrowed to, such as a group's id; the city needs none. */
+  key?: number;
+  page: number;
+  size: number;
+}
+
+/** `me` is the caller's own line, whatever page it is on; null when they are not ranked. */
+export interface RankingPage {
+  entries: RankingEntry[];
+  me: RankingEntry | null;
+  page: number;
+  size: number;
+}

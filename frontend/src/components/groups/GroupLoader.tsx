@@ -15,7 +15,7 @@ import { useLoad } from '@/lib/useLoad';
 type Show = (group: GroupDetails) => ReactNode;
 
 // The server answers the same for a group that is gone and one the player is not in.
-function GroupNotAvailable() {
+export function GroupNotAvailable() {
   return (
     <NotAvailable
       header={t('group.tab')}

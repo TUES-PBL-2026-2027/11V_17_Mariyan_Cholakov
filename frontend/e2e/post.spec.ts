@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CLUB, DISTRICT, expectNoOverflow, findRow, logIn, postGame } from './feed';
+import { CLUB, DISTRICT, expectNoOverflow, findRow, logIn, pickClub, postGame } from './feed';
 import { createUser } from './users';
 
 // The highest level alone, which keeps the games of other tests out of the filtered feed.
@@ -19,13 +19,6 @@ async function openForm(page: Page, baseUrl: string) {
   await logIn(page, await newPlayer(baseUrl));
   await page.getByRole('link', { name: 'Post', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Post a game', level: 1 })).toBeVisible();
-}
-
-async function pickClub(page: Page) {
-  await page.getByRole('button', { name: /^Club/ }).click();
-  await page.getByRole('searchbox').fill(CLUB);
-  await page.getByRole('dialog').getByText(CLUB, { exact: true }).click();
-  await expect(page.getByRole('dialog')).toBeHidden();
 }
 
 test('a posted game has its own page and is in the feed, and Back skips the form', async ({

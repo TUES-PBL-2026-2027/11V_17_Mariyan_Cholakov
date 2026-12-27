@@ -24,17 +24,23 @@ async function addProfile(baseUrl: string, credentials: Credentials, districtNam
   await saveProfile({ districtId: district.id, ntrp: NTRP, birthYear: BIRTH_YEAR });
 }
 
+interface PlayerOptions {
+  withProfile?: boolean;
+  district?: string;
+  name?: string;
+}
+
 /**
  * Registers a new player through the app's own client and returns how to sign in as them.
  * Without a profile they still have onboarding ahead.
  */
 export async function createUser(
   baseUrl: string,
-  { withProfile = true, district }: { withProfile?: boolean; district?: string } = {},
+  { withProfile = true, district, name = 'E2E player' }: PlayerOptions = {},
 ) {
   configureApi({ baseUrl });
   const credentials = { email: `e2e-${randomUUID()}@example.com`, password: randomUUID() };
-  await register({ ...credentials, displayName: 'E2E player' });
+  await register({ ...credentials, displayName: name });
   if (withProfile) await addProfile(baseUrl, credentials, district);
   return credentials;
 }

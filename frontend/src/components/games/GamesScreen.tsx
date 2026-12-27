@@ -6,10 +6,17 @@ import { useRef } from 'react';
 import { useAccount } from '@/components/account/AccountContext';
 import { Avatar } from '@/components/Avatar';
 import { Header } from '@/components/Header';
-import { filterQuery, NO_FILTERS, readFilters, type FeedFilters } from '@/lib/feed-filters';
+import {
+  filterQuery,
+  NO_FILTERS,
+  readFilters,
+  toFeedFilter,
+  type FeedFilters,
+} from '@/lib/feed-filters';
 import { t } from '@/lib/messages';
 import { FilterBar } from './FilterBar';
 import { GameFeed } from './GameFeed';
+import { NoGames } from './NoGames';
 
 function ProfileLink() {
   const { displayName } = useAccount();
@@ -45,7 +52,11 @@ export function GamesScreen() {
       <main>
         <FilterBar ref={barRef} filters={filters} onChange={setFilters} />
         {/* A new key drops the old list, so a late answer for other filters is never shown. */}
-        <GameFeed key={filterQuery(filters)} filters={filters} onClear={clear} />
+        <GameFeed
+          key={filterQuery(filters)}
+          toRequest={(now) => toFeedFilter(filters, now)}
+          empty={<NoGames filters={filters} onClear={clear} />}
+        />
       </main>
     </>
   );

@@ -1,46 +1,23 @@
-import { useState } from 'react';
-import { Button } from '@/components/Button';
-import { EmptyState } from '@/components/EmptyState';
+import { useState, type ReactNode } from 'react';
 import { LoadError } from '@/components/LoadError';
-import { filterQuery, toFeedFilter, type FeedFilters } from '@/lib/feed-filters';
+import { MoreItems } from '@/components/MoreItems';
+import type { FeedFilter } from '@/lib/api';
 import { t } from '@/lib/messages';
 import { DayList } from './DayList';
 import { FeedSkeleton } from './FeedSkeleton';
-import { MoreGames } from './MoreGames';
 import { useFeed } from './useFeed';
 
 interface GameFeedProps {
-  filters: FeedFilters;
-  onClear: () => void;
+  /** What to ask the feed for, as seen from the moment the list is first shown. */
+  toRequest: (now: Date) => FeedFilter;
+  /** Takes the list's place when there is no game to show. */
+  empty: ReactNode;
 }
 
-function NoGames({ filters, onClear }: GameFeedProps) {
-  if (filterQuery(filters)) {
-    return (
-      <EmptyState
-        title={t('games.noMatchTitle')}
-        text={t('games.noMatchText')}
-        action={
-          <Button variant="secondary" onClick={onClear}>
-            {t('games.clear')}
-          </Button>
-        }
-      />
-    );
-  }
-  return (
-    <EmptyState
-      title={t('games.emptyTitle')}
-      text={t('games.emptyText')}
-      action={<Button href="/games/new">{t('games.post')}</Button>}
-    />
-  );
-}
-
-export function GameFeed({ filters, onClear }: GameFeedProps) {
+export function GameFeed({ toRequest, empty }: GameFeedProps) {
   // Fixed for the life of the list, so that every page asks for the same days.
   const [now] = useState(() => new Date());
-  const [request] = useState(() => toFeedFilter(filters, now));
+  const [request] = useState(() => toRequest(now));
   const feed = useFeed(request);
   if (!feed.items) {
     if (feed.error === undefined) return <FeedSkeleton />;
@@ -50,13 +27,11 @@ export function GameFeed({ filters, onClear }: GameFeedProps) {
       </div>
     );
   }
-  if (feed.items.length === 0 && !feed.hasNext) {
-    return <NoGames filters={filters} onClear={onClear} />;
-  }
+  if (feed.items.length === 0 && !feed.hasNext) return empty;
   return (
     <>
       <DayList games={feed.items} now={now} onJoined={feed.markJoined} onGone={feed.reread} />
-      <MoreGames {...feed} />
+      <MoreItems {...feed} moreLabel={t('games.more')} endText={t('games.end')} />
     </>
   );
 }

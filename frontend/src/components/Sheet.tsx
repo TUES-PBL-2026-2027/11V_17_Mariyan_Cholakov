@@ -48,7 +48,7 @@ export function Sheet({ isOpen, onClose, title, children }: SheetProps) {
           aria-hidden="true"
           className="mx-auto mb-[18px] h-[5px] w-[38px] rounded-full bg-handle"
         />
-        <h2 id={titleId} className="mb-4 text-sheet-title">
+        <h2 id={titleId} className="mb-4 text-sheet-title wrap-anywhere">
           {title}
         </h2>
         {children}

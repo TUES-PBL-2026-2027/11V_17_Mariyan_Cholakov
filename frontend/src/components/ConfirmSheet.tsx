@@ -1,0 +1,48 @@
+import type { ReactNode } from 'react';
+import { t } from '@/lib/messages';
+import { useAsk, type Ask } from '@/lib/useAsk';
+import { Button } from './Button';
+import { ErrorMessage } from './ErrorMessage';
+import { Sheet } from './Sheet';
+
+interface ConfirmProps extends Ask {
+  /** What follows from going ahead. */
+  children: ReactNode;
+  confirmLabel: string;
+  keepLabel: string;
+  /** False once things have changed so that the action can no longer be taken. */
+  isAllowed?: boolean;
+  onClose: () => void;
+}
+
+/** The question and its two answers, for a sheet that asks before something is done. */
+export function Confirm(props: ConfirmProps) {
+  const { children, confirmLabel, keepLabel, isAllowed = true, onClose } = props;
+  const { ask, isPending, refusal } = useAsk(props);
+  return (
+    <>
+      {children}
+      <div className="mt-5 grid gap-3">
+        {refusal && <ErrorMessage>{refusal}</ErrorMessage>}
+        {isAllowed && (
+          <Button variant="danger" size="large" isPinned isPending={isPending} onClick={ask}>
+            {confirmLabel}
+          </Button>
+        )}
+        {/* Keeping things as they were can't be promised once the request has left. */}
+        <Button size="large" isPinned disabled={isPending} onClick={onClose}>
+          {isAllowed ? keepLabel : t('sheet.close')}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+export function ConfirmSheet(props: ConfirmProps & { isOpen: boolean; title: string }) {
+  const { isOpen, title, ...confirm } = props;
+  return (
+    <Sheet isOpen={isOpen} onClose={confirm.onClose} title={title}>
+      <Confirm {...confirm} />
+    </Sheet>
+  );
+}

@@ -9,6 +9,32 @@ interface ListRowProps {
   /** A line under the whole row, outside the link. */
   note?: ReactNode;
   href?: string;
+  /** For a row that opens a dialog. */
+  onClick?: () => void;
+}
+
+/** The row's text, made into the control that covers the row when there is one. */
+function RowText({ href, onClick, title, meta }: ListRowProps) {
+  const text = (
+    <>
+      <span className="block text-row">{title}</span>
+      {meta && <span className="mt-[3px] block text-secondary text-ink-2">{meta}</span>}
+    </>
+  );
+  const cover = 'block after:absolute after:inset-0';
+  if (href) {
+    return (
+      <Link href={href} className={cover}>
+        {text}
+      </Link>
+    );
+  }
+  if (!onClick) return text;
+  return (
+    <button type="button" aria-haspopup="dialog" onClick={onClick} className={`${cover} text-left`}>
+      {text}
+    </button>
+  );
 }
 
 /*
@@ -16,13 +42,8 @@ interface ListRowProps {
  * in the trailing slot stays its own control and nothing interactive is nested. The row is isolated
  * so that the button's z-index can't lift it over the tab bar.
  */
-export function ListRow({ leading, title, meta, trailing, note, href }: ListRowProps) {
-  const text = (
-    <>
-      <span className="block text-row">{title}</span>
-      {meta && <span className="mt-[3px] block text-secondary text-ink-2">{meta}</span>}
-    </>
-  );
+export function ListRow(props: ListRowProps) {
+  const { leading, trailing, note } = props;
   return (
     <li className="group relative isolate flex flex-wrap items-stretch gap-x-3.5 pl-4">
       {/* At large text sizes the row is too narrow for both, and what leads it goes above. */}
@@ -30,13 +51,7 @@ export function ListRow({ leading, title, meta, trailing, note, href }: ListRowP
       <div className="flex min-w-0 flex-[1_1_10rem] flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-line py-[18px] pr-4 group-last:border-b-0">
         {/* A trailing button moves under the text rather than squeeze it at large text sizes. */}
         <div className="min-w-0 flex-[1_1_6rem] wrap-anywhere">
-          {href ? (
-            <Link href={href} className="block after:absolute after:inset-0">
-              {text}
-            </Link>
-          ) : (
-            text
-          )}
+          <RowText {...props} />
         </div>
         {trailing && (
           <div className="ml-auto shrink-0 text-right [&_:is(a,button)]:relative [&_:is(a,button)]:z-10">

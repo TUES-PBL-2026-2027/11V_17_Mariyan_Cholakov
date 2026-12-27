@@ -178,6 +178,7 @@
   --text-label--letter-spacing: 0.04em;
   --text-label--font-weight: 650;
 
+  --radius-tag: 8px;
   --radius-small: 10px;
   --radius-large: 14px;
   --radius-group: 16px;

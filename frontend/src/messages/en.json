@@ -262,7 +262,6 @@
     "cancelText": "Nobody can join it after this, and anyone who has joined loses their place.",
     "cancelLate": "It starts in less than {hours} hours, so cancelling costs you {points} reliability points.",
     "keepGame": "Keep the game",
-    "close": "Close",
     "missingTitle": "This game isn't available",
     "missingText": "It may have been removed, or it is for a group you aren't in.",
     "toGames": "Go to games"
@@ -290,7 +289,11 @@
     "everyone": "Everyone in Sofia",
     "note": "Note",
     "notePlaceholder": "Balls provided. I can bring a second can.",
-    "submit": "Post game"
+    "submit": "Post game",
+    "loadingGroups": "Loading your groups",
+    "everyoneInstead": "Post to everyone instead",
+    "groupNotYours": "That group isn't one of yours, so this game is for everyone.",
+    "groupUnchecked": "Your groups haven't loaded, so nothing was posted."
   },
   "share": {
     "title": "{format}, {weekday} {date} at {time}",
@@ -339,7 +342,17 @@
     "toGroups": "Go to groups",
     "invite": "Invite to the group",
     "share": "Share",
-    "shareText": "Join {name} on Deuce"
+    "shareText": "Join {name} on Deuce",
+    "admin": "{players} · admin {names}",
+    "admins": "{players} · admins {names}",
+    "moreAdmins": "{names} +{count}",
+    "postGame": "Post a game in this group",
+    "sections": "Group sections",
+    "leaderboard": "Leaderboard",
+    "games": "Games",
+    "members": "Players",
+    "noGamesTitle": "No open games",
+    "noGamesText": "Nothing to join in this group right now. Full games aren't listed. Post one with the button below."
   },
   "groupForm": {
     "title": "New group",
@@ -367,5 +380,45 @@
     "already": "You're already in this group.",
     "gone": "This invite link no longer works. Ask the group for a new one.",
     "description": "Join the group on Deuce: games, scores and a leaderboard for the group."
+  },
+  "sheet": {
+    "close": "Close"
+  },
+  "ranking": {
+    "loading": "Loading the leaderboard",
+    "more": "Show more",
+    "end": "That's everyone.",
+    "emptyTitle": "Nobody is ranked yet",
+    "emptyText": "Players appear here after {count} rated singles matches.",
+    "unranked": "You'll appear here after {count} rated singles matches."
+  },
+  "members": {
+    "loading": "Loading players",
+    "admin": "Admin",
+    "hint": "Tap a player to change their role or remove them.",
+    "makeAdmin": "Make admin",
+    "removeAdmin": "Remove admin role",
+    "remove": "Remove from the group",
+    "removeText": "{name} will lose the group's games and leaderboard, and can come back only with an invite link. If they still have this one, make a new link.",
+    "keep": "Keep them in",
+    "lastAdmin": "A group needs an admin. Make someone else an admin first.",
+    "onlyAdmin": "You are the only admin. Make someone else an admin first.",
+    "alone": "You are the only player, so delete the group instead."
+  },
+  "groupActions": {
+    "leave": "Leave group",
+    "leaveTitle": "Leave this group?",
+    "leaveText": "You won't see its games and leaderboard any more. Games you already joined stay yours.",
+    "stay": "Stay in the group",
+    "newLink": "New invite link",
+    "newLinkTitle": "Make a new invite link?",
+    "newLinkText": "The old link stops working at once. Anyone who only has that one can't join.",
+    "newLinkConfirm": "Make new link",
+    "keepLink": "Keep the old link",
+    "linkMade": "The new link is ready. The old one no longer works.",
+    "delete": "Delete group",
+    "deleteTitle": "Delete this group?",
+    "deleteText": "Everyone is removed and the group's upcoming games are cancelled. This can't be undone.",
+    "keepGroup": "Keep the group"
   }
 }

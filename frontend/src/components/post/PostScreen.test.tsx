@@ -13,7 +13,11 @@ import {
 import { PostScreen } from './PostScreen';
 
 const replace = vi.hoisted(() => vi.fn());
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
+const address = vi.hoisted(() => ({ query: '' }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace }),
+  useSearchParams: () => new URLSearchParams(address.query),
+}));
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
   createGame: vi.fn(),
@@ -65,6 +69,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  address.query = '';
   // Only the date, so that waiting for the screen still works.
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
@@ -337,5 +342,83 @@ describe('the club sheet', () => {
 
     expect(await screen.findByRole('searchbox', { name: 'Search 4 clubs' })).toBeVisible();
     expect(screen.getByRole('dialog')).toBeVisible();
+  });
+});
+
+describe('a post form opened from a group', () => {
+  const sentGroup = () => vi.mocked(createGame).mock.calls[0]![0].groupId;
+
+  async function open(query = 'group=7') {
+    address.query = query;
+    renderScreen();
+    await pickClub();
+  }
+
+  beforeEach(() => {
+    vi.mocked(listMyGroups).mockResolvedValue([GROUP]);
+  });
+
+  it('has the group chosen, sends it, and goes back to the group', async () => {
+    await open();
+
+    expect(await screen.findByLabelText('Group')).toHaveDisplayValue('Friends');
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/groups/7');
+    await post();
+
+    expect(sentGroup()).toBe(7);
+  });
+
+  it('can still be posted to everyone', async () => {
+    await open();
+
+    await userEvent.selectOptions(await screen.findByLabelText('Group'), 'Everyone in Sofia');
+    await post();
+
+    expect(sentGroup()).toBeUndefined();
+  });
+
+  it('sends nothing while the groups are still loading', async () => {
+    vi.mocked(listMyGroups).mockReturnValue(new Promise(() => {}));
+    await open();
+
+    await post();
+
+    expect(createGame).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent("Your groups haven't loaded");
+  });
+
+  it('sends nothing when the groups failed, until they load or everyone is chosen', async () => {
+    vi.mocked(listMyGroups).mockRejectedValue(new ApiError(0, {}));
+    await open();
+    await post();
+    expect(createGame).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Post to everyone instead' }));
+    await post();
+
+    expect(sentGroup()).toBeUndefined();
+    expect(createGame).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['a group of others', [GROUP]],
+    ['a player with no group', []],
+  ])('never sends the id of %s, and says so', async (_, groups) => {
+    vi.mocked(listMyGroups).mockResolvedValue(groups);
+    await open('group=99');
+
+    expect(await screen.findByText(/isn't one of yours/)).toBeInTheDocument();
+    await post();
+
+    expect(createGame).toHaveBeenCalledOnce();
+    expect(sentGroup()).toBeUndefined();
+  });
+
+  it('ignores a value that is not an id', async () => {
+    await open('group=abc');
+
+    await post();
+
+    expect(sentGroup()).toBeUndefined();
   });
 });

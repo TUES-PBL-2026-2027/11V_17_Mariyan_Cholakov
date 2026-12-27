@@ -58,6 +58,14 @@ export async function logIn(page: Page, { email, password }: Credentials) {
   await expect(page.getByRole('heading', { name: 'Games', level: 1 })).toBeVisible();
 }
 
+/** Chooses the club of these tests in the post form. */
+export async function pickClub(page: Page) {
+  await page.getByRole('button', { name: /^Club/ }).click();
+  await page.getByRole('searchbox').fill(CLUB);
+  await page.getByRole('dialog').getByText(CLUB, { exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+}
+
 /** A new player near the games posted here, on the Games screen. */
 export async function openFeed(page: Page, baseUrl: string) {
   await logIn(page, await createUser(baseUrl, { district: DISTRICT }));

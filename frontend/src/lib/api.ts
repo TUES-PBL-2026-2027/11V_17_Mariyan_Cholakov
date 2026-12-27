@@ -10,13 +10,17 @@ import type {
   GameDetails,
   GoogleSignInRequest,
   GroupDetails,
+  GroupRole,
   GroupSummary,
   LoginRequest,
+  Member,
   Profile,
   ProblemDetail,
   ProfileRequest,
   PublicGame,
   PublicGroup,
+  RankingPage,
+  RankingQuery,
   RegisterRequest,
   RenameRequest,
   TokenResponse,
@@ -26,6 +30,7 @@ export type * from './api-types';
 
 /** The status of an ApiError when no response arrived at all. */
 export const NETWORK_ERROR_STATUS = 0;
+export const FORBIDDEN_STATUS = 403;
 export const NOT_FOUND_STATUS = 404;
 export const CONFLICT_STATUS = 409;
 
@@ -171,6 +176,33 @@ export function getGroup(id: number): Promise<GroupDetails> {
 
 export function joinGroup(inviteCode: string): Promise<GroupDetails> {
   return request(`/api/groups/join/${encodeURIComponent(inviteCode)}`, { method: 'POST' });
+}
+
+export function listMembers(groupId: number): Promise<Member[]> {
+  return request(`/api/groups/${groupId}/members`, { method: 'GET' });
+}
+
+export function changeRole(groupId: number, userId: number, role: GroupRole): Promise<Member> {
+  return request(`/api/groups/${groupId}/members/${userId}`, { method: 'PATCH', body: { role } });
+}
+
+/** With the player's own id this is leaving the group. */
+export function removeMember(groupId: number, userId: number): Promise<void> {
+  return request(`/api/groups/${groupId}/members/${userId}`, { method: 'DELETE' });
+}
+
+export function replaceInviteCode(groupId: number): Promise<GroupDetails> {
+  return request(`/api/groups/${groupId}/invite-code`, { method: 'POST' });
+}
+
+export function deleteGroup(groupId: number): Promise<void> {
+  return request(`/api/groups/${groupId}`, { method: 'DELETE' });
+}
+
+export function getRankings({ scope, key, page, size }: RankingQuery): Promise<RankingPage> {
+  const query = new URLSearchParams({ scope, page: String(page), size: String(size) });
+  if (key !== undefined) query.set('key', String(key));
+  return request(`/api/rankings?${query}`, { method: 'GET' });
 }
 
 /** Sends no token: it is the preview anyone with the invite link sees. */

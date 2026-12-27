@@ -13,3 +13,6 @@ export const GROUP_DESCRIPTION_MAX_LENGTH = 300;
 
 /** The longest note on a game the backend accepts. */
 export const NOTE_MAX_LENGTH = 300;
+
+/** The rated matches it takes to be ranked. The backend decides; this is only for saying so. */
+export const PROVISIONAL_MATCHES = 3;

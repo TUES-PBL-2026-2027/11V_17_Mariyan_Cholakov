@@ -1,12 +1,7 @@
-import { useState } from 'react';
-import { Button } from '@/components/Button';
-import { ErrorMessage } from '@/components/ErrorMessage';
-import { Sheet } from '@/components/Sheet';
+import { ConfirmSheet as Confirmation } from '@/components/ConfirmSheet';
 import { cancelGame, leaveGame, type GameDetails } from '@/lib/api';
-import { errorText } from '@/lib/error-text';
 import { LATE_NOTICE_COST, LATE_NOTICE_HOURS } from '@/lib/late-notice';
 import { t } from '@/lib/messages';
-import { useSendState } from '@/lib/useSendState';
 
 const ACTIONS = {
   leave: {
@@ -45,49 +40,29 @@ interface ConfirmSheetProps {
   onClose: () => void;
 }
 
-function useConfirm({ gameId, question, onDone, onRefused }: ConfirmSheetProps) {
-  const { isSending, isPending, setSending } = useSendState();
-  const [refusal, setRefusal] = useState<{ text: string; askedAt: Date } | null>(null);
-  const confirm = async () => {
-    if (isSending.current) return;
-    setSending(true);
-    setRefusal(null);
-    const { askedAt } = question;
-    try {
-      onDone(await ACTIONS[question.action].send(gameId));
-    } catch (error) {
-      setRefusal({ text: errorText(error), askedAt });
-      onRefused();
-    } finally {
-      setSending(false);
-    }
-  };
-  const text = refusal?.askedAt === question.askedAt ? refusal.text : null;
-  return { confirm, isPending, refusal: text };
-}
-
 /** Asks before a player gives up a place or calls a game off. */
 export function ConfirmSheet(props: ConfirmSheetProps) {
-  const { question, isCostly, isAllowed, onClose } = props;
-  const { confirm, isPending, refusal } = useConfirm(props);
+  const { gameId, question, isCostly, isAllowed, onDone, onRefused, onClose } = props;
   const texts = ACTIONS[question.action];
   const cost = { hours: LATE_NOTICE_HOURS, points: LATE_NOTICE_COST };
+  const send = () =>
+    texts.send(gameId).then(onDone, (error: unknown) => {
+      onRefused();
+      throw error;
+    });
   return (
-    <Sheet isOpen={question.isOpen} onClose={onClose} title={t(texts.title)}>
+    <Confirmation
+      isOpen={question.isOpen}
+      askId={question.askedAt}
+      title={t(texts.title)}
+      confirmLabel={t(texts.confirm)}
+      keepLabel={t(texts.keep)}
+      isAllowed={isAllowed}
+      send={send}
+      onClose={onClose}
+    >
       <p>{t(texts.text)}</p>
       {isCostly && <p className="mt-2 font-bold">{t(texts.late, cost)}</p>}
-      <div className="mt-5 grid gap-3">
-        {refusal && <ErrorMessage>{refusal}</ErrorMessage>}
-        {isAllowed && (
-          <Button variant="danger" size="large" isPinned isPending={isPending} onClick={confirm}>
-            {t(texts.confirm)}
-          </Button>
-        )}
-        {/* Keeping the place can't be promised once the request has left. */}
-        <Button size="large" isPinned disabled={isPending} onClick={onClose}>
-          {t(isAllowed ? texts.keep : 'game.close')}
-        </Button>
-      </div>
-    </Sheet>
+    </Confirmation>
   );
 }

@@ -55,6 +55,8 @@ function InviteBar({ groupId, result, share }: InviteBarProps) {
         </Button>
         <Button
           href={`/groups/${groupId}`}
+          // So that Back from a group that was left or deleted does not come here.
+          isReplace
           variant="secondary"
           size="icon"
           isPinned
