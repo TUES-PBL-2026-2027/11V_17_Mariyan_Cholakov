@@ -21,6 +21,7 @@ export type * from './api-types';
 
 /** The status of an ApiError when no response arrived at all. */
 export const NETWORK_ERROR_STATUS = 0;
+export const NOT_FOUND_STATUS = 404;
 
 const UNAUTHORIZED_STATUS = 401;
 
@@ -60,7 +61,7 @@ export function configureApi(overrides: Partial<ApiConfig>): void {
 }
 
 interface ApiRequest {
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   /** Sign-up and sign-in must not carry an old token, or a wrong password would look expired. */
   isAnonymous?: boolean;
@@ -155,6 +156,18 @@ export function listGames(filter: FeedFilter = {}): Promise<FeedPage> {
 
 export function createGame(body: CreateGameRequest): Promise<GameDetails> {
   return request('/api/games', { method: 'POST', body });
+}
+
+export function getGame(id: number): Promise<GameDetails> {
+  return request(`/api/games/${id}`, { method: 'GET' });
+}
+
+export function leaveGame(id: number): Promise<GameDetails> {
+  return request(`/api/games/${id}/join`, { method: 'DELETE' });
+}
+
+export function cancelGame(id: number): Promise<GameDetails> {
+  return request(`/api/games/${id}/cancel`, { method: 'POST' });
 }
 
 export function joinGame(id: number): Promise<GameDetails> {

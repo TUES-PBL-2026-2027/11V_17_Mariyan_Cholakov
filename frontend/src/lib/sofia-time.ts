@@ -19,6 +19,7 @@ const WALL_CLOCK = new Intl.DateTimeFormat('en-GB', {
 });
 // A day has no time zone of its own, so it is read as the UTC midnight it was made from.
 const WEEKDAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long' });
+const SHORT_WEEKDAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short' });
 const DATE = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
 
 function wallClock(instant: Date) {
@@ -86,4 +87,8 @@ export function dayTitle(day: string, now: Date): string {
 
 export function dateText(day: string): string {
   return DATE.format(utcMidnight(day));
+}
+
+export function shortWeekday(day: string): string {
+  return SHORT_WEEKDAY.format(utcMidnight(day));
 }

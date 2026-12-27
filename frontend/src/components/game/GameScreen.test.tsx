@@ -1,0 +1,268 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PlayerProvider } from '@/components/account/AccountContext';
+import {
+  ApiError,
+  cancelGame,
+  getGame,
+  joinGame,
+  leaveGame,
+  listClubs,
+  type GameDetails,
+  type Player,
+} from '@/lib/api';
+import { GameScreen } from './GameScreen';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({}) }));
+vi.mock('@/lib/api', async (original) => ({
+  ...(await original<typeof import('@/lib/api')>()),
+  getGame: vi.fn(),
+  joinGame: vi.fn(),
+  leaveGame: vi.fn(),
+  cancelGame: vi.fn(),
+  listClubs: vi.fn(),
+}));
+
+const ME = 1;
+const HOUR = 3_600_000;
+const ACCOUNT = { id: ME, email: 'ana@example.com', displayName: 'Ana' };
+const PROFILE = {
+  ntrp: 4,
+  birthYear: 1990,
+  districtId: 2,
+  districtName: 'Лозенец',
+  reliability: 100,
+};
+const CLUB = { id: 7, name: 'Borovo', address: 'Borovo 1', clickplayUrl: null, districtId: 2 };
+
+function player(userId: number, more: Partial<Player> = {}): Player {
+  return {
+    userId,
+    displayName: userId === ME ? 'Ana' : `Player ${userId}`,
+    ntrp: 4,
+    rating: 1655.4,
+    provisional: false,
+    reliability: 96,
+    ...more,
+  };
+}
+
+const inHours = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString();
+const HOST = player(2);
+
+function game(more: Partial<GameDetails> = {}): GameDetails {
+  const participants = more.participants ?? [HOST];
+  return {
+    id: 5,
+    authorId: HOST.userId,
+    groupId: null,
+    clubId: CLUB.id,
+    clubName: CLUB.name,
+    format: 'SINGLES',
+    startsAt: inHours(72),
+    endsAt: inHours(73),
+    levelMin: 3.5,
+    levelMax: 4,
+    status: 'OPEN',
+    courtBooked: false,
+    note: null,
+    shareCode: 'abc',
+    capacity: 2,
+    freeSpots: 2 - participants.length,
+    ...more,
+    participants,
+  };
+}
+
+const JOINED: Partial<GameDetails> = { participants: [HOST, player(ME)], status: 'FULL' };
+const MINE: Partial<GameDetails> = { authorId: ME, participants: [player(ME)] };
+const MINE_AND_JOINED: Partial<GameDetails> = { authorId: ME, participants: [player(ME), HOST] };
+
+beforeAll(() => {
+  // jsdom has no modal dialogs.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+});
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(listClubs).mockResolvedValue([CLUB]);
+});
+
+function renderGame(shown: GameDetails | ApiError = game(), id = '5') {
+  if (shown instanceof ApiError) vi.mocked(getGame).mockRejectedValue(shown);
+  else vi.mocked(getGame).mockResolvedValue(shown);
+  render(
+    <PlayerProvider player={{ account: ACCOUNT, profile: PROFILE }}>
+      <GameScreen id={id} />
+    </PlayerProvider>,
+  );
+}
+
+const button = (name: string) => screen.getByRole('button', { name });
+const press = (name: string) => userEvent.click(button(name));
+const loaded = () => screen.findByRole('heading', { name: 'Players' });
+const dialog = () => screen.getByRole('dialog');
+
+describe('GameScreen', () => {
+  it.each<[string, Partial<GameDetails>, string]>([
+    ['the player can join', {}, 'Join this game'],
+    ['the player is in', JOINED, 'Leave'],
+    ['the player is the author', MINE, 'Cancel game'],
+  ])('offers what fits when %s', async (_, more, name) => {
+    renderGame(game(more));
+    await loaded();
+
+    expect(button(name)).toBeEnabled();
+  });
+
+  it.each<[string, Partial<GameDetails>, string]>([
+    ['full', { status: 'FULL' }, 'This game is full.'],
+    ['cancelled', { status: 'CANCELLED' }, 'Nobody can join a cancelled game.'],
+    ['started', { ...JOINED, startsAt: inHours(-1) }, 'This game has already started.'],
+  ])('has no button when the game is %s', async (_, more, sentence) => {
+    renderGame(game(more));
+    await loaded();
+
+    expect(screen.getByText(sentence)).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Join|Leave|Cancel/ })).not.toBeInTheDocument();
+  });
+
+  it.each<[string, Partial<GameDetails>, number, string, boolean]>([
+    ['leaving early', JOINED, 72, 'Leave', false],
+    ['leaving late', JOINED, 23, 'Leave', true],
+    ['cancelling late alone', MINE, 23, 'Cancel game', false],
+    ['cancelling late with a player in', MINE_AND_JOINED, 23, 'Cancel game', true],
+  ])('warns of the cost only when it applies: %s', async (_, more, hours, name, costs) => {
+    renderGame(game({ ...more, startsAt: inHours(hours) }));
+    await loaded();
+
+    await press(name);
+
+    const warning = within(dialog()).queryByText(/costs you 10 reliability points/);
+    expect(Boolean(warning)).toBe(costs);
+  });
+
+  it('warns a host when somebody joined after the page was loaded', async () => {
+    renderGame(game({ ...MINE, startsAt: inHours(23) }));
+    await loaded();
+    vi.mocked(getGame).mockResolvedValue(game({ ...MINE_AND_JOINED, startsAt: inHours(23) }));
+
+    await press('Cancel game');
+
+    expect(await within(dialog()).findByText(/costs you 10 reliability points/)).toBeVisible();
+  });
+
+  it('leaves once on a double press, then offers to join again', async () => {
+    vi.mocked(leaveGame).mockResolvedValue(game());
+    renderGame(game(JOINED));
+    await loaded();
+    await press('Leave');
+
+    await userEvent.dblClick(within(dialog()).getByRole('button', { name: 'Leave game' }));
+
+    expect(leaveGame).toHaveBeenCalledExactlyOnceWith(5);
+    expect(button('Join this game')).toHaveFocus();
+    expect(screen.getByText('You left the game.')).toBeInTheDocument();
+  });
+
+  it('says why a cancel was refused and shows the game as it now is', async () => {
+    const detail = 'This game has already started';
+    vi.mocked(cancelGame).mockRejectedValue(new ApiError(409, { detail }));
+    renderGame(game(MINE));
+    await loaded();
+    await press('Cancel game');
+    vi.mocked(getGame).mockResolvedValue(game({ startsAt: inHours(-1) }));
+
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Cancel game' }));
+
+    expect(within(dialog()).getByRole('alert')).toHaveTextContent(`${detail}.`);
+    expect(within(dialog()).queryByRole('button', { name: 'Cancel game' })).not.toBeInTheDocument();
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Close' }));
+    expect(screen.getByText(`${detail}.`, { selector: '[data-focus]' })).toBeVisible();
+  });
+
+  it('shows why a join was refused and reads the game again', async () => {
+    const detail = 'This game is full';
+    vi.mocked(joinGame).mockRejectedValue(new ApiError(409, { detail }));
+    renderGame();
+    await loaded();
+    vi.mocked(getGame).mockResolvedValue(game({ status: 'FULL', freeSpots: 0 }));
+
+    await press('Join this game');
+
+    expect(screen.getByRole('alert')).toHaveTextContent(`${detail}.`);
+    expect(getGame).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('1 spot open')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Join this game' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the game and the reason when it cannot be read again', async () => {
+    vi.mocked(joinGame).mockRejectedValue(new ApiError(0, {}));
+    renderGame();
+    await loaded();
+    vi.mocked(getGame).mockRejectedValue(new ApiError(0, {}));
+
+    await press('Join this game');
+
+    expect(screen.getByRole('alert')).toHaveTextContent("Can't reach the server.");
+    expect(screen.getByRole('heading', { name: 'Players' })).toBeVisible();
+  });
+
+  it.each([
+    [3.5, 4, true],
+    [4.5, 5, false],
+  ])('says Fits you for levels %s to %s: %s', async (levelMin, levelMax, fits) => {
+    renderGame(game({ levelMin, levelMax }));
+    await loaded();
+
+    expect(Boolean(screen.queryByText('Fits you'))).toBe(fits);
+  });
+
+  it('leaves out what is not known about a player', async () => {
+    const unknown = player(2, { ntrp: null, rating: null, reliability: null, provisional: true });
+    renderGame(game({ participants: [unknown] }));
+    await loaded();
+
+    expect(screen.getByText('Player 2').closest('li')).toHaveTextContent(/^P2Player 2host$/);
+  });
+
+  it('links a web booking address in a new tab', async () => {
+    vi.mocked(listClubs).mockResolvedValue([{ ...CLUB, clickplayUrl: 'https://example.com/b' }]);
+    renderGame();
+
+    const link = await screen.findByRole('link', { name: 'Book on Click&Play' });
+
+    expect(link).toHaveAttribute('href', 'https://example.com/b');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener');
+  });
+
+  it('does not link a booking address that is not a web address', async () => {
+    vi.mocked(listClubs).mockResolvedValue([{ ...CLUB, clickplayUrl: 'javascript:alert(1)' }]);
+    renderGame();
+
+    expect(await screen.findByText('Borovo 1')).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Book on Click&Play' })).not.toBeInTheDocument();
+  });
+
+  it('says that a missing game is not available', async () => {
+    renderGame(new ApiError(404, {}));
+
+    expect(await screen.findByRole('heading', { name: "This game isn't available" })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Go to games' })).toHaveAttribute('href', '/games');
+  });
+
+  it.each(['abc', '0', '-1', '1.5'])('does not ask the server about the id %s', (id) => {
+    renderGame(game(), id);
+
+    expect(screen.getByRole('heading', { name: "This game isn't available" })).toBeVisible();
+    expect(getGame).not.toHaveBeenCalled();
+  });
+});

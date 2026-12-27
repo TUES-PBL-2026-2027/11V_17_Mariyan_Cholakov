@@ -155,6 +155,8 @@ These are in the mocks and are not built:
 | Sign-in | one form that also creates an account | a new account needs a name, so there are two forms |
 | Sign-in | our own design for the Google button | only Google's own button returns the token the backend checks |
 | Settings | changing the password | not needed for the core loop |
+| Feed | choosing the distance | the backend always uses 5 km around the player's district |
+| Game page | the distance to the club | the game's own data does not have it, so the address stands there |
 | Rankings | each player's district and last rating change | not needed for the core loop |
 
 ---
@@ -166,7 +168,7 @@ These are in the mocks and are not built:
 | 0 Skeleton and design system | ☑ |
 | 1 Welcome and sign-in | ☑ |
 | 2 Onboarding and settings | ☑ |
-| 3 Games feed and game page | ☐ |
+| 3 Games feed and game page | ☑ |
 | 4 Post a game | ☐ |
 | 5 Share links | ☐ |
 | 6 Groups | ☐ |

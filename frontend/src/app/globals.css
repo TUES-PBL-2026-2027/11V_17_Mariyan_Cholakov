@@ -30,6 +30,8 @@
   --green: #2a4a2f;
   --tint: #e7ecdc;
   --accent: #f6b79c;
+  /* Text on a peach plate is ink in both themes. */
+  --on-accent: #1f1c17;
   --disabled: #e6dfd1;
   --on-disabled: #6a6358;
   --error: #a8243a;
@@ -124,6 +126,7 @@
   --color-green: var(--green);
   --color-tint: var(--tint);
   --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
   --color-disabled: var(--disabled);
   --color-on-disabled: var(--on-disabled);
   --color-error: var(--error);

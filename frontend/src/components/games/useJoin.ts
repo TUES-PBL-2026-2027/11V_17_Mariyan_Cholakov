@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { joinGame } from '@/lib/api';
+import { joinGame, type GameDetails } from '@/lib/api';
 import { errorText } from '@/lib/error-text';
 import { joinEffect, type JoinEffect } from '@/lib/join-refusal';
 import { useSendState } from '@/lib/useSendState';
@@ -10,18 +10,21 @@ interface Refusal {
 }
 
 interface JoinListeners {
-  onJoined: (id: number) => void;
+  /** The answer is left out when the server only said that the player is already in. */
+  onJoined: (id: number, game?: GameDetails) => void;
   /** The game has no free place any more, so the server no longer lists it. */
-  onGone: () => void;
+  onGone?: () => void;
+  onRefused?: () => void;
 }
 
-function useRefusal(id: number, { onJoined, onGone }: JoinListeners) {
+function useRefusal(id: number, { onJoined, onGone, onRefused }: JoinListeners) {
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const refuse = (error: unknown) => {
     const effect = joinEffect(error);
     if (effect === 'joined') return onJoined(id);
-    if (effect !== 'open') onGone();
+    if (effect !== 'open') onGone?.();
     setRefusal({ text: errorText(error), effect });
+    onRefused?.();
   };
   return { refusal, refuse, forget: () => setRefusal(null) };
 }
@@ -37,8 +40,8 @@ export function useJoin(id: number, listeners: JoinListeners) {
     try {
       const game = await joinGame(id);
       beforeAnswer();
-      listeners.onJoined(id);
-      if (game.status === 'FULL') listeners.onGone();
+      listeners.onJoined(id, game);
+      if (game.status === 'FULL') listeners.onGone?.();
     } catch (error) {
       beforeAnswer();
       refuse(error);
