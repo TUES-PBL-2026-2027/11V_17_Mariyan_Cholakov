@@ -1,15 +1,11 @@
-import { useEffect, useRef, useState, type SubmitEvent } from 'react';
-import { ApiError, type FieldProblem } from '@/lib/api';
-import { fieldProblemText, statusErrorText } from '@/lib/error-text';
+import { useState, type SubmitEvent } from 'react';
+import type { statusErrorText } from '@/lib/error-text';
+import { NO_FAILURE, toFailure, type Failure, type FieldErrors } from '@/lib/form-failure';
 import { t } from '@/lib/messages';
+import { useFocusOnFailure } from '@/lib/useFocusOnFailure';
+import { useSendState } from '@/lib/useSendState';
 
 type Values = Record<string, string>;
-type FieldErrors = Partial<Record<string, string>>;
-
-interface Failure {
-  fieldErrors: FieldErrors;
-  formError?: string;
-}
 
 interface AuthFormOptions<F extends string> {
   /** Every field of the form, all of them required. */
@@ -18,61 +14,36 @@ interface AuthFormOptions<F extends string> {
   errorTexts: Parameters<typeof statusErrorText>[1];
 }
 
-const NO_FAILURE: Failure = { fieldErrors: {} };
-
 function emptyFields(fields: readonly string[], values: Values): FieldErrors {
   const empty = fields.filter((field) => !values[field]?.trim());
   return Object.fromEntries(empty.map((field) => [field, t('errors.field.required')]));
 }
 
-// A field can break several rules at once; the first one is enough to act on.
-function byField(fields: readonly string[], problems: FieldProblem[]): FieldErrors {
-  const known = problems.filter(({ field }) => fields.includes(field)).reverse();
-  return Object.fromEntries(known.map((problem) => [problem.field, fieldProblemText(problem)]));
+function valuesOf<F extends string>(form: HTMLFormElement) {
+  return Object.fromEntries(new FormData(form)) as Record<F, string>;
 }
 
-function toFailure(
-  fields: readonly string[],
-  error: unknown,
-  texts: AuthFormOptions<string>['errorTexts'],
-) {
-  const fieldErrors = error instanceof ApiError ? byField(fields, error.fieldErrors) : {};
-  if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
-  return { fieldErrors, formError: statusErrorText(error, texts) };
-}
-
-function useFocusOnFailure(failure: Failure) {
-  const formRef = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-  }, [failure]);
-  return formRef;
-}
-
-function useSendState() {
-  const isSending = useRef(false);
-  const [isPending, setPending] = useState(false);
+function useFormState() {
+  const { isSending, isPending, setSending } = useSendState();
   const [failure, setFailure] = useState(NO_FAILURE);
   const formRef = useFocusOnFailure(failure);
 
   const start = () => {
-    isSending.current = true;
-    setPending(true);
+    setSending(true);
     setFailure(NO_FAILURE);
   };
   const fail = (next: Failure) => {
-    isSending.current = false;
-    setPending(false);
+    setSending(false);
     setFailure(next);
   };
   return { formRef, isSending, isPending, failure, start, fail };
 }
 
-export function useAuthForm<F extends string>({ fields, send, errorTexts }: AuthFormOptions<F>) {
-  const { formRef, isSending, isPending, failure, start, fail } = useSendState();
+function useSubmit<F extends string>({ fields, send, errorTexts }: AuthFormOptions<F>) {
+  const { formRef, isSending, isPending, failure, start, fail } = useFormState();
 
   // After a success the button stays pending until the next screen replaces this one.
-  async function submit(values: Record<F, string>) {
+  const submit = async (values: Record<F, string>) => {
     const missing = emptyFields(fields, values);
     if (Object.keys(missing).length > 0) return fail({ fieldErrors: missing });
     start();
@@ -81,12 +52,16 @@ export function useAuthForm<F extends string>({ fields, send, errorTexts }: Auth
     } catch (error) {
       fail(toFailure(fields, error, errorTexts));
     }
-  }
+  };
+  return { formRef, isSending, isPending, failure, submit };
+}
+
+export function useAuthForm<F extends string>(options: AuthFormOptions<F>) {
+  const { formRef, isSending, isPending, failure, submit } = useSubmit(options);
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isSending.current) return;
-    void submit(Object.fromEntries(new FormData(event.currentTarget)) as Record<F, string>);
+    if (!isSending.current) void submit(valuesOf<F>(event.currentTarget));
   };
 
   return { formRef, onSubmit, isPending, ...failure };

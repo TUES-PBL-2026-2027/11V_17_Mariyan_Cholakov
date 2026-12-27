@@ -12,13 +12,15 @@ const YEARS = Array.from(
 interface BirthYearFieldProps {
   value: number | null;
   onChange: (year: number) => void;
+  note?: string;
   error?: string;
 }
 
-export function BirthYearField({ value, onChange, error }: BirthYearFieldProps) {
+export function BirthYearField({ value, onChange, note, error }: BirthYearFieldProps) {
   return (
     <SelectField
       label={t('birthYear.label')}
+      note={note}
       name="birthYear"
       value={value ?? ''}
       onChange={(event) => onChange(Number(event.target.value))}

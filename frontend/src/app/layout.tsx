@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Geist } from 'next/font/google';
 import { AppSetup } from '@/components/AppSetup';
 import { t } from '@/lib/messages';
+import { THEME_SCRIPT } from '@/lib/theme-script';
 import './globals.css';
 
 const geist = Geist({ variable: '--font-geist', subsets: ['latin', 'cyrillic'] });
@@ -21,7 +22,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${geist.variable} antialiased`}>
+    // The script below may add data-theme before React takes over.
+    <html lang="en" className={`${geist.variable} antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <AppSetup />
         <div className="mx-auto flex min-h-dvh w-full max-w-column flex-col bg-ground ring-1 ring-line">

@@ -2,9 +2,8 @@ import { LoadError } from '@/components/LoadError';
 import { Radio } from '@/components/Radio';
 import type { DistrictSummary } from '@/lib/api';
 import { t } from '@/lib/messages';
+import { sortByName } from '@/lib/sort-by-name';
 import type { Loaded } from '@/lib/useLoad';
-
-const BULGARIAN = new Intl.Collator('bg');
 
 interface DistrictListProps {
   districts: Loaded<DistrictSummary[]>;
@@ -16,7 +15,7 @@ interface DistrictListProps {
 type OptionsProps = Pick<DistrictListProps, 'value' | 'onChange'> & { list: DistrictSummary[] };
 
 function Options({ list, value, onChange }: OptionsProps) {
-  const sorted = [...list].sort((a, b) => BULGARIAN.compare(a.name, b.name));
+  const sorted = sortByName(list);
   return (
     <fieldset className="min-w-0">
       <legend className="sr-only">{t('district.legend')}</legend>

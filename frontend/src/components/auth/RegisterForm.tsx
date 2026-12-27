@@ -5,6 +5,7 @@ import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { TextField } from '@/components/TextField';
 import { login, register, type RegisterRequest } from '@/lib/api';
+import { NAME_MAX_LENGTH } from '@/lib/limits';
 import { t } from '@/lib/messages';
 import { newAccount } from '@/lib/new-account';
 import { withNext } from '@/lib/next-path';
@@ -14,8 +15,7 @@ import { SwitchLine } from './SwitchLine';
 import { useAuthForm } from './useAuthForm';
 
 const FIELDS = ['displayName', 'email', 'password'] as const;
-// The backend's limits for these two. A password has none here, so it is never cut silently.
-const NAME_MAX_LENGTH = 60;
+// The backend's limit, as for the name. A password has none here, so it is never cut silently.
 const EMAIL_MAX_LENGTH = 254;
 
 function useRegistration(loginHref: string) {

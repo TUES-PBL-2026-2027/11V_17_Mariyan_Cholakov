@@ -28,7 +28,7 @@ function SignOut() {
   return (
     <button
       type="button"
-      onClick={sessionStore.clear}
+      onClick={sessionStore.signOut}
       className="min-h-11 px-2 text-secondary font-semibold text-ink-2"
     >
       {t('onboarding.signOut')}

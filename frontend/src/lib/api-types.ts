@@ -27,6 +27,10 @@ export interface GoogleSignInRequest {
   idToken: string;
 }
 
+export interface RenameRequest {
+  displayName: string;
+}
+
 export interface Account {
   id: number;
   email: string;

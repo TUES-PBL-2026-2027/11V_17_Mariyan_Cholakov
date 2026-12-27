@@ -9,6 +9,8 @@ const CONTROL_CLASSES =
 
 export interface FieldProps {
   label: string;
+  /** A few words beside the label, saying what the answer is used for. */
+  note?: string;
   hint?: string;
   error?: string;
 }
@@ -21,36 +23,62 @@ export interface FieldControl {
   className: string;
 }
 
-interface Props extends FieldProps {
-  id?: string;
-  children: (control: FieldControl) => ReactNode;
+interface LabelProps {
+  controlId: string;
+  labelId: string;
+  noteId: string | undefined;
+  label: string;
+  note: string | undefined;
 }
 
-function useFieldIds({ id, hint, error }: Props) {
+interface Props extends FieldProps {
+  id?: string;
+  /** The label's id is for a control that has a text of its own to be named with. */
+  children: (control: FieldControl, labelId: string) => ReactNode;
+}
+
+function useFieldIds({ id, note, hint, error }: Props) {
   const generatedId = useId();
   const controlId = id ?? generatedId;
+  const idFor = (part: string, text?: string) => (text ? `${controlId}-${part}` : undefined);
   return {
     controlId,
-    hintId: hint ? `${controlId}-hint` : undefined,
-    errorId: error ? `${controlId}-error` : undefined,
+    labelId: `${controlId}-label`,
+    noteId: idFor('note', note),
+    hintId: idFor('hint', hint),
+    errorId: idFor('error', error),
   };
 }
 
-export function Field(props: Props) {
-  const { label, hint, error, children } = props;
-  const { controlId, hintId, errorId } = useFieldIds(props);
-  const ring = error ? 'ring-[1.5px] ring-error' : 'ring-1 ring-line focus-visible:ring-green';
+function Label({ controlId, labelId, noteId, label, note }: LabelProps) {
   return (
-    <div className="grid gap-2">
-      <label htmlFor={controlId} className="text-secondary font-[650]">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+      <label id={labelId} htmlFor={controlId} className="text-secondary font-[650]">
         {label}
       </label>
-      {children({
-        id: controlId,
-        'aria-invalid': error ? true : undefined,
-        'aria-describedby': cx(hintId, errorId) || undefined,
-        className: cx(CONTROL_CLASSES, ring),
-      })}
+      {note && (
+        <span id={noteId} className="text-[0.8125rem] font-medium text-ink-2">
+          {note}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function Field(props: Props) {
+  const { label, note, hint, error, children } = props;
+  const { controlId, labelId, noteId, hintId, errorId } = useFieldIds(props);
+  const ring = error ? 'ring-[1.5px] ring-error' : 'ring-1 ring-line focus-visible:ring-green';
+  const control: FieldControl = {
+    id: controlId,
+    'aria-invalid': error ? true : undefined,
+    'aria-describedby': cx(noteId, hintId, errorId) || undefined,
+    className: cx(CONTROL_CLASSES, ring),
+  };
+  return (
+    <div className="grid gap-2">
+      <Label {...{ controlId, labelId, noteId, label, note }} />
+      {children(control, labelId)}
       {hint && (
         <p id={hintId} className="text-secondary text-ink-2">
           {hint}

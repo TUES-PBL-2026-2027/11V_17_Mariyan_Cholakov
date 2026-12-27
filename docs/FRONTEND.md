@@ -165,7 +165,7 @@ These are in the mocks and are not built:
 |---|---|
 | 0 Skeleton and design system | ☑ |
 | 1 Welcome and sign-in | ☑ |
-| 2 Onboarding and settings | ☐ |
+| 2 Onboarding and settings | ☑ |
 | 3 Games feed and game page | ☐ |
 | 4 Post a game | ☐ |
 | 5 Share links | ☐ |

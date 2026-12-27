@@ -10,17 +10,17 @@ export interface Player {
 }
 
 interface PlayerValue extends Player {
+  setAccount: (account: Account) => void;
   setProfile: (profile: Profile) => void;
 }
 
 const PlayerContext = createContext<PlayerValue | null>(null);
 
 export function PlayerProvider({ player, children }: { player: Player; children: ReactNode }) {
+  const [account, setAccount] = useState(player.account);
   const [profile, setProfile] = useState(player.profile);
   return (
-    <PlayerContext value={{ account: player.account, profile, setProfile }}>
-      {children}
-    </PlayerContext>
+    <PlayerContext value={{ account, profile, setAccount, setProfile }}>{children}</PlayerContext>
   );
 }
 
@@ -33,6 +33,10 @@ function usePlayer(): PlayerValue {
 /** The signed-in player, on any screen behind the guard. */
 export function useAccount(): Account {
   return usePlayer().account;
+}
+
+export function useSetAccount() {
+  return usePlayer().setAccount;
 }
 
 export function useProfile() {

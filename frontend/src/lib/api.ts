@@ -9,6 +9,7 @@ import type {
   ProblemDetail,
   ProfileRequest,
   RegisterRequest,
+  RenameRequest,
   TokenResponse,
 } from './api-types';
 
@@ -55,7 +56,7 @@ export function configureApi(overrides: Partial<ApiConfig>): void {
 }
 
 interface ApiRequest {
-  method: 'GET' | 'POST' | 'PUT';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH';
   body?: unknown;
   /** Sign-up and sign-in must not carry an old token, or a wrong password would look expired. */
   isAnonymous?: boolean;
@@ -119,6 +120,10 @@ export function loginWithGoogle(idToken: string): Promise<TokenResponse> {
 
 export function getMe(): Promise<Account> {
   return request('/api/me', { method: 'GET' });
+}
+
+export function renameMe(body: RenameRequest): Promise<Account> {
+  return request('/api/me', { method: 'PATCH', body });
 }
 
 export function getProfile(): Promise<Profile> {

@@ -1,24 +1,14 @@
-import { useRef, useState, type SubmitEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { useProfile } from '@/components/account/AccountContext';
 import { saveProfile, type ProfileRequest } from '@/lib/api';
 import { statusErrorText } from '@/lib/error-text';
 import { t } from '@/lib/messages';
+import { useSendState } from '@/lib/useSendState';
 import { NO_ANSWERS, STEPS, type Answers } from './steps';
 import { useSteps } from './useSteps';
 
 function isComplete(answers: Answers): answers is ProfileRequest {
   return STEPS.every((step) => answers[step.answer] !== null);
-}
-
-// The ref blocks a second press that arrives before the pending state is rendered.
-function useSendState() {
-  const isSending = useRef(false);
-  const [isPending, setPending] = useState(false);
-  const setSending = (next: boolean) => {
-    isSending.current = next;
-    setPending(next);
-  };
-  return { isSending, isPending, setSending };
 }
 
 /** Saves once however often it is asked, and stays pending until the screen is left. */

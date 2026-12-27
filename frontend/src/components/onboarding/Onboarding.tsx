@@ -4,6 +4,7 @@ import { BirthYearField } from '@/components/profile/BirthYearField';
 import { LevelPicker } from '@/components/profile/LevelPicker';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { PinnedBar } from '@/components/PinnedBar';
 import { listDistricts, type DistrictSummary } from '@/lib/api';
 import { t } from '@/lib/messages';
 import { useLoad } from '@/lib/useLoad';
@@ -40,12 +41,12 @@ function Footer({ flow }: { flow: Flow }) {
   // The year has a field of its own to show its message under.
   const error = step.name === 'year' ? saveError : (missing ?? saveError);
   return (
-    <div className="sticky bottom-0 mt-auto grid gap-3 border-t border-line bg-bar px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] backdrop-blur-xl backdrop-saturate-180">
+    <PinnedBar>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <Button type="submit" size="large" isPinned isPending={isPending}>
         {step.name === 'year' ? t('onboarding.finish') : t('onboarding.continue')}
       </Button>
-    </div>
+    </PinnedBar>
   );
 }
 

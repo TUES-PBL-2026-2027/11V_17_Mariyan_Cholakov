@@ -7,9 +7,20 @@ import { Icon } from './Icon';
 
 type SelectFieldProps = ComponentProps<'select'> & FieldProps;
 
-export function SelectField({ label, hint, error, id, children, ...select }: SelectFieldProps) {
+function Chevron() {
   return (
-    <Field label={label} hint={hint} error={error} id={id}>
+    <Icon
+      name="down"
+      size="small"
+      className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2"
+    />
+  );
+}
+
+export function SelectField(props: SelectFieldProps) {
+  const { label, note, hint, error, id, children, ...select } = props;
+  return (
+    <Field label={label} note={note} hint={hint} error={error} id={id}>
       {(control) => (
         <div className="relative">
           <select
@@ -19,11 +30,7 @@ export function SelectField({ label, hint, error, id, children, ...select }: Sel
           >
             {children}
           </select>
-          <Icon
-            name="down"
-            size="small"
-            className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2"
-          />
+          <Chevron />
         </div>
       )}
     </Field>

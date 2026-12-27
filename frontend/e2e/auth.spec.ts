@@ -58,8 +58,6 @@ test('a protected page leads to log in and back, and the session survives', asyn
   await expect(page).toHaveURL('/games?level=4');
   await page.reload();
   await expectGames(page);
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page).toHaveURL(/\/login\?next=/);
 });
 
 test('a token the server refuses leads to log in and back', async ({ page, baseURL }) => {

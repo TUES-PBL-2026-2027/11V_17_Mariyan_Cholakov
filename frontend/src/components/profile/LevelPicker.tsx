@@ -14,6 +14,12 @@ const LEVELS = [
 const CARD_CLASSES =
   'grid scroll-mb-24 cursor-pointer grid-cols-[minmax(3.25rem,auto)_minmax(0,1fr)_22px] items-center gap-3 rounded-group bg-option px-3.5 py-4 wrap-break-word ring-1 ring-line-strong ring-inset has-checked:bg-tint has-checked:text-green has-checked:ring-[1.5px] has-checked:ring-green has-focus-visible:outline-3 has-focus-visible:outline-ink';
 
+export function levelTitle(ntrp: number): string {
+  const level = LEVELS.find((one) => one.ntrp === ntrp);
+  const name = `NTRP ${ntrp.toFixed(1)}`;
+  return level ? `${name} · ${t(`levels.${level.key}.title`)}` : name;
+}
+
 interface LevelPickerProps {
   value: number | null;
   onChange: (ntrp: number) => void;

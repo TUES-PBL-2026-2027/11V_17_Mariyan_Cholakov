@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppSetup } from '@/components/AppSetup';
@@ -120,13 +120,26 @@ describe('AuthGuard', () => {
     expect(screen.queryByText('Ana')).not.toBeInTheDocument();
   });
 
+  it('sends a player who signed out to the welcome screen, with no page to return to', async () => {
+    sessionStore.setToken('abc');
+    serve();
+    renderGuard();
+    await screen.findByText('Ana');
+
+    act(() => sessionStore.signOut());
+
+    expect(router.replace).toHaveBeenCalledExactlyOnceWith('/');
+  });
+
   it('signs out on 401', async () => {
     sessionStore.setToken('expired');
     fetchMock.mockImplementation(async () => respond(401, {}));
 
     renderGuard();
 
-    await vi.waitFor(() => expect(router.replace).toHaveBeenCalled());
+    await vi.waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith('/login?next=%2Fgames%3Flevel%3D4'),
+    );
     expect(sessionStore.getToken()).toBeNull();
   });
 });

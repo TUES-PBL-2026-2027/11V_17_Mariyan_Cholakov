@@ -72,8 +72,7 @@
   "games": {
     "title": "Games",
     "emptyTitle": "No games yet",
-    "emptyText": "Games near you will show up here.",
-    "signOut": "Sign out"
+    "emptyText": "Games near you will show up here."
   },
   "account": {
     "retry": "Try again"
@@ -135,5 +134,30 @@
   "birthYear": {
     "label": "Year of birth",
     "choose": "Choose a year"
+  },
+  "me": {
+    "title": "Me",
+    "settings": "Settings",
+    "emptyTitle": "Nothing here yet",
+    "emptyText": "Your results and rating will appear here."
+  },
+  "settings": {
+    "title": "Settings",
+    "name": "Name",
+    "district": "District",
+    "districtNote": "For district rankings",
+    "birthYearNote": "For age groups",
+    "level": "Level",
+    "levelNote": "Starting point only",
+    "levelSheet": "Your level",
+    "appearance": "Appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "account": "Account",
+    "email": "Email",
+    "signOut": "Sign out",
+    "save": "Save",
+    "saved": "Saved",
+    "conflict": "Your profile was not saved. Press Save again."
   }
 }
