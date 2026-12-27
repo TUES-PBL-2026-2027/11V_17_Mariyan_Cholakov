@@ -17,6 +17,8 @@
   --avatar-row: #e7ecdc;
   --on-avatar-row: #213b25;
   --handle: #e2dedb;
+  --option: transparent;
+  --step-rest: rgb(31 28 23 / 0.1);
   --scrim: rgb(31 28 23 / 0.42);
   --ink: #1f1c17;
   --ink-2: #6a6358;
@@ -68,6 +70,8 @@
   --segment: #2a2621;
   --segment-on: #433e36;
   --avatar: #322e28;
+  --option: #26231e;
+  --step-rest: rgb(221 216 207 / 0.32);
   --avatar-row: #322e28;
   --on-avatar-row: #ddd8cf;
   --ink: #ddd8cf;
@@ -106,6 +110,8 @@
   --color-avatar-row: var(--avatar-row);
   --color-on-avatar-row: var(--on-avatar-row);
   --color-handle: var(--handle);
+  --color-option: var(--option);
+  --color-step-rest: var(--step-rest);
   --color-scrim: var(--scrim);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
@@ -167,6 +173,7 @@
 
   --radius-small: 10px;
   --radius-large: 14px;
+  --radius-group: 16px;
   --radius-edge: 24px;
   --radius-sheet: 28px;
 

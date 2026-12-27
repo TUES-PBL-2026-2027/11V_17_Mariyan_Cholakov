@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { cx } from '@/lib/class-names';
 import { BackButton } from './BackButton';
 import { Logo } from './Logo';
@@ -8,12 +8,29 @@ interface HeaderProps {
   sub?: ReactNode;
   /** A screen reached from another one shows a back button where the logo would be. */
   back?: { href?: string };
+  /** Takes the place of the logo on a screen that has no way back. */
+  leading?: ReactNode;
   actions?: ReactNode;
   /** Tabs, a segmented control or a scoreboard, flush with the bottom edge. */
   children?: ReactNode;
+  /** A progress bar between the top bar and the title. */
+  progress?: ReactNode;
+  /** For a screen that moves focus to its title when the content changes. */
+  titleRef?: Ref<HTMLHeadingElement>;
 }
 
-export function Header({ title, sub, back, actions, children }: HeaderProps) {
+function Bar({ back, leading, actions }: Pick<HeaderProps, 'back' | 'leading' | 'actions'>) {
+  const logo = leading ?? <Logo className="ml-2 h-6 w-auto" />;
+  return (
+    <div className="-mr-1.5 -ml-2 flex min-h-14 items-center gap-1 pt-2">
+      {back ? <BackButton href={back.href} /> : logo}
+      <div className="ml-auto flex items-center gap-1">{actions}</div>
+    </div>
+  );
+}
+
+export function Header(props: HeaderProps) {
+  const { title, sub, children, progress, titleRef } = props;
   return (
     <header
       className={cx(
@@ -21,11 +38,15 @@ export function Header({ title, sub, back, actions, children }: HeaderProps) {
         !children && 'pb-5',
       )}
     >
-      <div className="-mr-1.5 -ml-2 flex h-14 items-center gap-1 pt-2">
-        {back ? <BackButton href={back.href} /> : <Logo className="ml-2 h-6 w-auto" />}
-        <div className="ml-auto flex items-center gap-1">{actions}</div>
-      </div>
-      <h1 className="mt-0.5 text-title">{title}</h1>
+      <Bar {...props} />
+      {progress}
+      <h1
+        ref={titleRef}
+        tabIndex={titleRef ? -1 : undefined}
+        className="mt-0.5 text-title wrap-break-word outline-hidden"
+      >
+        {title}
+      </h1>
       {sub && <p className="mt-1.5 text-secondary">{sub}</p>}
       {children && <div className="mt-4">{children}</div>}
     </header>

@@ -1,10 +1,13 @@
 import type {
   Account,
   ClubSummary,
+  DistrictSummary,
   FieldProblem,
   GoogleSignInRequest,
   LoginRequest,
+  Profile,
   ProblemDetail,
+  ProfileRequest,
   RegisterRequest,
   TokenResponse,
 } from './api-types';
@@ -52,7 +55,7 @@ export function configureApi(overrides: Partial<ApiConfig>): void {
 }
 
 interface ApiRequest {
-  method: 'GET' | 'POST';
+  method: 'GET' | 'POST' | 'PUT';
   body?: unknown;
   /** Sign-up and sign-in must not carry an old token, or a wrong password would look expired. */
   isAnonymous?: boolean;
@@ -116,6 +119,18 @@ export function loginWithGoogle(idToken: string): Promise<TokenResponse> {
 
 export function getMe(): Promise<Account> {
   return request('/api/me', { method: 'GET' });
+}
+
+export function getProfile(): Promise<Profile> {
+  return request('/api/me/profile', { method: 'GET' });
+}
+
+export function saveProfile(body: ProfileRequest): Promise<Profile> {
+  return request('/api/me/profile', { method: 'PUT', body });
+}
+
+export function listDistricts(): Promise<DistrictSummary[]> {
+  return request('/api/districts', { method: 'GET' });
 }
 
 export function listClubs(districtId?: number): Promise<ClubSummary[]> {

@@ -77,5 +77,63 @@
   },
   "account": {
     "retry": "Try again"
+  },
+  "onboarding": {
+    "title": "Your profile",
+    "progress": "Step {step} of {total}",
+    "signOut": "Sign out",
+    "continue": "Continue",
+    "finish": "Finish",
+    "conflict": "Your profile was not saved. Press Finish again.",
+    "district": {
+      "title": "Where do you play?",
+      "sub": "For district rankings.",
+      "missing": "Choose your district."
+    },
+    "level": {
+      "title": "How do you play?",
+      "sub": "Pick the closest. Your games fine-tune it.",
+      "missing": "Choose your level."
+    },
+    "year": {
+      "title": "When were you born?",
+      "sub": "For age groups.",
+      "missing": "Choose your year of birth."
+    }
+  },
+  "district": {
+    "legend": "District",
+    "loading": "Loading districts"
+  },
+  "levels": {
+    "legend": "Your level",
+    "newcomer": {
+      "title": "New to matches",
+      "text": "Can rally slowly"
+    },
+    "consistent": {
+      "title": "Consistent",
+      "text": "Rallies at medium pace"
+    },
+    "club": {
+      "title": "Club player",
+      "text": "Directs the ball, some spin"
+    },
+    "solid": {
+      "title": "Solid",
+      "text": "Depth, direction, forcing errors"
+    },
+    "strong": {
+      "title": "Strong",
+      "text": "Power, spin and a plan"
+    },
+    "advanced": {
+      "title": "Advanced",
+      "text": "Tournament level"
+    }
+  },
+  "birthYear": {
+    "label": "Year of birth",
+    "choose": "Choose a year"
   }
 }

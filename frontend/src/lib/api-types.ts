@@ -44,3 +44,22 @@ export interface ClubSummary {
   clickplayUrl: string | null;
   districtId: number | null;
 }
+
+export interface ProfileRequest {
+  ntrp: number;
+  birthYear: number;
+  districtId: number;
+}
+
+export interface Profile {
+  ntrp: number;
+  birthYear: number;
+  districtId: number;
+  districtName: string;
+  reliability: number;
+}
+
+export interface DistrictSummary {
+  id: number;
+  name: string;
+}

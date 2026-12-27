@@ -17,7 +17,7 @@ async function expectGames(page: Page) {
   await expect(page.getByRole('heading', { name: 'Games', level: 1 })).toBeVisible();
 }
 
-test('registering opens Games', async ({ page }) => {
+test('registering leads to onboarding', async ({ page }) => {
   await page.goto('/register');
   await page.getByLabel('Name').fill('E2E player');
   // The build had no client id, so nothing is loaded from Google.
@@ -27,8 +27,8 @@ test('registering opens Games', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Create account' }).click();
 
-  await expectGames(page);
-  await expect(page).toHaveURL('/games');
+  await expect(page).toHaveURL('/onboarding?next=%2Fgames');
+  await expect(page.getByRole('heading', { name: 'Where do you play?' })).toBeVisible();
 });
 
 test('a wrong password shows the error and the right one opens Games', async ({

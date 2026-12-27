@@ -24,6 +24,10 @@ describe('nextPath', () => {
     '/login?next=/games',
     '/register/',
     '/./login',
+    '/onboarding',
+    '/onboarding/',
+    '/onboarding?next=/games',
+    '/./onboarding',
   ])('turns %j into the games screen', (path) => {
     expect(nextPath(path)).toBe('/games');
   });
