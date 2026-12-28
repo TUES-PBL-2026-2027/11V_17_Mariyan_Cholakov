@@ -41,6 +41,12 @@ export function createTranslator<M extends Messages>(messages: M) {
 
 export const t = createTranslator(en);
 
+/** The text on each side of {name}, so that the name can be set apart. */
+export function aroundName(key: Parameters<typeof t>[0]): [string, string] {
+  const [before = '', after = ''] = t(key, { name: '{name}' }).split('{name}');
+  return [before, after];
+}
+
 /** For a key built from data, where there may be no text. */
 export function findMessage(key: string): string | undefined {
   return lookUp(en, key);

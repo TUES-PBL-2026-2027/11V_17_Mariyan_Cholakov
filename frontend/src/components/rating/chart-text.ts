@@ -1,9 +1,9 @@
 import { ratingChange, signed } from '@/components/match/rating';
 import type { RatingHistoryEntry } from '@/lib/api';
 import { t } from '@/lib/messages';
-import { dateText, dayOf } from '@/lib/sofia-time';
+import { pastDateText } from '@/lib/sofia-time';
 
-const YEAR_LENGTH_IN_TEXT = 'YYYY'.length;
+export const chartDate = pastDateText;
 
 /** The history of a player with a rated match, which is the only kind that is drawn. */
 export type Entries = [RatingHistoryEntry, ...RatingHistoryEntry[]];
@@ -19,14 +19,6 @@ export function latestOf([first, ...rest]: Entries): RatingHistoryEntry {
 /** The rating before the first rated match and the one after the last. */
 function ends(entries: Entries) {
   return { from: ratingChange(entries[0]).before, to: ratingChange(latestOf(entries)).after };
-}
-
-/** The day, with its year only when that isn't the current one. */
-export function chartDate(instant: string, now: Date): string {
-  const day = dayOf(instant);
-  const year = day.slice(0, YEAR_LENGTH_IN_TEXT);
-  if (dayOf(now).startsWith(year)) return dateText(day);
-  return t('ratingChart.dateWithYear', { date: dateText(day), year });
 }
 
 /** The first rating, then what each match left, in the whole numbers the app shows. */

@@ -236,6 +236,40 @@
     "saved": "Saved",
     "conflict": "Your profile was not saved. Press Save again."
   },
+  "notifications": {
+    "title": "Notifications",
+    "bellNew": "Notifications, {count} new",
+    "loading": "Loading your notifications",
+    "new": "New",
+    "earlier": "Earlier",
+    "markAll": "Mark all as read",
+    "allRead": "All marked as read",
+    "more": "Show more",
+    "end": "That's everything.",
+    "emptyTitle": "Nothing yet",
+    "emptyText": "News about your games shows here.",
+    "joined": "{name} joined your game.",
+    "someoneJoined": "Someone joined your game.",
+    "left": "{name} left your game.",
+    "someoneLeft": "Someone left your game.",
+    "cancelled": "{name} cancelled a game you were in.",
+    "someoneCancelled": "A game you were in was cancelled.",
+    "groupDeleted": "A game was cancelled because its group was deleted.",
+    "toConfirm": "{name} sent a score. Confirm or dispute it.",
+    "someToConfirm": "A score is waiting. Confirm or dispute it.",
+    "disputed": "{name} disputed the score. Accept or reject the new one.",
+    "someDisputed": "A score was disputed. Accept or reject the new one.",
+    "accepted": "{name} accepted the new score, so it counts.",
+    "someoneAccepted": "The new score was accepted, so it counts.",
+    "timedOut": "Nobody answered in time, so the new score counts.",
+    "voided": "One of your matches was disputed and doesn't count."
+  },
+  "ago": {
+    "justNow": "Just now",
+    "minutes": "{count} min ago",
+    "hours": "{count} h ago",
+    "yesterday": "Yesterday"
+  },
   "filters": {
     "level": "Level",
     "date": "Date",
@@ -264,7 +298,6 @@
     "noChange": "No change since {date}",
     "readout": "{rating} · {date}, {change}",
     "start": "{rating} · starting rating",
-    "dateWithYear": "{date} {year}",
     "summary": {
       "rose": "Your rating rose from {from} to {to} over {count} matches",
       "roseOne": "Your rating rose from {from} to {to} over 1 match",
@@ -294,7 +327,8 @@
   },
   "days": {
     "today": "Today",
-    "tomorrow": "Tomorrow"
+    "tomorrow": "Tomorrow",
+    "withYear": "{date} {year}"
   },
   "game": {
     "tab": "Game",

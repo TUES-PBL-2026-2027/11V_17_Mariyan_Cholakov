@@ -6,6 +6,7 @@ import { t } from './messages';
  */
 const TIME_ZONE = 'Europe/Sofia';
 const DAY_LENGTH_IN_TEXT = 'YYYY-MM-DD'.length;
+const YEAR_LENGTH_IN_TEXT = 'YYYY'.length;
 const MINUTE = 60_000;
 
 const WALL_CLOCK = new Intl.DateTimeFormat('en-GB', {
@@ -93,6 +94,14 @@ export function dayTitle(day: string, now: Date): string {
 
 export function dateText(day: string): string {
   return DATE.format(utcMidnight(day));
+}
+
+/** The day, with its year only when that isn't the current one. */
+export function pastDateText(instant: string, now: Date): string {
+  const day = dayOf(instant);
+  const year = day.slice(0, YEAR_LENGTH_IN_TEXT);
+  if (dayOf(now).startsWith(year)) return dateText(day);
+  return t('days.withYear', { date: dateText(day), year });
 }
 
 export function shortWeekday(day: string): string {

@@ -410,3 +410,48 @@ export interface MatchPage {
   size: number;
   hasNext: boolean;
 }
+
+export type NotificationKind =
+  | 'PLAYER_JOINED'
+  | 'PLAYER_LEFT'
+  | 'GAME_CANCELLED'
+  | 'SCORE_TO_CONFIRM'
+  | 'SCORE_DISPUTED'
+  | 'DISPUTE_SETTLED'
+  | 'MATCH_VOIDED';
+
+/** What a notification is about, by id. A kind carries only the ids that belong to it. */
+export interface NotificationPayload {
+  gameId?: number;
+  matchId?: number;
+  /** Missing when the game was cancelled because its group was deleted. */
+  cancelledById?: number;
+  /** Missing when a proposed score counted because nobody answered it in time. */
+  settledById?: number;
+}
+
+export interface Notification {
+  id: number;
+  /** The server may send kinds that this version of the app doesn't know. */
+  kind: NotificationKind | (string & {});
+  payload: NotificationPayload;
+  /** Null when nobody did the thing or their name is unknown. */
+  actorName: string | null;
+  /** Null while it is unread. */
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationQuery {
+  page?: number;
+  size?: number;
+}
+
+/** Newest first; pages are counted from 0. `unreadCount` counts every page. */
+export interface NotificationPage {
+  items: Notification[];
+  page: number;
+  size: number;
+  hasNext: boolean;
+  unreadCount: number;
+}

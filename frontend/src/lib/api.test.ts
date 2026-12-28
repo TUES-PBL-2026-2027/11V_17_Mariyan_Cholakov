@@ -9,8 +9,11 @@ import {
   listClubs,
   listMyGames,
   listMyMatches,
+  listNotifications,
   login,
   loginWithGoogle,
+  markAllNotificationsRead,
+  markNotificationRead,
   NETWORK_ERROR_STATUS,
   register,
 } from './api';
@@ -295,5 +298,34 @@ describe('the profile', () => {
     await listMyMatches();
 
     expect(sentRequest().url).toBe('/api/me/matches');
+  });
+});
+
+describe('notifications', () => {
+  it('asks for a page of the given size', async () => {
+    respond(200, '{}');
+
+    await listNotifications({ size: 1 });
+
+    expect(sentRequest().url).toBe('/api/notifications?size=1');
+    expect(sentRequest().init?.method).toBe('GET');
+  });
+
+  it('marks one as read', async () => {
+    respond(200, '{}');
+
+    await markNotificationRead(7);
+
+    expect(sentRequest().url).toBe('/api/notifications/7/read');
+    expect(sentRequest().init?.method).toBe('POST');
+  });
+
+  it('marks all as read', async () => {
+    respond(204);
+
+    await markAllNotificationsRead();
+
+    expect(sentRequest().url).toBe('/api/notifications/read-all');
+    expect(sentRequest().init?.method).toBe('POST');
   });
 });

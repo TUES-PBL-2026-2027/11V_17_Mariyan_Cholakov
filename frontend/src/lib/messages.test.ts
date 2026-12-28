@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTranslator, t } from './messages';
+import { aroundName, createTranslator, t } from './messages';
 
 const translate = createTranslator({
   greeting: { named: 'Hello {name}, {count} new' },
@@ -36,5 +36,13 @@ describe('t', () => {
     const act = () => t(key);
 
     expect(act).toThrow('Unknown message: app.missing');
+  });
+});
+
+describe('aroundName', () => {
+  it('gives the text on each side of the name', () => {
+    const parts = aroundName('notifications.joined');
+
+    expect(parts).toEqual(['', ' joined your game.']);
   });
 });

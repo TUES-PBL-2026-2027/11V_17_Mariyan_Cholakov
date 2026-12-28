@@ -6,6 +6,7 @@ import { useRef } from 'react';
 import { useAccount } from '@/components/account/AccountContext';
 import { Avatar } from '@/components/Avatar';
 import { Header } from '@/components/Header';
+import { NotificationsBell } from '@/components/notifications/NotificationsBell';
 import {
   filterQuery,
   NO_FILTERS,
@@ -48,7 +49,15 @@ export function GamesScreen() {
   };
   return (
     <>
-      <Header title={t('games.title')} actions={<ProfileLink />} />
+      <Header
+        title={t('games.title')}
+        actions={
+          <>
+            <NotificationsBell />
+            <ProfileLink />
+          </>
+        }
+      />
       <main>
         <FilterBar ref={barRef} filters={filters} onChange={setFilters} />
         {/* A new key drops the old list, so a late answer for other filters is never shown. */}

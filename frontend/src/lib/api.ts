@@ -22,6 +22,9 @@ import type {
   Member,
   MyGamesPage,
   MyGamesQuery,
+  Notification,
+  NotificationPage,
+  NotificationQuery,
   PastResultRequest,
   PlayerPage,
   ProblemDetail,
@@ -320,4 +323,16 @@ export function listMyGames(query: MyGamesQuery): Promise<MyGamesPage> {
 
 export function getRatingHistory(playerId: number): Promise<RatingHistory> {
   return request(`/api/players/${playerId}/rating-history`, { method: 'GET' });
+}
+
+export function listNotifications(query: NotificationQuery = {}): Promise<NotificationPage> {
+  return request(withQuery('/api/notifications', query), { method: 'GET' });
+}
+
+export function markNotificationRead(id: number): Promise<Notification> {
+  return request(`/api/notifications/${id}/read`, { method: 'POST' });
+}
+
+export function markAllNotificationsRead(): Promise<void> {
+  return request('/api/notifications/read-all', { method: 'POST' });
 }

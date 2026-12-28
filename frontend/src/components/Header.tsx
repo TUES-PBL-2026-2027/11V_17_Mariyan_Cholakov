@@ -26,7 +26,8 @@ interface HeaderProps {
 function Bar({ back, leading, actions }: Pick<HeaderProps, 'back' | 'leading' | 'actions'>) {
   const logo = leading ?? <Logo className="ml-2 h-6 w-auto" />;
   return (
-    <div className="-mr-1.5 -ml-2 flex min-h-14 items-center gap-1 pt-2">
+    // At a large text size on a narrow screen the actions move to a line of their own.
+    <div className="-mr-1.5 -ml-2 flex min-h-14 flex-wrap items-center gap-1 pt-2">
       {back ? <BackButton href={back.href} /> : logo}
       <div className="ml-auto flex items-center gap-1">{actions}</div>
     </div>

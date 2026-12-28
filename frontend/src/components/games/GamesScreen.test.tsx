@@ -2,7 +2,15 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayerProvider } from '@/components/account/AccountContext';
-import { ApiError, joinGame, listGames, type FeedItem, type GameDetails } from '@/lib/api';
+import {
+  ApiError,
+  joinGame,
+  listGames,
+  listNotifications,
+  type FeedItem,
+  type GameDetails,
+} from '@/lib/api';
+import { UnreadProvider } from '@/components/notifications/UnreadProvider';
 import { GamesScreen } from './GamesScreen';
 
 const address = vi.hoisted(() => ({ query: '' }));
@@ -18,6 +26,7 @@ vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
   listGames: vi.fn(),
   joinGame: vi.fn(),
+  listNotifications: vi.fn(),
 }));
 
 const ACCOUNT = { id: 1, email: 'ana@example.com', displayName: 'Ana' };
@@ -67,12 +76,21 @@ beforeAll(() => {
 beforeEach(() => {
   vi.resetAllMocks();
   address.query = '';
+  vi.mocked(listNotifications).mockResolvedValue({
+    items: [],
+    page: 0,
+    size: 1,
+    hasNext: false,
+    unreadCount: 0,
+  });
 });
 
 function renderScreen() {
   const screenWith = () => (
     <PlayerProvider player={{ account: ACCOUNT, profile: null }}>
-      <GamesScreen />
+      <UnreadProvider>
+        <GamesScreen />
+      </UnreadProvider>
     </PlayerProvider>
   );
   const { rerender } = render(screenWith());
