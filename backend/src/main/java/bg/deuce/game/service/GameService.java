@@ -144,8 +144,8 @@ public class GameService {
 
   /**
    * Locks the game for the rest of the caller's transaction and returns it, so two players cannot
-   * enter a result or report a no-show for it at once. Only someone playing in it may; anyone else
-   * gets the same "not found" as for a missing game.
+   * enter a result for it at once. Only someone playing in it may; anyone else gets the same "not
+   * found" as for a missing game.
    */
   @Transactional
   public PlayedGame lockAsPlayer(Long userId, Long gameId) {

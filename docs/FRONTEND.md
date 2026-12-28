@@ -23,7 +23,7 @@ The Next.js app in `frontend/`. It shows data and calls the Spring Boot API; it 
 | 8 | Disputes and past results | `confirm-dispute`, `dispute-sent`, `dispute-resolve`, `past-result` | reuses the scoreboard |
 | 9 | Rankings and profile | `rankings`, `profile`, `profile-provisional`, `rating-help` | your own row pinned, rating chart |
 | 10 | My games and player page | `my-games`, `player` | needs backend part 11 |
-| 11 | Notifications and no-shows | `notifications` | bell badge |
+| 11 | Notifications | `notifications` | bell badge |
 | 12 | PWA and hardening | `404`, `manifest` | install, accessibility, end-to-end tests |
 | B | Tournaments (bonus) | `tournament` | only if the backend bonus is built |
 
@@ -124,14 +124,13 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 
 **Tests:** a game moves from upcoming to played; the head-to-head matches the confirmed results.
 
-## Part 11 – Notifications and no-shows
+## Part 11 – Notifications
 
 - Notifications list, unread badge, mark one or all as read; each one opens the game or match it is about.
 - Two kinds are about a game: `PLAYER_LEFT` and `GAME_CANCELLED`. A `GAME_CANCELLED` without `cancelledById` means the group was deleted.
-- Report a no-show from the game page.
 - The badge refreshes when the app is opened or focused. No WebSocket and no push.
 
-**Tests:** opening a notification lowers the badge; a refused no-show report explains why.
+**Tests:** opening a notification lowers the badge; marking all as read clears it.
 
 ## Part 12 – PWA and hardening
 
@@ -180,13 +179,15 @@ These are in the mocks and are not built:
 | My groups | your rank and new games on each row | the list does not give them, and a request per group is too much |
 | Group invite | who invited you, levels, activity, districts and top players | anyone with the link sees it, and the public preview is only the name and size |
 | Profile | the win–loss record and the head-to-head list | the API has neither for the player's own page |
-| Profile | the no-show count | the API gives only the score |
+| Profile | the no-show count | players do not report each other for not turning up |
 | Profile | the chart's 12-week window | the chart shows every rated match since the first |
 | Provisional profile | 5 games | the rule is 3 rated matches |
 | Profile | how many games are upcoming on the My games row | it would take more requests, and My games says it itself |
 | My games | 12 hours in the note about leaving | the backend's rule is 24 hours |
 | Player | their place in the city, win–loss record and groups | the API does not give them for another player |
 | Player | "Invite to a game" | the post form takes no player, so the button posts a game |
+| Notifications | the score, the time left to confirm it and when the game is | a notification carries only ids, and opening it shows them |
+| Notifications | a new rank and a group invite | the backend sends no such notifications |
 
 ---
 
@@ -205,6 +206,6 @@ These are in the mocks and are not built:
 | 8 Disputes and past results | ☑ |
 | 9 Rankings and profile | ☑ |
 | 10 My games and player page | ☑ |
-| 11 Notifications and no-shows | ☐ |
+| 11 Notifications | ☑ |
 | 12 PWA and hardening | ☐ |
 | B Tournaments | ☐ |

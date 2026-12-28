@@ -319,7 +319,7 @@
     "rank": "Rank · #{position}",
     "rankText": "Your place among ranked players in Sofia. Rankings also has districts, age groups and your groups.",
     "reliability": "Reliability · {percent}%",
-    "reliabilityText": "Starts at 100%. It drops when you cancel less than {hours} hours before a game or don't show up, and recovers as you play.",
+    "reliabilityText": "Starts at 100%. It drops when you cancel less than {hours} hours before a game, and recovers as you play.",
     "newPlayers": "New players",
     "newPlayersText": "Your first {count} rated matches are provisional: your rating moves faster and you aren't ranked yet.",
     "confirming": "Confirming scores",

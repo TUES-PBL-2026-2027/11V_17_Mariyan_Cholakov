@@ -57,12 +57,6 @@ public class MatchQueryService {
     return Math.toIntExact(matches.countVoidedOfPlayer(playerId));
   }
 
-  /** Whether any result, in whatever state, was entered for the game. */
-  @Transactional(readOnly = true)
-  public boolean hasResultForGame(Long gameId) {
-    return matches.existsByGamePostId(gameId);
-  }
-
   /** The match entered for each of the games that has one, by game id, in one query. */
   @Transactional(readOnly = true)
   public Map<Long, Long> matchIdsOfGames(Collection<Long> gameIds) {

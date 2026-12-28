@@ -22,10 +22,6 @@ public class ReliabilityEvent extends BaseEntity {
   @Column(nullable = false, updatable = false)
   private ReliabilityKind kind;
 
-  // The other player for a no-show; null when the system records it.
-  @Column(name = "reported_by", updatable = false)
-  private Long reportedBy;
-
   protected ReliabilityEvent() {
     // Required by JPA.
   }
@@ -35,7 +31,6 @@ public class ReliabilityEvent extends BaseEntity {
     event.userId = change.userId();
     event.gamePostId = change.gamePostId();
     event.kind = change.kind();
-    event.reportedBy = change.reportedBy();
     return event;
   }
 }

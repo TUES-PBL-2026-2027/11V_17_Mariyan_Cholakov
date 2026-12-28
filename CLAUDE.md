@@ -33,7 +33,7 @@ Core (must have):
 6. **Rankings:** Sofia-wide, by district, by age group (35+, 45+, 55+), and by group.
 
 Product (should have):
-7. **Reliability:** no-shows and late cancellations lower a player's score, and others can filter by it.
+7. **Reliability:** late cancellations lower a player's score, and others can filter by it. Players don't report each other for not turning up: whoever can't come cancels, and the rest is trust.
 8. **Clubs:** Sofia clubs from Click&Play (name, link, location, district; no surface or prices) with a link to book there. No bookings or payments of our own.
 9. **Doubles games:** doubles can be posted and joined (four players), but they are friendly and never touch the rating. Ratings, rankings and tournaments are singles only.
 10. **Notifications:** someone joined your game, a score is waiting for your confirmation, you moved up in the ranking. In the app only (no email, no web push) for now.

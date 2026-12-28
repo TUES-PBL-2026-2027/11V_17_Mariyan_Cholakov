@@ -14,7 +14,7 @@ Deuce is a community for hobby tennis players in Sofia. Amateur players organise
 - **Matches:** the score is entered set by set and the opponent confirms it. If they disagree they settle it between themselves or the match does not count, and a score nobody answers is accepted after 48 hours.
 - **Rating:** Glicko-2 with the margin of victory taken into account, a provisional period for new players, and the full rating history.
 - **Rankings:** Sofia-wide, by district, by age group (35+, 45+, 55+) and by group.
-- **Reliability and notifications:** no-shows and late cancellations lower a player's score, and in-app notifications tell you when something needs you.
+- **Reliability and notifications:** late cancellations lower a player's score, and in-app notifications tell you when something needs you.
 - **Doubles:** friendly games for four players that never touch the rating.
 - **Tournaments (bonus):** seeding from ratings, single elimination or round robin, and court scheduling without clashes.
 

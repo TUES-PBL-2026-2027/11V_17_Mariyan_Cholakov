@@ -16,7 +16,6 @@ class LateCancellationTest extends ReliabilityTestBase {
 
     assertThat(reliabilityOf(maria)).isEqualTo(90);
     assertThat(eventKindsOf(maria)).containsExactly("LATE_CANCEL");
-    assertThat(reportedByOf(maria, game)).isNull();
     assertThat(reliabilityOf(ivan)).isEqualTo(100);
   }
 
@@ -104,13 +103,5 @@ class LateCancellationTest extends ReliabilityTestBase {
     assertThat(leave(maria, game)).hasStatusOk();
 
     assertThat(reliabilityOf(maria)).isZero();
-  }
-
-  private Long reportedByOf(String token, long game) {
-    return jdbc.queryForObject(
-        "SELECT reported_by FROM reliability_events WHERE user_id = ? AND game_post_id = ?",
-        Long.class,
-        userId(token),
-        game);
   }
 }

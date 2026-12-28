@@ -155,7 +155,7 @@ Pure domain and unit tests, no API yet.
 ## Part 10 – Reliability and notifications
 
 - `V13__reliability_and_notifications.sql`.
-- Reliability: a no-show or leaving a game less than N hours before the start adds a `reliability_event` and lowers the score (0–100). Others can filter the feed by it.
+- Reliability: leaving a game less than N hours before the start adds a `reliability_event` and lowers the score (0–100). Others can filter the feed by it.
 - **Observer:** `ReliabilityUpdater` and `MatchNotifier` as further listeners; notifications also for "someone joined your game" and "a score waits for your confirmation".
 - About a dispute, `MatchNotifier` writes: `SCORE_DISPUTED` (`matchId`, `disputedById`) to the players who have to answer; `DISPUTE_SETTLED` (`matchId`, `settledById`) when the proposal is accepted, to every player but the one who accepted, or to all of them with no `settledById` when nobody did in time; `MATCH_VOIDED` (`matchId`) to every player but the one who caused it.
 - `GET /api/notifications`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`.
