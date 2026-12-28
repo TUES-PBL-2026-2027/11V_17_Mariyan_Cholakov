@@ -422,6 +422,17 @@
     "or": "or go to the",
     "start": "start page"
   },
+  "offline": {
+    "pageTitle": "No connection · Deuce",
+    "title": "No connection",
+    "text": "Check your internet, then try again."
+  },
+  "failure": {
+    "title": "Something went wrong",
+    "text": "This screen couldn't be shown. Try again.",
+    "toGames": "Go to games",
+    "toStart": "Go to the start page"
+  },
   "field": {
     "optional": "Optional"
   },
