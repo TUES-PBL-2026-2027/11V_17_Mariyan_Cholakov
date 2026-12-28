@@ -156,6 +156,32 @@ You need JDK 25 and Docker Desktop (running). Maven comes with the project (`mvn
 
    For the Google button, copy `frontend/.env.example` to `frontend/.env.local` and put the same client id in it. Google only accepts the addresses registered for that id, so the app has to run on port 3000.
 
+## Demo data
+
+`demo/seed.mjs` fills an empty database with invented players, groups, results, upcoming games and tournaments, so that the app has something to show. It needs Node 24 and nothing else, and works only through the API of a running backend, so ratings, rankings and notifications are the real ones.
+
+Give the demo its own database. Create it once, then start the backend on it:
+
+```sh
+docker exec deuce-db createdb -U deuce deuce_demo
+cd backend
+DB_URL=jdbc:postgresql://localhost:5432/deuce_demo ./mvnw spring-boot:run
+```
+
+In a second terminal, from the repository root, choose a password of at least 8 characters for the demo accounts and run the script:
+
+```sh
+read -s DEMO_PASSWORD && export DEMO_PASSWORD
+node demo/seed.mjs
+```
+
+At the end it prints the e-mail to sign in with (`nikolay.petrov@example.com`), what that player sees and the invite link of the busiest group, so that another account can join it.
+
+- `DEMO_API_URL` is the backend's address, by default http://localhost:8080. `DEMO_WEB_URL` is the frontend's, used in the invite link, by default http://localhost:3000.
+- An address other than `localhost` or `127.0.0.1` is refused unless you add `--allow-remote`.
+- It runs once per database. To start over, stop the backend and run `docker exec deuce-db dropdb -U deuce deuce_demo`, then create the database again.
+- All dates count from the day of the run, so run it on the day of the presentation or the day before. After 48 hours the score waiting for confirmation is accepted by itself, and games leave the feed once they start.
+
 ## Tests
 
 ```sh

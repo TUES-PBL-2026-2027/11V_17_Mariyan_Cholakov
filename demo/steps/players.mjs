@@ -1,0 +1,64 @@
+import { PLAYERS, PRESENTER } from '../data/people.mjs';
+
+/** The presenter's account is made first: if it is there already, so is the rest of the demo. */
+export async function createPlayers(api, password) {
+  await register(api, PRESENTER, password, () => {
+    throw new Error(
+      `${PRESENTER.email} exists already, so this database has been filled before. ` +
+        'Nothing was changed. If that run stopped half-way, or to fill it again, start from ' +
+        'an empty database.',
+    );
+  });
+  for (const person of PLAYERS) {
+    await register(api, person, password);
+  }
+  const token = await login(api, PRESENTER, password);
+  const districts = await api.call({ method: 'GET', path: '/api/districts', token }, 200);
+  const players = new Map();
+  for (const person of [PRESENTER, ...PLAYERS]) {
+    players.set(person.key, await signIn(api, person, password, districts.body));
+  }
+  return players;
+}
+
+async function register(api, person, password, onTaken) {
+  const body = { email: person.email, password, displayName: person.displayName };
+  const expected = onTaken ? [201, 409] : [201];
+  const answer = await api.call({ method: 'POST', path: '/api/auth/register', body }, ...expected);
+  if (answer.status === 409) {
+    onTaken();
+  }
+}
+
+async function login(api, person, password) {
+  const body = { email: person.email, password };
+  const answer = await api.call({ method: 'POST', path: '/api/auth/login', body }, 200);
+  return answer.body.token;
+}
+
+async function signIn(api, person, password, districts) {
+  const token = await login(api, person, password);
+  const district = districts.find((candidate) => candidate.name === person.district);
+  if (!district) {
+    throw new Error(`There is no district called ${person.district}`);
+  }
+  const player = createSession(api, person, token);
+  const profile = { ntrp: person.ntrp, birthYear: person.birthYear, districtId: district.id };
+  await player.put('/api/me/profile', profile);
+  const account = await player.get('/api/me');
+  return Object.assign(player, { id: account.id });
+}
+
+// What one signed-in player can do: each call answers with the body.
+function createSession(api, person, token) {
+  async function request(method, path, body, status) {
+    const answer = await api.call({ method, path, body, token }, status);
+    return answer.body;
+  }
+  return {
+    ...person,
+    get: (path) => request('GET', path, undefined, 200),
+    put: (path, body) => request('PUT', path, body, 200),
+    post: (path, body, status = 200) => request('POST', path, body, status),
+  };
+}
