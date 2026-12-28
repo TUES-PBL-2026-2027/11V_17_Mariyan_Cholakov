@@ -4,7 +4,6 @@ import type {
   CreateGameRequest,
   CreateGroupRequest,
   DisputeRequest,
-  DisputeResolution,
   DistrictSummary,
   FeedFilter,
   FeedPage,
@@ -287,14 +286,14 @@ export function disputeMatch(id: number, body: DisputeRequest): Promise<MatchDet
   return request(`/api/matches/${id}/dispute`, { method: 'POST', body });
 }
 
-/** For an admin of the match's group. */
-export function resolveMatch(id: number, outcome: DisputeResolution): Promise<MatchDetails> {
-  return request(`/api/matches/${id}/resolve`, { method: 'POST', body: { outcome } });
+/** For whoever `canAnswerDispute` is true for: the proposed score then counts. */
+export function acceptDispute(id: number): Promise<MatchDetails> {
+  return request(`/api/matches/${id}/dispute/accept`, { method: 'POST' });
 }
 
-/** The group's disputed matches, the longest waiting first. For its admins. */
-export function getGroupDisputes(groupId: number): Promise<MatchDetails[]> {
-  return request(`/api/groups/${groupId}/disputes`, { method: 'GET' });
+/** For whoever `canAnswerDispute` is true for: the match then does not count. */
+export function rejectDispute(id: number): Promise<MatchDetails> {
+  return request(`/api/matches/${id}/dispute/reject`, { method: 'POST' });
 }
 
 export function getRatingHistory(playerId: number): Promise<RatingHistory> {

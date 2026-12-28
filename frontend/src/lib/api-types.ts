@@ -239,8 +239,10 @@ export interface SidePlayer {
   displayName: string;
 }
 
+/** `OTHER` is read from old disputes only; a new one cannot be raised with it. */
 export type DisputeReason = 'WRONG_SCORE' | 'DIDNT_PLAY' | 'OTHER';
 
+/** `KEPT_SCORE` is read from old disputes only. */
 export type DisputeResolution = 'KEPT_SCORE' | 'USED_PROPOSAL' | 'VOIDED';
 
 export interface DisputeDetails {
@@ -262,7 +264,7 @@ export interface PastResultRequest {
 }
 
 export interface DisputeRequest {
-  reason: DisputeReason;
+  reason: Exclude<DisputeReason, 'OTHER'>;
   comment?: string;
   /** Required for a wrong score, and from the first side's point of view. */
   proposedSets?: SetScore[];
@@ -284,6 +286,8 @@ export interface MatchDetails {
   confirmDeadline: string;
   confirmedAt: string | null;
   canAnswer: boolean;
+  /** Whether the viewer may accept or reject the proposed score of a disputed match. */
+  canAnswerDispute: boolean;
   dispute: DisputeDetails | null;
 }
 

@@ -10,13 +10,12 @@ import type { MatchDetails } from '@/lib/api';
 import { backTarget } from '@/lib/back-target';
 import { t } from '@/lib/messages';
 import { AfterBar } from './AfterBar';
+import type { Answering } from './answer';
+import { AnswerActions } from './AnswerActions';
+import { AnswerView } from './AnswerView';
 import { ConfirmBar } from './ConfirmBar';
-import { DisputedView } from './DisputedView';
+import { DisputedView, Quote } from './DisputedView';
 import { RatingChange } from './RatingChange';
-import type { GroupRead } from './read-match';
-import { SettleActions } from './SettleActions';
-import type { Settling } from './settle';
-import { SettleView } from './SettleView';
 import { dateText, teamsOf } from './sides';
 import { statusLines } from './status-text';
 
@@ -24,8 +23,6 @@ export interface LoadedMatch {
   match: MatchDetails;
   /** Null where there is no game, or it is not the viewer's to read. */
   club: string | null;
-  /** Read only while the score is disputed. */
-  group: GroupRead | null;
 }
 
 interface MatchViewProps extends LoadedMatch {
@@ -37,7 +34,9 @@ const counts = ({ status }: MatchDetails) => status === 'CONFIRMED' || status ==
 
 function titleOf(match: MatchDetails): string {
   if (match.canAnswer) return t('match.confirmTitle');
+  if (match.canAnswerDispute) return t('answer.title');
   if (match.status === 'DISPUTED') return t('match.disputedTitle');
+  if (match.status === 'VOIDED') return t('match.voidedTitle');
   return t(counts(match) ? 'match.confirmedTitle' : 'match.title');
 }
 
@@ -76,6 +75,8 @@ function Summary({ match, oriented, date, notice }: SummaryProps) {
   const { id } = useAccount();
   const lines = statusLines(match, oriented, id);
   const hasWinner = HAS_WINNER.includes(match.status);
+  // A note sent with the dispute is still there to be read once the match is thrown out.
+  const comment = match.status === 'VOIDED' ? match.dispute?.comment : null;
   if (!hasWinner && !notice && !date && lines.length === 0) return null;
   return (
     <div className="mx-4 mt-3 grid gap-2 border-t border-line pt-4 wrap-anywhere">
@@ -93,6 +94,11 @@ function Summary({ match, oriented, date, notice }: SummaryProps) {
           {line}
         </p>
       ))}
+      {comment && (
+        <div className="text-secondary text-ink-2">
+          <Quote text={comment} />
+        </div>
+      )}
     </div>
   );
 }
@@ -102,7 +108,7 @@ interface ScoreProps extends LoadedMatch {
 }
 
 /** The board and everything said under it. */
-function ScoreView({ match, club, group, notice }: ScoreProps) {
+function ScoreView({ match, club, notice }: ScoreProps) {
   const { id } = useAccount();
   const oriented = orient(match, id);
   const [first, second] = teamsOf(oriented);
@@ -113,24 +119,17 @@ function ScoreView({ match, club, group, notice }: ScoreProps) {
       <Scoreboard names={[first.name, second.name]} columns={oriented.sets.map(toColumn)} />
       <Summary {...{ match, oriented, date, notice }} />
       {match.status === 'DISPUTED' && match.dispute && (
-        <DisputedView match={match} dispute={match.dispute} group={group} viewerId={id} />
+        <DisputedView match={match} dispute={match.dispute} viewerId={id} />
       )}
       {isRated && <RatingChange matchId={match.id} playerId={id} />}
     </>
   );
 }
 
-/** The admin's side of a disputed match, or null for everyone else and every other state. */
-function settlingOf({ match, group }: LoadedMatch, adminId: number): Settling | null {
-  const isAdmin = group?.kind === 'known' && group.isAdmin;
-  if (match.status !== 'DISPUTED' || !isAdmin || !match.dispute) return null;
-  return { match, dispute: match.dispute, adminId };
-}
-
-/** The header's line, which says what the screen is for where the date is not the point. */
-function subOf({ match, club, group }: LoadedMatch, isSettling: boolean, isRated: boolean) {
-  if (isSettling && group?.kind === 'known') return t('settle.sub', { group: group.name });
-  return isRated ? t('match.countsForYou') : dateText(match, club);
+/** The dispute the viewer has to answer, or null for everyone else and every other state. */
+function answeringOf(match: MatchDetails, viewerId: number): Answering | null {
+  if (!match.canAnswerDispute || !match.dispute) return null;
+  return { match, dispute: match.dispute, viewerId };
 }
 
 export function MatchView({ show, ...loaded }: MatchViewProps) {
@@ -141,29 +140,34 @@ export function MatchView({ show, ...loaded }: MatchViewProps) {
   const main = useRef<HTMLElement>(null);
   const hasChanged = match.status !== firstStatus;
   const titleRef = useFocusOnChange(hasChanged, main);
-  const settling = settlingOf(loaded, id);
+  const answering = answeringOf(match, id);
   const isPlayer = orient(match, id).isPlayer;
   const isRated = isPlayer && counts(match) && match.format === 'SINGLES';
-  const sub = subOf(loaded, settling !== null, isRated);
+  const sub = isRated ? t('match.countsForYou') : dateText(match, club);
   const notice = isOvertaken ? overtakenText(match, firstStatus === 'DISPUTED') : null;
-  const answered = { show, onOvertaken: () => setOvertaken(true) };
+  // An answer that goes through leaves nothing to say about an earlier one that did not.
+  const showAnswered = (next: MatchDetails) => {
+    setOvertaken(false);
+    show(next);
+  };
+  const answered = { show: showAnswered, onOvertaken: () => setOvertaken(true) };
   return (
     <>
       <Header
-        title={settling ? t('settle.title') : titleOf(match)}
+        title={titleOf(match)}
         titleRef={titleRef}
         sub={<span className="wrap-anywhere">{sub}</span>}
         back={backTarget()}
       />
       <main ref={main} className="pb-9">
-        {settling ? (
-          <SettleView settling={settling} date={dateText(match, club)} />
+        {answering ? (
+          <AnswerView answering={answering} notice={notice} />
         ) : (
           <ScoreView {...loaded} notice={notice} />
         )}
       </main>
       {match.canAnswer && <ConfirmBar match={match} {...answered} />}
-      {settling && <SettleActions {...settling} {...answered} />}
+      {answering && <AnswerActions {...answering} {...answered} />}
       {isPlayer && counts(match) && <AfterBar hasChanged={hasChanged} />}
     </>
   );

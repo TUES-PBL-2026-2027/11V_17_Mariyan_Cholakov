@@ -1,6 +1,7 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { getMatch, type SetScore } from '../src/lib/api';
 import { addDays, dayOf, instantAt } from '../src/lib/sofia-time';
+import { answer, signedIn } from './dispute-steps';
 import { expectNoOverflow, logIn } from './feed';
 import { seedGroup } from './group';
 import { actAs, type Credentials } from './users';
@@ -36,13 +37,6 @@ const player = (page: Page, number: number) =>
 const pastGroup = (baseUrl: string, names = ['Bobi', 'Vera']) =>
   seedGroup(baseUrl, { name: 'E2E past results', admin: 'Ana Admin', members: names });
 
-async function signedIn(browser: Browser, baseUrl: string, credentials: Credentials) {
-  const context = await browser.newContext({ baseURL: baseUrl, reducedMotion: 'reduce' });
-  const page = await context.newPage();
-  await logIn(page, credentials);
-  return page;
-}
-
 /** Taps a cell and then the number that goes in it. */
 async function enter(page: Page, cells: readonly (readonly [string, number])[]) {
   for (const [cell, digit] of cells) {
@@ -51,7 +45,7 @@ async function enter(page: Page, cells: readonly (readonly [string, number])[]) 
   }
 }
 
-test('an admin adds a past result, a player corrects it and the admin settles it', async ({
+test('an admin adds a past result, one player corrects it and the other accepts', async ({
   page,
   browser,
   baseURL,
@@ -113,33 +107,34 @@ test('an admin adds a past result, a player corrects it and the admin settles it
   );
   const second = await signedIn(browser, baseURL!, vera);
   await second.goto(address);
-  await expect(second.getByText(/^Bobi says/)).toHaveText(
-    new RegExp(`Bobi says ${CORRECTED_FROM_VERA}\\. A group admin sent ${ADDED_FROM_VERA}\\.`),
-  );
-  await expect(rows(second)).toHaveText(['Player123', 'You465', 'Bobi637']);
+  await expect(title(second, 'Answer a dispute')).toBeVisible();
+  const sent = second.locator('section').filter({ hasText: 'A group admin sent' });
+  await expect(sent).toContainText(new RegExp(ADDED_FROM_VERA.replaceAll(' ', '.+')));
+  const theirs = second.locator('section').filter({ hasText: 'Bobi says' });
+  await expect(theirs).toContainText(new RegExp(CORRECTED_FROM_VERA.replaceAll(' ', '.+')));
 
+  // The admin added the score and has no say in the dispute about it.
   await page.goto(address);
-  await expect(title(page, 'Settle a dispute')).toBeVisible();
-  const claim = page.locator('section').filter({ hasText: 'Bobi says' });
-  await expect(claim).toContainText(new RegExp(CORRECTED_TEXT.replaceAll(' ', '.+')));
-  await expect(claim).toContainText('Vera wins 2');
-  await button(page, "Use Bobi's score").click();
-  await expect(async () => {
-    await button(page, 'Use this score').click({ timeout: 500 });
-    await expect(page.getByRole('dialog')).toBeHidden({ timeout: 500 });
-  }).toPass();
-  await expect(title(page, 'Score confirmed')).toBeVisible();
-  await expect(rows(page)).toHaveText(['Player123', 'Bobi625', 'Vera467']);
+  await expect(title(page, 'Score disputed')).toBeVisible();
+  await expect(page.getByText('Waiting for Vera')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Accept|Reject)/ })).toHaveCount(0);
+  await answer(second, "Accept Bobi's score", 'Accept this score');
+  await expect(title(second, 'Score confirmed')).toBeVisible();
+  await expect(rows(second)).toHaveText(['Player123', 'You467', 'Bobi625']);
 
+  await page.reload();
+  await expect(rows(page)).toHaveText(['Player123', 'Bobi625', 'Vera467']);
   await first.reload();
   await expect(rows(first)).toHaveText(['Player123', 'You625', 'Vera467']);
-  await second.reload();
-  await expect(rows(second)).toHaveText(['Player123', 'You467', 'Bobi625']);
   await first.context().close();
   await second.context().close();
 });
 
-test('the second player disputes from their own side of the board', async ({ page, baseURL }) => {
+test('the second player disputes from their own side, and the first rejects it', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
   const group = await pastGroup(baseURL!);
   const [bobiId, veraId] = group.ids as [number, number];
   await logIn(page, group.admin);
@@ -169,6 +164,14 @@ test('the second player disputes from their own side of the board', async ({ pag
   await actAs(baseURL!, group.members[1]!);
   const { dispute } = await getMatch(Number(address.split('/').at(-1)));
   expect(dispute?.proposedSets).toEqual([set(6, 4), set(6, 3)]);
+
+  const first = await signedIn(browser, baseURL!, group.members[0]!);
+  await first.goto(address);
+  await answer(first, "Reject Vera's score", 'Reject this score');
+  await expect(title(first, 'Match not counted')).toBeVisible();
+  await page.reload();
+  await expect(title(page, 'Match not counted')).toBeVisible();
+  await first.context().close();
 });
 
 test('an admin who played asks only the other one', async ({ page, baseURL }) => {

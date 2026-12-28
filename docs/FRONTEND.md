@@ -102,15 +102,17 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 
 ## Part 8 – Disputes and past results
 
-- Dispute sheet with a reason and a proposed score, the timeline after sending, and the admin's screen to settle it.
+- Dispute page with two reasons. "The score is wrong" sends a proposed score to the other side; "We didn't play" voids the match at once. What follows is said above the button, by name.
+- The players settle it themselves. A viewer the API marks with `canAnswerDispute` sees both scores and accepts or rejects the new one, each asked about first. Without an answer in 48 hours the new score counts. Everyone else sees the timeline and who is waited for. No admin takes part.
 - A group admin enters a past result between two members.
 
-**Tests:** a dispute settled with the proposed score shows the corrected result; a dispute outside a group shows the match as voided.
+**Tests:** an accepted score shows the corrected result to both players, each from their own side; a rejected one shows the match as not counted to both; "We didn't play" voids at once; a past result is disputed by either side and answered by the other player. Silence accepting after 48 hours is covered by the backend's tests.
 
 ## Part 9 – Rankings and profile
 
 - Rankings by city, district, age group and group; your own row stays visible when you are on another page.
 - Profile: rating, level ring, reliability, rating chart, recent matches; the provisional version for the first 3 matches; the "How ratings work" sheet.
+- From `unagreedMatches`, shown only when it isn't 0: "{n} matches without an agreed score".
 
 **Tests:** switching scope keeps the filter in the URL; a provisional player sees their progress and no rank.
 
@@ -118,6 +120,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 
 - Upcoming and played games, with "score to enter" and "score to confirm" on top.
 - Another player's page: rating, reliability, head-to-head with you, shared history.
+- From `unagreedMatches`, shown only when it isn't 0: "{n} matches without an agreed score".
 
 **Tests:** a game moves from upcoming to played; the head-to-head matches the confirmed results.
 
@@ -154,8 +157,9 @@ These are in the mocks and are not built:
 | Confirmed score | undo within 10 seconds | the ratings have already moved |
 | Confirmed score | the rank before the match; "Rematch Ivan" with the form filled in | the API has only today's rank; the form takes no player |
 | Confirm score | how long ago the score was sent | the API has no time of entry |
-| Disputed score | withdrawing a dispute, messaging the admin | the API has neither |
-| Disputed score | the times in the timeline, "usually within a day" | the API has no time of the dispute, and nobody promises one |
+| Disputed score | withdrawing a dispute | the API has no such action |
+| Dispute sent, settle a dispute | an admin who settles it (`dispute-sent`, `dispute-resolve`) | the players do it instead: the other side accepts or rejects the new score, because the two who played know what happened and nobody else should have to judge it |
+| Disputed score | the times in the timeline, "usually within a day" | the API has no time of the dispute, and nobody promises an answer within a day; the screen says when silence counts instead |
 | Enter score | the rating before and after, ahead of confirming | the API has no preview |
 | Enter score | the −/+ stepper; a keypad of 0 to 7 that moves on to the next cell stands in its place | 6–4 6–3 takes 19 taps with the stepper and 4 with the keypad |
 | Welcome | "Look around first", without an account | the feed is built around the player's district |

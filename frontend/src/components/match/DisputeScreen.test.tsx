@@ -1,14 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayerProvider } from '@/components/account/AccountContext';
-import {
-  ApiError,
-  disputeMatch,
-  getGroup,
-  getMatch,
-  type GroupDetails,
-  type MatchDetails,
-} from '@/lib/api';
+import { ApiError, disputeMatch, getMatch, type MatchDetails } from '@/lib/api';
 import { DisputeScreen } from './DisputeScreen';
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
@@ -16,7 +9,6 @@ vi.mock('next/navigation', () => ({ useRouter: () => router }));
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
   disputeMatch: vi.fn(),
-  getGroup: vi.fn(),
   getMatch: vi.fn(),
 }));
 
@@ -48,13 +40,13 @@ const match = (more: Partial<MatchDetails> = {}): MatchDetails => ({
   confirmDeadline: '2026-12-24T16:00:00Z',
   confirmedAt: null,
   canAnswer: true,
+  canAnswerDispute: false,
   dispute: null,
   ...more,
 });
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(getGroup).mockResolvedValue({ name: 'Tuesday Tennis' } as GroupDetails);
   vi.mocked(disputeMatch).mockResolvedValue(match());
 });
 
@@ -74,7 +66,9 @@ const click = (name: string | RegExp) =>
 const send = () => click('Send dispute');
 const choose = (name: string) =>
   act(async () => fireEvent.click(screen.getByRole('radio', { name })));
-const note = () => screen.getByLabelText('Anything to add? (optional)');
+const note = () => screen.getByLabelText('Add a note for Ivan (optional)');
+const said = () => screen.getByRole('main').textContent;
+const COUNTED = "Matches without an agreed score are counted on both players' profiles.";
 const sentBody = () => vi.mocked(disputeMatch).mock.calls[0]![1];
 
 /** Sets the upper row's and then the lower row's games of one set. */
@@ -135,67 +129,86 @@ describe('disputing a score', () => {
     await choose("We didn't play");
     fireEvent.change(note(), { target: { value: '  I was away.  ' } });
 
-    await send();
+    await click('Void the match');
 
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(sentBody()).toEqual({ reason: 'DIDNT_PLAY', comment: 'I was away.' });
   });
 
-  it('keeps what was typed while another reason is looked at', async () => {
+  it('keeps what was typed while the other reason is looked at', async () => {
     await show();
     await type('You, set 1, 4 games', 7);
-    await choose('Something else');
+    await choose("We didn't play");
     await act(async () => fireEvent.keyDown(window, { key: '1' }));
     await choose('The score is wrong');
 
     expect(screen.getByRole('button', { name: /^You, set 1, 7/ })).toBeInTheDocument();
   });
 
-  it.each<[string, () => void, string]>([
-    [
-      'a live group',
-      () => {},
-      "An admin of Tuesday Tennis settles it. Ratings don't change until then.",
-    ],
-    [
-      'a group that answers 404',
-      () => vi.mocked(getGroup).mockRejectedValue(new ApiError(404, {})),
-      "If this match's group was deleted, disputing voids the match. Otherwise a group admin settles it.",
-    ],
-    [
-      'a group that cannot be asked about',
-      () => vi.mocked(getGroup).mockRejectedValue(new ApiError(0, {})),
-      "Disputing doesn't change anyone's rating.",
-    ],
-  ])('says what follows for %s', async (_, arrange, text) => {
-    arrange();
-
+  it('offers two reasons', async () => {
     await show();
 
-    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+  });
+
+  it('does not let Enter on a reason send the form', async () => {
+    await show();
+
+    const radio = screen.getByRole('radio', { name: "We didn't play" });
+
+    expect(fireEvent.keyDown(radio, { key: 'Enter' })).toBe(false);
+  });
+
+  it('says what a wrong score leads to, by name, before it is sent', async () => {
+    await show();
+
+    expect(said()).toContain(
+      "Ivan has 48 hours to accept or reject your score. If they reject it, the match doesn't count. If they don't answer, your score counts.",
+    );
+    expect(said()).toContain(COUNTED);
     expect(screen.getByRole('button', { name: 'Send dispute' })).toBeInTheDocument();
   });
 
-  it('speaks of no rating to wait for in doubles', async () => {
-    await show(match({ format: 'DOUBLES' }));
+  it('says what a match not played leads to, on a button that says it too', async () => {
+    await show();
 
-    expect(screen.getByText('An admin of Tuesday Tennis settles it.')).toBeInTheDocument();
+    await choose("We didn't play");
+
+    expect(said()).toContain("The match won't count and nobody's rating changes.");
+    expect(said()).toContain(COUNTED);
+    expect(screen.getByRole('button', { name: 'Void the match' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send dispute' })).not.toBeInTheDocument();
   });
 
-  it('says plainly that a match without a group is voided', async () => {
-    await show(match({ groupId: null }));
+  it('speaks to a pair, and of no rating, in doubles', async () => {
+    const doubles = match({
+      format: 'DOUBLES',
+      side1: [player(IVAN, 'Ivan'), player(3, 'Petar')],
+      side2: [player(STEFAN, 'Stefan'), player(4, 'Dana')],
+    });
+    vi.mocked(getMatch).mockResolvedValue(doubles);
+    const account = { id: STEFAN, email: 'x@example.com', displayName: 'X' };
+    render(
+      <PlayerProvider player={{ account, profile: null }}>
+        <DisputeScreen id="9" />
+      </PlayerProvider>,
+    );
+    expect(await screen.findByLabelText('Add a note for the other pair (optional)')).toBeVisible();
+    expect(said()).toContain('The other pair has 48 hours');
 
-    expect(screen.getByText(/nobody can settle it/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Dispute and void the match' })).toBeInTheDocument();
-    expect(getGroup).not.toHaveBeenCalled();
+    await choose("We didn't play");
+
+    expect(said()).toContain("The match won't count.");
+    expect(said()).toContain("on all four players' profiles.");
+    expect(said()).not.toContain('rating');
   });
 
   it('leads to the match when it changed while the player was writing', async () => {
     vi.mocked(disputeMatch).mockRejectedValue(new ApiError(409, {}));
     await show();
-    await choose('Something else');
+    await choose("We didn't play");
 
-    await send();
+    await click('Void the match');
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'This score changed while you were writing.',

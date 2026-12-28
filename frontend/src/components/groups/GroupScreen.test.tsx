@@ -8,14 +8,12 @@ import {
   changeRole,
   deleteGroup,
   getGroup,
-  getGroupDisputes,
   getRankings,
   listGames,
   listMembers,
   removeMember,
   replaceInviteCode,
   type GroupDetails,
-  type MatchDetails,
   type Member,
   type RankingEntry,
 } from '@/lib/api';
@@ -43,7 +41,6 @@ vi.mock('@/lib/api', async (original) => ({
   changeRole: vi.fn(),
   deleteGroup: vi.fn(),
   getGroup: vi.fn(),
-  getGroupDisputes: vi.fn(),
   getRankings: vi.fn(),
   listGames: vi.fn(),
   listMembers: vi.fn(),
@@ -119,7 +116,6 @@ beforeEach(() => {
     address.listeners.forEach((listener) => listener());
   });
   serve();
-  vi.mocked(getGroupDisputes).mockResolvedValue([]);
   vi.mocked(getGroup).mockImplementation(async () => server.group);
   vi.mocked(listMembers).mockImplementation(async () => server.members);
   vi.mocked(getRankings).mockResolvedValue(ranking([]));
@@ -501,58 +497,5 @@ describe('the group itself', () => {
     await pressInDialog('Delete group');
 
     expect(await screen.findByText("This group isn't available")).toBeInTheDocument();
-  });
-});
-
-describe('scores to settle', () => {
-  const disputed = {
-    id: 31,
-    playedAt: '2026-11-17T16:00:00Z',
-    side1: [{ userId: 2, displayName: 'Bobi' }],
-    side2: [{ userId: 3, displayName: 'Vera' }],
-    sets: [],
-  } as unknown as MatchDetails;
-
-  it('are listed for an admin, each leading to its match', async () => {
-    vi.mocked(getGroupDisputes).mockResolvedValue([disputed]);
-
-    renderScreen();
-
-    const row = await screen.findByRole('link', { name: /Bobi vs Vera/ });
-    expect(row).toHaveAttribute('href', '/matches/31');
-    expect(screen.getByRole('heading', { name: 'Scores to settle' })).toBeInTheDocument();
-  });
-
-  it('are not asked for by a plain member', async () => {
-    serve(undefined, { myRole: 'MEMBER' });
-
-    renderScreen();
-    await screen.findByText('3 players · admin Ana');
-
-    expect(getGroupDisputes).not.toHaveBeenCalled();
-  });
-
-  it.each([403, 404])('show nothing when the server answers %i', async (status) => {
-    vi.mocked(getGroupDisputes).mockRejectedValue(new ApiError(status, {}));
-
-    renderScreen();
-    await screen.findByText('3 players · admin Ana');
-
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.queryByText('Scores to settle')).not.toBeInTheDocument();
-  });
-
-  it('can be asked for again after a failure, and go when settled', async () => {
-    vi.mocked(getGroupDisputes).mockRejectedValueOnce(new ApiError(0, {}));
-    vi.mocked(getGroupDisputes).mockResolvedValue([disputed]);
-    renderScreen();
-    await screen.findByText("Couldn't check for scores to settle.");
-
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await screen.findByRole('link', { name: /Bobi vs Vera/ });
-    vi.mocked(getGroupDisputes).mockResolvedValue([]);
-    fireEvent.focus(window);
-
-    await vi.waitFor(() => expect(screen.queryByText('Scores to settle')).not.toBeInTheDocument());
   });
 });

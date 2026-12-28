@@ -22,12 +22,16 @@ export function senderText(match: MatchDetails): string {
   return sender ? t('match.sentBy', { name: sender.displayName }) : t('match.sentByAdmin');
 }
 
+/** The names of the players who are not on the side of the one given. */
+export function opposing(sides: SidePlayer[][], userId: number): string {
+  const isAnswering = (side: SidePlayer[]) => !side.some((player) => player.userId === userId);
+  return listed(sides.filter(isAnswering).flat());
+}
+
 /** For a score that waits, read by someone who cannot answer it. */
 function waitingText(match: MatchDetails, { sides }: Oriented, viewerId: number): string {
   // The answer is the other side's, or everyone's where the sender did not play.
-  const isAnswering = (side: SidePlayer[]) =>
-    !side.some((player) => player.userId === match.enteredBy);
-  const names = listed(sides.filter(isAnswering).flat());
+  const names = opposing(sides, match.enteredBy);
   const key = match.enteredBy === viewerId ? 'match.sent' : 'match.waiting';
   return t(key, { names, when: deadlineText(match) });
 }
@@ -38,11 +42,18 @@ function confirmedLines({ format }: MatchDetails, { isPlayer }: Oriented): strin
   return isPlayer ? [] : [t('match.confirmed')];
 }
 
-/** What the admin's answer to the dispute was. */
 function resolvedText({ dispute }: MatchDetails): string {
-  if (dispute?.resolution === 'KEPT_SCORE') return t('match.resolvedKept');
-  if (dispute?.resolution === 'USED_PROPOSAL') return t('match.resolvedUsed');
-  return t('match.resolved');
+  return t(dispute?.resolution === 'USED_PROPOSAL' ? 'match.corrected' : 'match.resolved');
+}
+
+/** Why a match does not count. A dispute from before the players settled them says no more. */
+function voidedText(match: MatchDetails, viewerId: number): string {
+  const { dispute } = match;
+  if (dispute?.reason === 'WRONG_SCORE') return t('match.notAgreed');
+  if (dispute?.reason !== 'DIDNT_PLAY') return t('match.voided');
+  if (dispute.raisedBy === viewerId) return t('match.youNotPlayed');
+  const name = playerOf(match, dispute.raisedBy)?.displayName ?? '';
+  return t('match.notPlayed', { name });
 }
 
 /** The true sentences about where the score stands, under the board. */
@@ -61,6 +72,6 @@ export function statusLines(match: MatchDetails, oriented: Oriented, viewerId: n
       return [resolvedText(match), ...doubles];
     }
     case 'VOIDED':
-      return [t('match.voided')];
+      return [voidedText(match, viewerId)];
   }
 }

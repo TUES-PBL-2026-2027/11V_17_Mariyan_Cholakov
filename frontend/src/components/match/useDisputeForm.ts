@@ -9,7 +9,6 @@ import {
   ApiError,
   CONFLICT_STATUS,
   disputeMatch,
-  type DisputeReason,
   type DisputeRequest,
   type MatchDetails,
 } from '@/lib/api';
@@ -51,10 +50,10 @@ function useSendDispute(matchId: number, fail: (failure: ScoreFailure) => void) 
 export function useDisputeForm(match: MatchDetails, viewerId: number) {
   const sent = asSeenBy(match, viewerId, match.sets);
   const entry = useScoreDraft(draftFrom(sent));
-  const [reason, setReason] = useState<DisputeReason>('WRONG_SCORE');
+  const [reason, setReason] = useState<DisputeRequest['reason']>('WRONG_SCORE');
   const [comment, setComment] = useState('');
   const sending = useSendDispute(match.id, entry.fail);
-  const choose = (next: DisputeReason) => {
+  const choose = (next: DisputeRequest['reason']) => {
     setReason(next);
     entry.fail(null);
   };

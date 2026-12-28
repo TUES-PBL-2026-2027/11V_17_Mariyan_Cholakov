@@ -1,21 +1,8 @@
-import { isSameScore } from '@/components/score/draft';
 import { asSeenBy } from '@/components/score/orient';
 import { scoreText } from '@/components/score/score-text';
 import type { DisputeDetails, MatchDetails } from '@/lib/api';
 import { t } from '@/lib/messages';
 import { playerOf } from './sides';
-
-export const REASON_LABELS = {
-  WRONG_SCORE: 'dispute.wrongScore',
-  DIDNT_PLAY: 'dispute.didntPlay',
-  OTHER: 'dispute.other',
-} as const;
-
-const CLAIMS = {
-  DIDNT_PLAY: ['disputed.youNotPlayed', 'disputed.notPlayed'],
-  WRONG_SCORE: ['disputed.youWrong', 'disputed.wrong'],
-  OTHER: ['disputed.youOther', 'disputed.otherSays'],
-} as const;
 
 interface Reading {
   match: MatchDetails;
@@ -29,14 +16,11 @@ function written({ match, viewerId }: Reading, sets: MatchDetails['sets']): stri
 
 function claimText(reading: Reading): string {
   const { match, dispute, viewerId } = reading;
-  const isViewer = dispute.raisedBy === viewerId;
+  // Only a dispute with a proposed score waits for anyone.
+  const score = written(reading, dispute.proposedSets!);
+  if (dispute.raisedBy === viewerId) return t('disputed.youSay', { score });
   const name = playerOf(match, dispute.raisedBy)?.displayName ?? '';
-  const { proposedSets } = dispute;
-  if (proposedSets && !isSameScore(proposedSets, match.sets)) {
-    const score = written(reading, proposedSets);
-    return t(isViewer ? 'disputed.youSay' : 'disputed.says', { name, score });
-  }
-  return t(CLAIMS[dispute.reason][isViewer ? 0 : 1], { name });
+  return t('disputed.says', { name, score });
 }
 
 function sentText(reading: Reading): string {

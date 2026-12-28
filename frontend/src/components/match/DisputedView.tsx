@@ -3,8 +3,8 @@ import type { DisputeDetails, MatchDetails } from '@/lib/api';
 import { cx } from '@/lib/class-names';
 import { t } from '@/lib/messages';
 import { disputeSummary } from './dispute-text';
-import type { GroupRead } from './read-match';
 import { playerOf } from './sides';
+import { deadlineText, opposing } from './status-text';
 
 type Step = 'done' | 'current' | 'todo';
 
@@ -41,36 +41,38 @@ function TimelineStep({ step, title }: { step: Step; title: string }) {
 interface DisputedViewProps {
   match: MatchDetails;
   dispute: DisputeDetails;
-  group: GroupRead | null;
   viewerId: number;
 }
 
-function Timeline({ match, dispute, group, viewerId }: DisputedViewProps) {
+/** The players whose answer the proposed score waits for. */
+const answerers = ({ match, dispute }: DisputedViewProps) =>
+  opposing([match.side1, match.side2], dispute.raisedBy);
+
+function Timeline(props: DisputedViewProps) {
+  const { match, dispute, viewerId } = props;
   const name = playerOf(match, dispute.raisedBy)?.displayName ?? '';
   const raised =
     dispute.raisedBy === viewerId ? t('disputed.youDisputed') : t('disputed.disputed', { name });
-  const waiting =
-    group?.kind === 'known'
-      ? t('disputed.waitingFor', { group: group.name })
-      : t('disputed.waiting');
   return (
     <ol aria-label={t('disputed.progress')} className="mx-4 mt-6">
       <TimelineStep step="done" title={raised} />
-      <TimelineStep step="current" title={waiting} />
+      <TimelineStep step="current" title={t('disputed.waitingFor', { names: answerers(props) })} />
       <TimelineStep step="todo" title={t('disputed.settled')} />
     </ol>
   );
 }
 
-/** Where a disputed score stands, for everyone who can read the match. */
+/** Where a disputed score stands, for everyone who can read the match and not answer it. */
 export function DisputedView(props: DisputedViewProps) {
   const { match, dispute, viewerId } = props;
+  const silence = { names: answerers(props), when: deadlineText(match) };
   return (
     <>
       <Timeline {...props} />
       <div className="mx-4 mt-6 grid gap-2 text-secondary text-ink-2 wrap-anywhere">
         <p>{disputeSummary({ match, dispute, viewerId })}</p>
         {dispute.comment && <Quote text={dispute.comment} />}
+        <p>{t('disputed.onlyThey', silence)}</p>
       </div>
     </>
   );

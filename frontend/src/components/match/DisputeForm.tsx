@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from 'react';
 import { Button } from '@/components/Button';
 import { PinnedBar } from '@/components/PinnedBar';
 import { RadioRow } from '@/components/RadioRow';
@@ -8,28 +9,37 @@ import { useScoreFocus } from '@/components/score/useScoreFocus';
 import type { ScoreEntry } from '@/components/score/useScoreDraft';
 import { SubmitBar } from '@/components/SubmitBar';
 import { TextAreaField } from '@/components/TextAreaField';
-import type { DisputeReason, MatchDetails } from '@/lib/api';
-import { DISPUTE_COMMENT_MAX_LENGTH } from '@/lib/limits';
+import type { MatchDetails } from '@/lib/api';
+import { AUTO_CONFIRM_HOURS, DISPUTE_COMMENT_MAX_LENGTH } from '@/lib/limits';
 import { t } from '@/lib/messages';
-import { REASON_LABELS } from './dispute-text';
-import type { GroupRead } from './read-match';
 import { teamsOf } from './sides';
+import { opposing } from './status-text';
 import { useDisputeForm, type DisputeForm as Form } from './useDisputeForm';
 
-const REASONS: DisputeReason[] = ['WRONG_SCORE', 'DIDNT_PLAY', 'OTHER'];
+type Reason = Form['reason'];
+
+const REASONS = [
+  ['WRONG_SCORE', 'dispute.wrongScore'],
+  ['DIDNT_PLAY', 'dispute.didntPlay'],
+] as const satisfies readonly (readonly [Reason, string])[];
+
+/** Enter on a radio would send the form, and voiding a match cannot be taken back. */
+function holdEnter(event: KeyboardEvent) {
+  if (event.key === 'Enter') event.preventDefault();
+}
 
 function Reasons({ reason, choose }: Pick<Form, 'reason' | 'choose'>) {
   return (
-    <fieldset className="px-4 pt-2">
+    <fieldset className="px-4 pt-2" onKeyDown={holdEnter}>
       <legend className="sr-only">{t('dispute.why')}</legend>
-      {REASONS.map((value) => (
+      {REASONS.map(([value, label]) => (
         <RadioRow
           key={value}
           name="reason"
           isChecked={reason === value}
           onChange={() => choose(value)}
         >
-          {t(REASON_LABELS[value])}
+          {t(label)}
         </RadioRow>
       ))}
     </fieldset>
@@ -59,26 +69,29 @@ function Proposal({ entry, oriented }: ProposalProps) {
   );
 }
 
-/** What happens to the match, as far as the page can know it. */
-function outcomeText(group: GroupRead, { format }: MatchDetails): string {
-  switch (group.kind) {
-    case 'known': {
-      // Doubles never change a rating, so there is none to wait for.
-      const key = format === 'DOUBLES' ? 'dispute.adminSettlesDoubles' : 'dispute.adminSettles';
-      return t(key, { group: group.name });
-    }
-    case 'none':
-      return t('dispute.nobodySettles');
-    case 'gone':
-      return t('dispute.groupGone');
-    case 'unknown':
-      return t('dispute.ratingsStay');
-  }
+interface OpponentsProps {
+  match: MatchDetails;
+  viewerId: number;
 }
 
-function SendBar({ form, group, matchId }: { form: Form; group: GroupRead; matchId: number }) {
+/** What follows from sending, said before it is sent, and what is counted either way. */
+function Outcome({ match, viewerId, reason }: OpponentsProps & { reason: Reason }) {
+  const isPair = match.format === 'DOUBLES';
+  const name = opposing([match.side1, match.side2], viewerId);
+  const terms = { name, hours: AUTO_CONFIRM_HOURS };
+  const wrong = t(isPair ? 'dispute.wrongNextPair' : 'dispute.wrongNext', terms);
+  const notPlayed = t(isPair ? 'dispute.notPlayedNextPair' : 'dispute.notPlayedNext');
+  return (
+    <div className="mt-auto grid gap-2 px-4 py-5 text-secondary text-ink-2 wrap-anywhere">
+      <p>{reason === 'WRONG_SCORE' ? wrong : notPlayed}</p>
+      <p>{t(isPair ? 'dispute.countedPair' : 'dispute.counted')}</p>
+    </div>
+  );
+}
+
+function SendBar({ form, matchId }: { form: Form; matchId: number }) {
   if (form.hasChanged) return <ChangedBar matchId={matchId} />;
-  const label = group.kind === 'none' ? t('dispute.sendVoid') : t('dispute.send');
+  const label = form.reason === 'DIDNT_PLAY' ? t('dispute.voidMatch') : t('dispute.send');
   return <SubmitBar label={label} isPending={form.isPending} error={form.entry.failure?.message} />;
 }
 
@@ -96,13 +109,12 @@ function ChangedBar({ matchId }: { matchId: number }) {
   );
 }
 
-interface DisputeFormProps {
-  match: MatchDetails;
-  group: GroupRead;
-  viewerId: number;
+function noteLabel({ match, viewerId }: OpponentsProps): string {
+  if (match.format === 'DOUBLES') return t('dispute.notePair');
+  return t('dispute.note', { name: opposing([match.side1, match.side2], viewerId) });
 }
 
-export function DisputeForm({ match, group, viewerId }: DisputeFormProps) {
+export function DisputeForm({ match, viewerId }: OpponentsProps) {
   const form = useDisputeForm(match, viewerId);
   return (
     <form onSubmit={form.submit} noValidate className="flex flex-1 flex-col">
@@ -112,16 +124,14 @@ export function DisputeForm({ match, group, viewerId }: DisputeFormProps) {
       )}
       <div className="px-4 pt-6">
         <TextAreaField
-          label={t('dispute.note')}
+          label={noteLabel({ match, viewerId })}
           maxLength={DISPUTE_COMMENT_MAX_LENGTH}
           value={form.comment}
           onChange={(event) => form.setComment(event.target.value)}
         />
       </div>
-      <p className="mt-auto px-4 py-5 text-secondary text-ink-2 wrap-anywhere">
-        {outcomeText(group, match)}
-      </p>
-      <SendBar form={form} group={group} matchId={match.id} />
+      <Outcome match={match} viewerId={viewerId} reason={form.reason} />
+      <SendBar form={form} matchId={match.id} />
     </form>
   );
 }

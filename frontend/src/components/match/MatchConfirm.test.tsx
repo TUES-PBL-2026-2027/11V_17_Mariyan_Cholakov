@@ -1,14 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayerProvider } from '@/components/account/AccountContext';
 import {
+  acceptDispute,
   ApiError,
   confirmMatch,
-  getGroup,
   getMatch,
   getRankings,
   getRatingHistory,
-  type GroupDetails,
   type MatchDetails,
   type RatingHistory,
 } from '@/lib/api';
@@ -17,11 +16,11 @@ import { MatchScreen } from './MatchScreen';
 vi.mock('next/navigation', () => ({ useRouter: () => ({}) }));
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
+  acceptDispute: vi.fn(),
   confirmMatch: vi.fn(),
   getMatch: vi.fn(),
   getRankings: vi.fn(),
   getRatingHistory: vi.fn(),
-  getGroup: vi.fn(),
 }));
 
 const player = (userId: number, displayName: string) => ({ userId, displayName });
@@ -46,6 +45,7 @@ const match = (more: Partial<MatchDetails> = {}): MatchDetails => ({
   confirmDeadline: '2026-12-24T16:00:00Z',
   confirmedAt: null,
   canAnswer: true,
+  canAnswerDispute: false,
   dispute: null,
   ...more,
 });
@@ -73,6 +73,15 @@ const ranked = {
   page: 0,
   size: 1,
 };
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close() {
+    this.open = false;
+  };
+});
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -196,23 +205,51 @@ describe('a score to confirm', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('reads the group too when the score turns out to be disputed', async () => {
+  it('says who is waited for when the score turns out to be disputed', async () => {
     const dispute = {
-      reason: 'DIDNT_PLAY' as const,
+      reason: 'WRONG_SCORE' as const,
       comment: null,
-      proposedSets: null,
+      proposedSets: match().sets,
       raisedBy: OPPONENT,
       resolution: null,
       resolvedAt: null,
     };
-    vi.mocked(getGroup).mockResolvedValue({ name: 'Tuesday', myRole: 'MEMBER' } as GroupDetails);
     vi.mocked(confirmMatch).mockRejectedValue(new ApiError(409, {}));
     await show(match());
     vi.mocked(getMatch).mockResolvedValue(match({ status: 'DISPUTED', canAnswer: false, dispute }));
 
     await press();
 
-    expect(await screen.findByText('Waiting for an admin of Tuesday')).toBeInTheDocument();
+    expect(screen.getByText('Waiting for Ana')).toBeInTheDocument();
+  });
+
+  it('says so on the dispute to answer it turned into, and not after the answer', async () => {
+    const dispute = {
+      reason: 'WRONG_SCORE' as const,
+      comment: null,
+      proposedSets: match().sets,
+      raisedBy: SENDER,
+      resolution: null,
+      resolvedAt: null,
+    };
+    const added = { enteredBy: 7, canAnswer: false, dispute };
+    const notice = 'This score changed before your answer arrived.';
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.mocked(confirmMatch).mockRejectedValue(new ApiError(409, {}));
+    vi.mocked(acceptDispute).mockResolvedValue(match({ ...added, status: 'RESOLVED' }));
+    await show(match({ enteredBy: 7 }));
+    const disputed = match({ ...added, status: 'DISPUTED', canAnswerDispute: true });
+    vi.mocked(getMatch).mockResolvedValue(disputed);
+
+    await press();
+    expect(screen.getByText(notice)).toHaveFocus();
+    await act(async () => fireEvent.click(screen.getByText("Accept Ana's score")));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    await act(async () => fireEvent.click(screen.getByText('Accept this score')));
+    vi.useRealTimers();
+
+    expect(title()).toHaveTextContent('Score confirmed');
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 
   it('is read again, quietly, when the player comes back', async () => {

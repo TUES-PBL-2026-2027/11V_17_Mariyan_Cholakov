@@ -13,13 +13,8 @@ import { useLoad } from '@/lib/useLoad';
 import { DisputeForm } from './DisputeForm';
 import { MatchFailed, MatchGone, Pending } from './MatchGone';
 import type { LoadedMatch } from './MatchView';
-import { readGroup, readMatch, type GroupRead } from './read-match';
+import { readMatch } from './read-match';
 import { dateText } from './sides';
-
-async function readDispute(id: number) {
-  const loaded = await readMatch(id);
-  return { ...loaded, group: await readGroup(loaded.match.groupId) };
-}
 
 const Loading = () => (
   <Pending>
@@ -27,7 +22,7 @@ const Loading = () => (
   </Pending>
 );
 
-function Dispute({ match, club, group }: LoadedMatch & { group: GroupRead }) {
+function Dispute({ match, club }: LoadedMatch) {
   const router = useRouter();
   const { id } = useAccount();
   const { canAnswer } = match;
@@ -44,14 +39,14 @@ function Dispute({ match, club, group }: LoadedMatch & { group: GroupRead }) {
         back={backTarget(path)}
       />
       <main className="flex flex-1 flex-col">
-        <DisputeForm match={match} group={group} viewerId={id} />
+        <DisputeForm match={match} viewerId={id} />
       </main>
     </>
   );
 }
 
 function LoadingDispute({ id }: { id: number }) {
-  const load = useCallback(() => readDispute(id), [id]);
+  const load = useCallback(() => readMatch(id), [id]);
   const { result, retry } = useLoad(load);
   if (!result) return <Loading />;
   if ('value' in result) return <Dispute {...result.value} />;

@@ -17,11 +17,7 @@ function LoadingMatch({ id }: { id: number }) {
   useOnReturn(reload);
   if (shown && 'value' in shown) {
     const loaded = shown.value;
-    const showMatch = (match: MatchDetails) => {
-      show({ ...loaded, match });
-      // A score found disputed brings a group that has not been read yet.
-      if (match.status === 'DISPUTED' && !loaded.group) void reload();
-    };
+    const showMatch = (match: MatchDetails) => show({ ...loaded, match });
     return <MatchView {...loaded} show={showMatch} />;
   }
   if (shown?.isMissing) return <MatchGone />;

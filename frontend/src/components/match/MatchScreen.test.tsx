@@ -40,6 +40,7 @@ const match = (more: Partial<MatchDetails> = {}): MatchDetails => ({
   confirmDeadline: '2026-12-24T16:00:00Z',
   confirmedAt: null,
   canAnswer: false,
+  canAnswerDispute: false,
   dispute: null,
   ...more,
 });
@@ -102,14 +103,9 @@ describe('MatchScreen', () => {
       'a settled one',
       { status: 'RESOLVED' },
       SENDER,
-      'A group admin settled a dispute. This is the score that counts.',
+      'A dispute was settled. This is the score that counts.',
     ],
-    [
-      'a voided one',
-      { status: 'VOIDED' },
-      SENDER,
-      "This score was disputed, so the match doesn't count.",
-    ],
+    ['a voided one', { status: 'VOIDED' }, SENDER, "This match doesn't count."],
   ])('says where the score stands to %s', async (_, more, viewer, text) => {
     show(match(more), viewer);
 

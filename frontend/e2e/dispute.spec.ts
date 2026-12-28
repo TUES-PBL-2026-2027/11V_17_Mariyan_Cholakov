@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { enterGameResult, getMatch, type SetScore } from '../src/lib/api';
+import { answer, signedIn } from './dispute-steps';
 import { expectNoOverflow, logIn } from './feed';
 import { seedGroup } from './group';
 import { playedGame } from './played-game';
@@ -45,7 +46,15 @@ async function groupMatch(baseUrl: string, names = ['Bobi', 'Vera']) {
   await actAs(baseUrl, game.players[0]!);
   const { id } = await enterGameResult(game.id, { sets: SENT });
   const [sender, other] = game.players as [Credentials, Credentials];
-  return { id, path: `/matches/${id}`, group, sender, other };
+  return { id, path: `/matches/${id}`, sender, other };
+}
+
+/** A double tap on the way in, which must send nothing from the next screen. */
+async function openDispute(page: Page) {
+  const spot = await middle(page.getByRole('link', { name: 'Dispute score' }));
+  await page.mouse.click(...spot);
+  await page.mouse.click(...spot);
+  await expect(title(page, 'Dispute this score?')).toBeVisible();
 }
 
 /** Corrects the sent score on the second player's board, where their own row is on top. */
@@ -60,113 +69,129 @@ async function correct(page: Page, sender: string) {
   }
 }
 
-/**
- * Presses a way of settling and the same spot again, as a double tap would, and shuts the
- * question. The second press must settle nothing.
- */
-async function askTwice(page: Page, action: string, settled: string[]) {
-  const spot = await middle(button(page, action));
-  await page.mouse.click(...spot);
-  await page.mouse.click(...spot);
-  await expect(sheet(page)).toBeVisible();
-  // Long enough for a request to have left, short enough to be inside no wait of the app's.
-  await page.waitForTimeout(REQUEST_WAIT_MS);
-  expect(settled, `after a double tap on ${action}`).toEqual([]);
+/** Takes "Not yet" once the question takes an answer at all. */
+async function shut(page: Page) {
   await expect(async () => {
     await button(page, 'Not yet').click({ timeout: 500 });
     await expect(sheet(page)).toBeHidden({ timeout: 100 });
   }).toPass();
 }
 
-test('an admin finds a dispute in the group and settles it with the proposed score', async ({
-  page,
-  browser,
-  baseURL,
-}) => {
-  const match = await groupMatch(baseURL!);
+/**
+ * Presses an answer and the same spot again, as a double tap would, and shuts the question. The
+ * second press must answer nothing.
+ */
+async function askTwice(page: Page, action: string, answered: string[]) {
+  const spot = await middle(button(page, action));
+  await page.mouse.click(...spot);
+  await page.mouse.click(...spot);
+  await expect(sheet(page)).toBeVisible();
+  // Long enough for a request to have left, short enough to be inside no wait of the app's.
+  await page.waitForTimeout(REQUEST_WAIT_MS);
+  expect(answered, `after a double tap on ${action}`).toEqual([]);
+  await shut(page);
+}
+
+/** The sender's match, disputed by the other player with their own score. */
+async function disputed(page: Page, baseUrl: string) {
+  const match = await groupMatch(baseUrl);
   await logIn(page, match.other);
   await page.goto(match.path);
-  // A double tap on the way in must not send anything from the next screen.
-  const spot = await middle(page.getByRole('link', { name: 'Dispute score' }));
-  await page.mouse.click(...spot);
-  await page.mouse.click(...spot);
-  await expect(title(page, 'Dispute this score?')).toBeVisible();
+  await openDispute(page);
   await expect(rows(page)).toHaveText(['Player123', 'VYou465', 'BBobi637']);
   await correct(page, 'Bobi');
-
+  await expect(page.getByText(/^Bobi has 48 hours to accept or reject your score/)).toBeVisible();
   await button(page, 'Send dispute').click();
-
   await expect(title(page, 'Score disputed')).toBeVisible();
-  await expect(page.getByText('Waiting for an admin of E2E disputes')).toBeVisible();
-  const disputed = await statusOf(baseURL!, match.other, match.id);
-  expect(disputed.dispute?.proposedSets).toEqual(PROPOSED);
+  return match;
+}
+
+test('the other side accepts the proposed score', async ({ page, browser, baseURL }) => {
+  const match = await disputed(page, baseURL!);
+  await expect(page.getByText('Waiting for Bobi')).toBeVisible();
+  await expect(page.getByText(/^Only Bobi can accept or reject the new score/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Accept|Reject)/ })).toHaveCount(0);
+  const waiting = await statusOf(baseURL!, match.other, match.id);
+  expect(waiting.dispute?.proposedSets).toEqual(PROPOSED);
+  expect(waiting.canAnswerDispute).toBe(false);
   // The match is in the history once, so going back leaves it.
   await page.goBack();
   await expect(page).not.toHaveURL(/matches/);
-  await page.goForward();
-  await expect(title(page, 'Score disputed')).toBeVisible();
 
-  const context = await browser.newContext({ baseURL, reducedMotion: 'reduce' });
-  const admin = await context.newPage();
-  await logIn(admin, match.group.admin);
-  await admin.goto(`/groups/${match.group.id}`);
-  await admin.getByRole('link', { name: /Bobi vs Vera/ }).click();
-  await expect(title(admin, 'Settle a dispute')).toBeVisible();
-  const theirs = admin.locator('section').filter({ hasText: 'Vera says' });
+  const sender = await signedIn(browser, baseURL!, match.sender);
+  await sender.goto(match.path);
+  await expect(title(sender, 'Answer a dispute')).toBeVisible();
+  const theirs = sender.locator('section').filter({ hasText: 'Vera says' });
   await expect(theirs).toContainText(/6\u2060?–\u2060?4.+2\u2060?–\u2060?6.+5\u2060?–\u2060?7/);
   await expect(theirs).toContainText('Vera wins 2');
-  const settled: string[] = [];
-  admin.on('request', (request) => {
-    if (request.url().endsWith('/resolve')) settled.push(request.url());
+  const answered: string[] = [];
+  sender.on('request', (request) => {
+    if (/\/dispute\/(accept|reject)$/.test(request.url())) answered.push(request.url());
   });
-  for (const action of ["Use Vera's score", "Keep Bobi's score", 'Void the match']) {
-    await askTwice(admin, action, settled);
+  for (const action of ["Accept Vera's score", "Reject Vera's score"]) {
+    await askTwice(sender, action, answered);
   }
-  expect((await statusOf(baseURL!, match.other, match.id)).status).toBe('DISPUTED');
+  expect((await statusOf(baseURL!, match.sender, match.id)).status).toBe('DISPUTED');
 
-  await button(admin, "Use Vera's score").click();
-  await expect(async () => {
-    await button(admin, 'Use this score').click({ timeout: 500 });
-    await expect(sheet(admin)).toBeHidden({ timeout: 500 });
-  }).toPass();
+  await answer(sender, "Accept Vera's score", 'Accept this score');
 
-  await expect(title(admin, 'Score confirmed')).toBeVisible();
-  await expect(rows(admin)).toHaveText(['Player123', 'Bobi625', 'Vera467']);
-  await admin.getByRole('button', { name: 'Back' }).click();
-  await expect(admin).toHaveURL(`/groups/${match.group.id}`);
-  await expect(admin.getByRole('tab', { name: 'Players' })).toBeVisible();
-  await expect(admin.getByText('Scores to settle')).toHaveCount(0);
-  await context.close();
-
-  await page.reload();
+  await expect(title(sender, 'Score confirmed')).toBeVisible();
+  await expect(rows(sender)).toHaveText(['Player123', 'You625', 'Vera467']);
+  await page.goto(match.path);
   await expect(rows(page)).toHaveText(['Player123', 'You467', 'Bobi625']);
-  await expect(page.getByText(/used the corrected score/)).toBeVisible();
-  const sender = await browser.newContext({ baseURL });
-  const first = await sender.newPage();
-  await logIn(first, match.sender);
-  await first.goto(match.path);
-  await expect(rows(first)).toHaveText(['Player123', 'You625', 'Vera467']);
-  await sender.close();
+  await expect(page.getByText('The score was corrected after a dispute.')).toBeVisible();
+  await sender.context().close();
 });
 
-test('without a group a disputed match is voided', async ({ page, baseURL }) => {
+test('the other side rejects the proposed score', async ({ page, browser, baseURL }) => {
+  const match = await disputed(page, baseURL!);
+  const sender = await signedIn(browser, baseURL!, match.sender);
+  await sender.goto(match.path);
+  await button(sender, "Reject Vera's score").click();
+  await expect(sheet(sender)).toContainText('without an agreed score');
+
+  await shut(sender);
+  await answer(sender, "Reject Vera's score", 'Reject this score');
+
+  const voided = "The players didn't agree on a score, so the match doesn't count.";
+  for (const screen of [sender, page]) {
+    if (screen === page) await page.reload();
+    await expect(title(screen, 'Match not counted')).toBeVisible();
+    await expect(screen.getByText(voided)).toBeVisible();
+    await expect(screen.getByText(/wins/)).toHaveCount(0);
+  }
+  expect((await statusOf(baseURL!, match.sender, match.id)).status).toBe('VOIDED');
+  await sender.context().close();
+});
+
+test('a match not played is voided at once', async ({ page, baseURL }) => {
   const game = await playedGame(baseURL!, ['Stefan K']);
   await actAs(baseURL!, game.players[0]!);
   const { id } = await enterGameResult(game.id, { sets: SENT });
   await logIn(page, game.players[1]!);
-  await page.goto(`/matches/${id}/dispute`);
-  await expect(page.getByText(/nobody can settle it/)).toBeVisible();
-  await page.getByRole('radio', { name: "We didn't play" }).check();
+  await page.goto(`/matches/${id}`);
+  await openDispute(page);
+  const radio = page.getByRole('radio', { name: "We didn't play" });
+  await radio.check();
+  await radio.press('Enter');
+  await page.waitForTimeout(REQUEST_WAIT_MS);
+  expect((await statusOf(baseURL!, game.players[1]!, id)).status).toBe('AWAITING_CONFIRMATION');
+  await expect(page.getByText("The match won't count and nobody's rating changes.")).toBeVisible();
 
-  await button(page, 'Dispute and void the match').click();
+  await button(page, 'Void the match').click();
 
   await expect(page).toHaveURL(`/matches/${id}`);
+  await expect(title(page, 'Match not counted')).toBeVisible();
   await expect(
-    page.getByText("This score was disputed, so the match doesn't count."),
+    page.getByText("You said the match wasn't played, so it doesn't count."),
   ).toBeVisible();
 });
 
-test('disputing and settling fit a narrow screen with long names', async ({ page, baseURL }) => {
+test('disputing and answering fit a narrow screen with long names', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
   await page.setViewportSize(NARROW);
   const long = 'Borislavova'.repeat(5);
   const match = await groupMatch(baseURL!, [long, 'Lozenets'.repeat(7)]);
@@ -179,16 +204,13 @@ test('disputing and settling fit a narrow screen with long names', async ({ page
   await expect(title(page, 'Score disputed')).toBeVisible();
   await expectNoOverflow(page);
 
-  await page.context().clearCookies();
-  await page.evaluate(() => localStorage.clear());
-  await logIn(page, match.group.admin);
-  await page.goto(`/groups/${match.group.id}`);
-  await expect(page.getByText('Scores to settle')).toBeVisible();
-  await expectNoOverflow(page);
-  await page.goto(match.path);
-  await expect(title(page, 'Settle a dispute')).toBeVisible();
-  await expectNoOverflow(page);
-  await page.getByRole('button', { name: 'Void the match' }).click();
-  await expect(sheet(page)).toBeVisible();
-  await expectNoOverflow(page);
+  const sender = await signedIn(browser, baseURL!, match.sender);
+  await sender.setViewportSize(NARROW);
+  await sender.goto(match.path);
+  await expect(title(sender, 'Answer a dispute')).toBeVisible();
+  await expectNoOverflow(sender);
+  await sender.getByRole('button', { name: /^Reject/ }).click();
+  await expect(sheet(sender)).toBeVisible();
+  await expectNoOverflow(sender);
+  await sender.context().close();
 });
