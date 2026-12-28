@@ -36,6 +36,7 @@ class PlayerControllerTest extends PlayerApiTestBase {
             "rating",
             "provisional",
             "ratedMatches",
+            "levelProgress",
             "unagreedMatches",
             "headToHead");
   }
@@ -106,6 +107,25 @@ class PlayerControllerTest extends PlayerApiTestBase {
 
     assertThat(response).bodyJson().extractingPath("$.provisional").isEqualTo(false);
     assertThat(response).bodyJson().extractingPath("$.ratedMatches").isEqualTo(3);
+  }
+
+  @Test
+  void player_whileProvisional_hasNoLevelProgress() {
+    assertThat(get(ivan, "/api/players/" + mariaId))
+        .bodyJson()
+        .extractingPath("$.levelProgress")
+        .isNull();
+  }
+
+  @Test
+  void player_afterThreeRatedMatches_showsTheLevelProgress() {
+    jdbc.update("UPDATE ratings SET rated_matches = 3, rating = 1755 WHERE user_id = ?", mariaId);
+
+    MvcTestResult response = get(ivan, "/api/players/" + mariaId);
+
+    assertThat(response).bodyJson().extractingPath("$.levelProgress.level").isEqualTo(4.0);
+    assertThat(response).bodyJson().extractingPath("$.levelProgress.nextLevel").isEqualTo(4.5);
+    assertThat(response).bodyJson().extractingPath("$.levelProgress.percent").isEqualTo(70);
   }
 
   @Test

@@ -8,6 +8,7 @@ public final class Ntrp {
 
   public static final BigDecimal MIN = new BigDecimal("2.5");
   public static final BigDecimal MAX = new BigDecimal("5.0");
+  public static final BigDecimal STEP = new BigDecimal("0.5");
 
   // Doubling turns "a multiple of 0.5" into "a whole number", which BigDecimal checks exactly.
   private static final BigDecimal TWO = BigDecimal.valueOf(2);

@@ -168,7 +168,7 @@ Pure domain and unit tests, no API yet.
 ## Part 11 – Google sign-in, my games, player page, API gaps
 
 - `POST /api/auth/google`: verify the Google ID token, create or link the user by `google_subject`.
-- `GET /api/me/games` (upcoming and past), `GET /api/players/{id}` (profile, rating, reliability, head-to-head with the caller, and `unagreedMatches`: how many of the player's matches ended voided, on either side and in any format, so that someone it keeps happening to shows).
+- `GET /api/me/games` (upcoming and past), `GET /api/players/{id}` (profile, rating, `levelProgress` (the NTRP level the rating has reached, the next one and the percent of the way there; null while provisional), reliability, head-to-head with the caller, and `unagreedMatches`: how many of the player's matches ended voided, on either side and in any format, so that someone it keeps happening to shows).
 
 - What the screens need and no endpoint returns yet (see `docs/FRONTEND.md`):
   - the game behind a share code, for a signed-in player: its id, to open and join it;

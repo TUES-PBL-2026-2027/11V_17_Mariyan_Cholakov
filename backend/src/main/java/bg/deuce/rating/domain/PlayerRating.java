@@ -9,4 +9,9 @@ public record PlayerRating(BigDecimal rating, int ratedMatches, boolean provisio
     return new PlayerRating(
         current.getRating(), current.getRatedMatches(), current.isProvisional());
   }
+
+  /** Null while provisional: the rating is not settled enough to name a level. */
+  public LevelProgress levelProgress() {
+    return provisional ? null : LevelProgress.ofRating(rating);
+  }
 }
