@@ -186,7 +186,7 @@ These are in the mocks and are not built:
 | Link preview | the distance, the host, their rating and their avatar | anyone with the link sees it, so only the public preview's data is on it |
 | Game page, group created | the preview of what the chat sees | the share sheet and the chat show it |
 | Post a game | a game longer than an hour (the mock shows 18:00 – 19:30) | the backend's limit is one hour |
-| Choose club | nearest first with distances, Click&Play links | clubs come grouped by district, the API has no distance here and no club has a booking link yet |
+| Choose club | nearest first with distances, Click&Play links | clubs come grouped by district, the API has no distance here; the booking link is on the game page |
 | Rankings, group leaderboard | each player's district and last rating change | not needed for the core loop |
 | Rankings | the "All time" filter | there are no seasons, so there is nothing to choose |
 | Rankings | the age filter on District and Group | the API ranks by one scope at a time, so it is only on City |

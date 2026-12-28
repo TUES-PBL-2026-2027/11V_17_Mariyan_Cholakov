@@ -62,6 +62,7 @@ Parts 0–10 are the core and are not dropped. If time runs short, the bonus goe
 - `PUT /api/me/profile` (NTRP 2.5–5.0 in steps of 0.5, birth year, district) creates the profile on the first call and updates it later; the rating is seeded only on the first call, so editing the NTRP never resets it. `GET /api/me/profile` returns it (404 until it exists).
 - `GET /api/districts`, `GET /api/clubs?districtId=`.
 - `V19__club_websites.sql`: `website_url`, a club's own site or booking page, null when unknown; the clubs list returns it as `websiteUrl` next to `clickplayUrl`.
+- `V20__clickplay_links.sql`: every club's booking page on Click&Play.
 - Starting rating: `rating = 1500 + (ntrp − 3.5) × 300`, RD 350, volatility 0.06 (2.5 → 1200, 3.5 → 1500, 5.0 → 1950).
 
 **Tests:** NTRP 5.5 and 3.3 are refused; the starting rating matches the NTRP mapping; a second PUT updates the profile but leaves the single rating row unchanged.

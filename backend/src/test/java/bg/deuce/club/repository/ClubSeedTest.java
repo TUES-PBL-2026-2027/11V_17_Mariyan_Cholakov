@@ -53,6 +53,15 @@ class ClubSeedTest {
   }
 
   @Test
+  void seededClubs_allHaveTheirOwnBookingPage() {
+    assertThat(
+            count(
+                "SELECT count(DISTINCT clickplay_url) FROM clubs"
+                    + " WHERE clickplay_url LIKE 'https://clicktoplay.io/club/%'"))
+        .isEqualTo(CLUB_COUNT);
+  }
+
+  @Test
   void seededClubs_withLocation_lieInsideSofiaArea() {
     List<String> outside =
         jdbc.queryForList(
