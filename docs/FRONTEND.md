@@ -154,6 +154,8 @@ These are in the mocks and are not built:
 | Confirmed score | undo within 10 seconds | the ratings have already moved |
 | Confirmed score | the rank before the match; "Rematch Ivan" with the form filled in | the API has only today's rank; the form takes no player |
 | Confirm score | how long ago the score was sent | the API has no time of entry |
+| Disputed score | withdrawing a dispute, messaging the admin | the API has neither |
+| Disputed score | the times in the timeline, "usually within a day" | the API has no time of the dispute, and nobody promises one |
 | Enter score | the rating before and after, ahead of confirming | the API has no preview |
 | Enter score | the −/+ stepper; a keypad of 0 to 7 that moves on to the next cell stands in its place | 6–4 6–3 takes 19 taps with the stepper and 4 with the keypad |
 | Welcome | "Look around first", without an account | the feed is built around the player's district |

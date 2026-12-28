@@ -1,17 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   confirmMatch,
-  createGroup,
   enterGameResult,
   getMe,
   getRatingHistory,
-  joinGroup,
   login,
   type RatingHistory,
 } from '../src/lib/api';
 import { expectNoOverflow, logIn } from './feed';
+import { seedGroup } from './group';
 import { playedGame } from './played-game';
-import { actAs, createUser, type Credentials } from './users';
+import { actAs, type Credentials } from './users';
 
 const NARROW = { width: 320, height: 568 };
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -47,7 +46,7 @@ function changeText(history: RatingHistory, matchId: number) {
 
 /** A singles score sent by the first player, which the second has to answer. */
 async function sentScore(baseUrl: string, name = 'Stefan K', sender?: string) {
-  const game = await playedGame(baseUrl, [name], 'SINGLES', sender);
+  const game = await playedGame(baseUrl, [name], { authorName: sender });
   await actAs(baseUrl, game.players[0]!);
   const { id } = await enterGameResult(game.id, { sets: [SIX_FOUR] });
   const [first, second] = game.players as [Credentials, Credentials];
@@ -63,17 +62,13 @@ async function pressTwice(page: Page, focused: Locator) {
   // Looked at before the second press, which lands on nothing and so takes focus away.
   await expect(focused).toBeFocused();
   // Asked of the page at once: a navigation may not have landed when the address is read.
-  const hitsLink = await page.evaluate(
-    ([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('a')),
-    spot,
-  );
-  expect(hitsLink).toBe(false);
+  const hitsLink = () =>
+    page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('a')), spot);
+  expect(await hitsLink()).toBe(false);
   await page.mouse.click(...spot);
   await expect(page).toHaveURL(address);
-  // The spot is a link's, so the second press was worth guarding against.
-  const link = (await page.getByRole('link', { name: 'Find a game' }).boundingBox())!;
-  expect(spot[1]).toBeGreaterThan(link.y);
-  expect(spot[1]).toBeLessThan(link.y + link.height);
+  // The spot is a link's once the moment has passed, so the second press was worth guarding.
+  await expect.poll(hitsLink).toBe(true);
 }
 
 test('confirming changes both ratings, and each player reads their own', async ({
@@ -124,7 +119,7 @@ test('confirming a score that is already confirmed says so', async ({ page, base
 });
 
 test('confirmed doubles leave the ratings alone', async ({ page, baseURL }) => {
-  const game = await playedGame(baseURL!, ['Vera', 'Gosho', 'Ivan'], 'DOUBLES');
+  const game = await playedGame(baseURL!, ['Vera', 'Gosho', 'Ivan'], { format: 'DOUBLES' });
   const partnerId = await idOf(baseURL!, game.players[1]!);
   const before = await historyOf(baseURL!, game.players[2]!);
   await actAs(baseURL!, game.players[0]!);
@@ -144,21 +139,8 @@ test('confirmed doubles leave the ratings alone', async ({ page, baseURL }) => {
 });
 
 /** A group where the admin records what two members played. */
-async function adminGroup(baseUrl: string) {
-  const admin = await createUser(baseUrl, { name: 'Ana Admin' });
-  await actAs(baseUrl, admin);
-  const group = await createGroup({ name: 'E2E past results' });
-  const players: Credentials[] = [];
-  const ids: number[] = [];
-  for (const name of ['Bobi', 'Vera']) {
-    const player = await createUser(baseUrl, { name });
-    await actAs(baseUrl, player);
-    await joinGroup(group.inviteCode);
-    players.push(player);
-    ids.push((await getMe()).id);
-  }
-  return { groupId: group.id, admin, players, ids };
-}
+const adminGroup = (baseUrl: string) =>
+  seedGroup(baseUrl, { name: 'E2E past results', admin: 'Ana Admin', members: ['Bobi', 'Vera'] });
 
 type AdminGroup = Awaited<ReturnType<typeof adminGroup>>;
 
@@ -173,7 +155,7 @@ async function addPastResult(baseUrl: string, group: AdminGroup): Promise<number
     side2: [second],
     sets: [SIX_FOUR],
   };
-  const response = await fetch(`${baseUrl}/api/groups/${group.groupId}/past-results`, {
+  const response = await fetch(`${baseUrl}/api/groups/${group.id}/past-results`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(body),
@@ -187,7 +169,7 @@ test('a result the admin added is confirmed by a player, who is ranked after thr
   baseURL,
 }) => {
   const group = await adminGroup(baseURL!);
-  const player = group.players[1]!;
+  const player = group.members[1]!;
   const matches: number[] = [];
   for (let count = 0; count < 3; count += 1) {
     matches.push(await addPastResult(baseURL!, group));

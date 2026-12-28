@@ -5,10 +5,10 @@ import { MATCH_POINTS_PLACE, pointsPlace } from './check';
 import { changeSet, isTiebreakSet, offeredSets, winnerPoints } from './draft';
 import type { Team } from './names';
 import { PointsField } from './PointsField';
-import type { ScoreForm } from './useScoreForm';
+import type { ScoreEntry } from './useScoreDraft';
 
 interface TiebreaksProps {
-  form: ScoreForm;
+  form: ScoreEntry;
   teams: readonly [Team, Team];
 }
 

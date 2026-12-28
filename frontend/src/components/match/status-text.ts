@@ -2,6 +2,7 @@ import { startParts } from '@/components/games/game-text';
 import type { Oriented } from '@/components/score/orient';
 import type { MatchDetails, SidePlayer } from '@/lib/api';
 import { t } from '@/lib/messages';
+import { playerOf } from './sides';
 
 function listed(players: SidePlayer[]): string {
   const names = players.map((player) => player.displayName);
@@ -15,8 +16,9 @@ export function deadlineText(match: MatchDetails): string {
 }
 
 /** Who sent the score. A group admin who did not play is not named. */
-export function senderText({ side1, side2, enteredBy }: MatchDetails): string {
-  const sender = [...side1, ...side2].find((player) => player.userId === enteredBy);
+export function senderText(match: MatchDetails): string {
+  const { enteredBy } = match;
+  const sender = playerOf(match, enteredBy);
   return sender ? t('match.sentBy', { name: sender.displayName }) : t('match.sentByAdmin');
 }
 
@@ -36,6 +38,13 @@ function confirmedLines({ format }: MatchDetails, { isPlayer }: Oriented): strin
   return isPlayer ? [] : [t('match.confirmed')];
 }
 
+/** What the admin's answer to the dispute was. */
+function resolvedText({ dispute }: MatchDetails): string {
+  if (dispute?.resolution === 'KEPT_SCORE') return t('match.resolvedKept');
+  if (dispute?.resolution === 'USED_PROPOSAL') return t('match.resolvedUsed');
+  return t('match.resolved');
+}
+
 /** The true sentences about where the score stands, under the board. */
 export function statusLines(match: MatchDetails, oriented: Oriented, viewerId: number): string[] {
   switch (match.status) {
@@ -45,10 +54,11 @@ export function statusLines(match: MatchDetails, oriented: Oriented, viewerId: n
     case 'CONFIRMED':
       return confirmedLines(match, oriented);
     case 'DISPUTED':
-      return [t('match.disputed')];
+      // The dispute has its own place under the board.
+      return [];
     case 'RESOLVED': {
       const doubles = match.format === 'DOUBLES' ? [t('match.confirmedDoubles')] : [];
-      return [t('match.resolved'), ...doubles];
+      return [resolvedText(match), ...doubles];
     }
     case 'VOIDED':
       return [t('match.voided')];

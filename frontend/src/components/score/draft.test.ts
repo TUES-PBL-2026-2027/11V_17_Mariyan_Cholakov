@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { missing } from './check';
 import {
+  draftFrom,
   EMPTY_DRAFT,
   enteredSets,
+  isSameScore,
   hasThirdSet,
   keepSelectionOffered,
   toggleMatchTiebreak,
@@ -145,5 +147,36 @@ describe('the set the server refused', () => {
 
   it('is unknown when two sets have them', () => {
     expect(refusedSet('6-5 is not a possible set score', [set(6, 5), set(6, 5)])).toBeNull();
+  });
+});
+
+const points = (games1: number | null, games2: number | null, one: number, two: number) =>
+  set(games1, games2, { tiebreak1: one, tiebreak2: two });
+const decider = (one: number, two: number) => ({
+  ...points(null, null, one, two),
+  matchTiebreak: true,
+});
+
+describe('a draft of a score already there', () => {
+  it.each([
+    ['two plain sets', [set(6, 4), set(6, 3)]],
+    ['one set only', [set(4, 6)]],
+    ['a tiebreak won 7-5', [points(7, 6, 7, 5), set(3, 6), set(6, 2)]],
+    ['a tiebreak lost 10-12', [set(6, 4), points(6, 7, 10, 12), set(7, 5)]],
+    ['a match tiebreak the first side won', [set(6, 4), set(3, 6), decider(10, 8)]],
+    ['a match tiebreak the second side won', [set(4, 6), set(6, 3), decider(11, 13)]],
+  ])('sends back %s unchanged', (_, sets) => {
+    expect(enteredSets(draftFrom(sets))).toEqual(sets);
+    expect(isSameScore(enteredSets(draftFrom(sets)), sets)).toBe(true);
+  });
+
+  it('keeps the choice where it is when a full board is typed over', () => {
+    const draft = draftFrom([set(6, 4), points(6, 7, 5, 7), set(7, 5)]);
+
+    const fixed = typeGames({ ...draft, selected: { set: 1, side: 1 } }, 3);
+
+    expect(fixed.selected).toEqual({ set: 1, side: 1 });
+    // The third set goes, and so do the points of the tiebreak that is no more.
+    expect(enteredSets(fixed)).toEqual([set(6, 4), set(6, 3)]);
   });
 });

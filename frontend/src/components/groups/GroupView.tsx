@@ -9,6 +9,7 @@ import { backTarget } from '@/lib/back-target';
 import { t } from '@/lib/messages';
 import { GROUP_TABS, TAB_LABELS, useGroupTab, type GroupTab } from './group-tabs';
 import { groupSummaryText, shownUrl } from './group-text';
+import { GroupDisputes } from './GroupDisputes';
 import { GroupNotAvailable } from './GroupLoader';
 import { GroupPanel } from './GroupPanel';
 import { LinkCard } from './LinkCard';
@@ -77,6 +78,7 @@ export function GroupView({ group: initial }: { group: GroupDetails }) {
             {description}
           </p>
         )}
+        {state.group.myRole === 'ADMIN' && <GroupDisputes groupId={id} />}
         <InviteToGroup group={state.group} />
         <div {...tabPanelProps(TABS_ID, tab)}>
           <GroupPanel tab={tab} state={state} />

@@ -24,12 +24,15 @@ type GameOptions = Partial<Pick<CreateGameRequest, 'format' | 'note'>> & {
   startsAt?: number;
   level?: number;
   authorName?: string;
+  /** Posts the game as this player, who exists already. */
+  author?: Credentials;
+  groupId?: number;
 };
 
 /** Another player posts a game, singles unless asked otherwise. */
 export async function postGame(baseUrl: string, options: GameOptions = {}) {
-  const { startsAt = soon(), level = 3.5, format = 'SINGLES', note, authorName } = options;
-  const author = await createUser(baseUrl, { name: authorName });
+  const { startsAt = soon(), level = 3.5, format = 'SINGLES', note, authorName, groupId } = options;
+  const author = options.author ?? (await createUser(baseUrl, { name: authorName }));
   await actAs(baseUrl, author);
   const club = (await listClubs()).find((one) => one.name === CLUB);
   const game = await createGame({
@@ -40,6 +43,7 @@ export async function postGame(baseUrl: string, options: GameOptions = {}) {
     levelMin: level,
     levelMax: level,
     note,
+    groupId,
   });
   return { id: game.id, shareCode: game.shareCode, author };
 }

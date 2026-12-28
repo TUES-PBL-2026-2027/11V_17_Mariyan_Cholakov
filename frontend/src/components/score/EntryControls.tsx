@@ -16,11 +16,11 @@ import { Keypad } from './Keypad';
 import { WinnerPicker } from './MatchTiebreak';
 import { winText, type Team } from './names';
 import { Tiebreaks } from './Tiebreaks';
-import type { ScoreForm } from './useScoreForm';
+import type { ScoreEntry } from './useScoreDraft';
 import { WinLine } from './WinLine';
 
 interface ControlsProps {
-  form: ScoreForm;
+  form: ScoreEntry;
   teams: readonly [Team, Team];
 }
 

@@ -4,9 +4,11 @@ import { PlayerProvider } from '@/components/account/AccountContext';
 import {
   ApiError,
   confirmMatch,
+  getGroup,
   getMatch,
   getRankings,
   getRatingHistory,
+  type GroupDetails,
   type MatchDetails,
   type RatingHistory,
 } from '@/lib/api';
@@ -19,13 +21,14 @@ vi.mock('@/lib/api', async (original) => ({
   getMatch: vi.fn(),
   getRankings: vi.fn(),
   getRatingHistory: vi.fn(),
+  getGroup: vi.fn(),
 }));
 
 const player = (userId: number, displayName: string) => ({ userId, displayName });
 const SENDER = 1;
 const OPPONENT = 2;
 const WHEN = 'Thu 24 Dec at 18:00';
-const TERMS = `Nothing changes to your rating until you confirm. If you do nothing, this score counts on ${WHEN}. Don't confirm a score that's wrong.`;
+const TERMS = `Nothing changes to your rating until you confirm. If you do nothing, this score counts on ${WHEN}.`;
 
 const match = (more: Partial<MatchDetails> = {}): MatchDetails => ({
   id: 9,
@@ -43,6 +46,7 @@ const match = (more: Partial<MatchDetails> = {}): MatchDetails => ({
   confirmDeadline: '2026-12-24T16:00:00Z',
   confirmedAt: null,
   canAnswer: true,
+  dispute: null,
   ...more,
 });
 const confirmed = (more: Partial<MatchDetails> = {}) =>
@@ -94,13 +98,17 @@ const press = () => act(async () => fireEvent.click(button()));
 const links = () => screen.queryAllByRole('link').flatMap((one) => one.textContent || []);
 
 describe('a score to confirm', () => {
-  it('says who sent it, what happens without an answer and not to confirm a wrong one', async () => {
+  it('says who sent it and what happens without an answer, and offers to dispute it', async () => {
     await show(match());
 
     expect(title()).toHaveTextContent('Confirm score');
     expect(screen.getByText('Ana sent this score.')).toBeInTheDocument();
     expect(screen.getByText(TERMS)).toBeInTheDocument();
     expect(button()).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Dispute score' })).toHaveAttribute(
+      'href',
+      '/matches/9/dispute',
+    );
     expect(getRatingHistory).not.toHaveBeenCalled();
   });
 
@@ -186,6 +194,25 @@ describe('a score to confirm', () => {
     expect(screen.getByText(notice)).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Confirm score' })).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('reads the group too when the score turns out to be disputed', async () => {
+    const dispute = {
+      reason: 'DIDNT_PLAY' as const,
+      comment: null,
+      proposedSets: null,
+      raisedBy: OPPONENT,
+      resolution: null,
+      resolvedAt: null,
+    };
+    vi.mocked(getGroup).mockResolvedValue({ name: 'Tuesday', myRole: 'MEMBER' } as GroupDetails);
+    vi.mocked(confirmMatch).mockRejectedValue(new ApiError(409, {}));
+    await show(match());
+    vi.mocked(getMatch).mockResolvedValue(match({ status: 'DISPUTED', canAnswer: false, dispute }));
+
+    await press();
+
+    expect(await screen.findByText('Waiting for an admin of Tuesday')).toBeInTheDocument();
   });
 
   it('is read again, quietly, when the player comes back', async () => {

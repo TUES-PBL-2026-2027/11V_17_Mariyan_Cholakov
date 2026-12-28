@@ -3,6 +3,8 @@ import type {
   ClubSummary,
   CreateGameRequest,
   CreateGroupRequest,
+  DisputeRequest,
+  DisputeResolution,
   DistrictSummary,
   FeedFilter,
   FeedPage,
@@ -272,6 +274,21 @@ export function getMatch(id: number): Promise<MatchDetails> {
 /** For a player of the side that did not send the score. */
 export function confirmMatch(id: number): Promise<MatchDetails> {
   return request(`/api/matches/${id}/confirm`, { method: 'POST' });
+}
+
+/** For whoever can still answer the score. */
+export function disputeMatch(id: number, body: DisputeRequest): Promise<MatchDetails> {
+  return request(`/api/matches/${id}/dispute`, { method: 'POST', body });
+}
+
+/** For an admin of the match's group. */
+export function resolveMatch(id: number, outcome: DisputeResolution): Promise<MatchDetails> {
+  return request(`/api/matches/${id}/resolve`, { method: 'POST', body: { outcome } });
+}
+
+/** The group's disputed matches, the longest waiting first. For its admins. */
+export function getGroupDisputes(groupId: number): Promise<MatchDetails[]> {
+  return request(`/api/groups/${groupId}/disputes`, { method: 'GET' });
 }
 
 export function getRatingHistory(playerId: number): Promise<RatingHistory> {

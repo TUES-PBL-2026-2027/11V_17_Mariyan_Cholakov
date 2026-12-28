@@ -5,10 +5,10 @@ import type { CellEntry } from './BoardCell';
 import { cellPlace } from './check';
 import { offeredSets, setScore, type Draft } from './draft';
 import { Scoreboard } from './Scoreboard';
-import type { ScoreForm } from './useScoreForm';
+import type { ScoreEntry } from './useScoreDraft';
 
 interface EntryBoardProps {
-  form: ScoreForm;
+  form: ScoreEntry;
   names: readonly [string, string];
   avatars: readonly [string, string];
 }

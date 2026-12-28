@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { MAX_GAMES_IN_SET } from '@/lib/limits';
 import { cellPlace } from './check';
 import { isKeypadCell, typeGames } from './draft';
-import type { ScoreForm } from './useScoreForm';
+import type { ScoreEntry } from './useScoreDraft';
 
 const DIGIT = /^\d$/;
 
@@ -22,7 +22,7 @@ function isTypingText(target: EventTarget | null) {
 }
 
 /** The keyboard's digits fill the chosen cell, as the keys on the screen do. */
-function useDigitKeys({ draft, edit }: ScoreForm) {
+function useDigitKeys({ draft, edit }: ScoreEntry) {
   const canType = isKeypadCell(draft);
   useEffect(() => {
     const type = (event: KeyboardEvent) => {
@@ -37,7 +37,7 @@ function useDigitKeys({ draft, edit }: ScoreForm) {
 }
 
 /** Focus follows the chosen cell when it was on a cell, and goes to what was found missing. */
-export function useScoreFocus(form: ScoreForm) {
+export function useScoreFocus(form: ScoreEntry) {
   const { draft, failure } = form;
   const { set, side } = draft.selected;
   useDigitKeys(form);

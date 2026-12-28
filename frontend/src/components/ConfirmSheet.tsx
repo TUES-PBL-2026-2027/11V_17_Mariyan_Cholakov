@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { t } from '@/lib/messages';
 import { useAsk, type Ask } from '@/lib/useAsk';
+import { useTapGuard } from '@/lib/useTapGuard';
 import { Button } from './Button';
 import { ErrorMessage } from './ErrorMessage';
 import { Sheet } from './Sheet';
@@ -12,6 +13,8 @@ interface ConfirmProps extends Ask {
   keepLabel: string;
   /** False once things have changed so that the action can no longer be taken. */
   isAllowed?: boolean;
+  /** Holds the buttons deaf for a moment, where they open under the finger that asked. */
+  isGuarded?: boolean;
   onClose: () => void;
 }
 
@@ -19,10 +22,16 @@ interface ConfirmProps extends Ask {
 export function Confirm(props: ConfirmProps) {
   const { children, confirmLabel, keepLabel, isAllowed = true, onClose } = props;
   const { ask, isPending, refusal } = useAsk(props);
+  const isDeaf = useTapGuard(props.isGuarded ?? false);
   return (
     <>
       {children}
-      <div className="mt-5 grid gap-3">
+      <div
+        className="mt-5 grid gap-3"
+        onClickCapture={(event) => {
+          if (isDeaf) event.stopPropagation();
+        }}
+      >
         {refusal && <ErrorMessage>{refusal}</ErrorMessage>}
         {isAllowed && (
           <Button variant="danger" size="large" isPinned isPending={isPending} onClick={ask}>

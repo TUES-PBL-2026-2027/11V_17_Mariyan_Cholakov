@@ -1,72 +1,34 @@
 'use client';
 
-import { useCallback, type ReactNode } from 'react';
-import { Button } from '@/components/Button';
+import { useCallback } from 'react';
 import { FactsSkeleton } from '@/components/FactsSkeleton';
-import { Header } from '@/components/Header';
-import { LoadError } from '@/components/LoadError';
-import { NotAvailable } from '@/components/NotAvailable';
-import { ApiError, getGame, getMatch, type MatchDetails } from '@/lib/api';
-import { backTarget } from '@/lib/back-target';
+import type { MatchDetails } from '@/lib/api';
 import { t } from '@/lib/messages';
 import { toId } from '@/lib/route-id';
 import { useOnReturn } from '@/lib/useOnReturn';
 import { useShown } from '@/lib/useShown';
-import { MatchView, type LoadedMatch } from './MatchView';
-
-/** A refusal costs only the club's name; anything else is a fault and goes on. */
-function withoutGame(error: unknown): null {
-  if (error instanceof ApiError) return null;
-  throw error;
-}
-
-async function readMatch(id: number): Promise<LoadedMatch> {
-  const match = await getMatch(id);
-  if (match.gamePostId === null) return { match, club: null };
-  // The club is an extra: a group member who did not play may not read the game.
-  const game = await getGame(match.gamePostId).catch(withoutGame);
-  return { match, club: game?.clubName ?? null };
-}
-
-function MatchGone() {
-  return (
-    <NotAvailable
-      header={t('match.tab')}
-      title={t('match.missingTitle')}
-      text={t('match.missingText')}
-      action={<Button href="/games">{t('match.toGames')}</Button>}
-    />
-  );
-}
-
-function Pending({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <Header title={t('match.tab')} back={backTarget()} />
-      <main>{children}</main>
-    </>
-  );
-}
+import { MatchFailed, MatchGone, Pending } from './MatchGone';
+import { MatchView } from './MatchView';
+import { readMatch } from './read-match';
 
 function LoadingMatch({ id }: { id: number }) {
   const read = useCallback(() => readMatch(id), [id]);
   const { shown, show, reload, retry } = useShown(read);
   useOnReturn(reload);
   if (shown && 'value' in shown) {
-    const { club } = shown.value;
-    const showMatch = (match: MatchDetails) => show({ match, club });
-    return <MatchView {...shown.value} show={showMatch} />;
+    const loaded = shown.value;
+    const showMatch = (match: MatchDetails) => {
+      show({ ...loaded, match });
+      // A score found disputed brings a group that has not been read yet.
+      if (match.status === 'DISPUTED' && !loaded.group) void reload();
+    };
+    return <MatchView {...loaded} show={showMatch} />;
   }
   if (shown?.isMissing) return <MatchGone />;
+  if (shown) return <MatchFailed error={shown.error} onRetry={retry} />;
   return (
     <Pending>
-      {shown ? (
-        <div className="pt-9">
-          <LoadError error={shown.error} onRetry={retry} />
-        </div>
-      ) : (
-        <FactsSkeleton label={t('match.loading')} />
-      )}
+      <FactsSkeleton label={t('match.loading')} />
     </Pending>
   );
 }

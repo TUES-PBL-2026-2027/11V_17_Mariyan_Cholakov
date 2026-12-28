@@ -239,6 +239,27 @@ export interface SidePlayer {
   displayName: string;
 }
 
+export type DisputeReason = 'WRONG_SCORE' | 'DIDNT_PLAY' | 'OTHER';
+
+export type DisputeResolution = 'KEPT_SCORE' | 'USED_PROPOSAL' | 'VOIDED';
+
+export interface DisputeDetails {
+  reason: DisputeReason;
+  comment: string | null;
+  /** From the first side's point of view, like the match's own sets. */
+  proposedSets: SetScore[] | null;
+  raisedBy: number;
+  resolution: DisputeResolution | null;
+  resolvedAt: string | null;
+}
+
+export interface DisputeRequest {
+  reason: DisputeReason;
+  comment?: string;
+  /** Required for a wrong score, and from the first side's point of view. */
+  proposedSets?: SetScore[];
+}
+
 export interface MatchDetails {
   id: number;
   source: 'GAME' | 'PAST_RESULT' | 'TOURNAMENT';
@@ -255,6 +276,7 @@ export interface MatchDetails {
   confirmDeadline: string;
   confirmedAt: string | null;
   canAnswer: boolean;
+  dispute: DisputeDetails | null;
 }
 
 export interface GameResultStatus {

@@ -40,6 +40,7 @@ const match = (more: Partial<MatchDetails> = {}): MatchDetails => ({
   confirmDeadline: '2026-12-24T16:00:00Z',
   confirmedAt: null,
   canAnswer: false,
+  dispute: null,
   ...more,
 });
 
@@ -96,12 +97,6 @@ describe('MatchScreen', () => {
       { status: 'CONFIRMED', format: 'DOUBLES' },
       SENDER,
       "Doubles don't change ratings.",
-    ],
-    [
-      'a disputed one',
-      { status: 'DISPUTED' },
-      SENDER,
-      "This score is disputed. It doesn't count until a group admin settles it.",
     ],
     [
       'a settled one',

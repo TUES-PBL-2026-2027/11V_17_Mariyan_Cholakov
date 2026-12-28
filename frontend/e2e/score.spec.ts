@@ -132,7 +132,7 @@ test('a score the other player sent first is led to', async ({ page, baseURL }) 
 });
 
 test('a doubles score names both pairs', async ({ page, baseURL }) => {
-  const game = await playedGame(baseURL!, ['Vera', 'Gosho', 'Ivan'], 'DOUBLES');
+  const game = await playedGame(baseURL!, ['Vera', 'Gosho', 'Ivan'], { format: 'DOUBLES' });
   await logIn(page, game.players[0]!);
   await page.goto(game.path);
   await tap(page, 6, 2);

@@ -36,6 +36,31 @@ export const EMPTY_DRAFT: Draft = {
   partnerId: null,
 };
 
+/** A score that is already there, to be corrected. The first set is chosen. */
+export function draftFrom(sets: readonly SetScore[]): Draft {
+  const draftSet = ({ games1, games2, tiebreak1, tiebreak2 }: SetScore): DraftSet => ({
+    games: [games1, games2],
+    points: tiebreak1 === null || tiebreak2 === null ? '' : String(Math.min(tiebreak1, tiebreak2)),
+  });
+  const decider = sets[DECIDER]?.matchTiebreak ? sets[DECIDER] : null;
+  const plain = sets.filter((set) => !set.matchTiebreak).map(draftSet);
+  return {
+    ...EMPTY_DRAFT,
+    sets: EMPTY_DRAFT.sets.map((empty, index) => plain[index] ?? empty),
+    isMatchTiebreak: decider !== null,
+    matchWinner: decider && setWinner(decider),
+    matchPoints: decider ? draftSet(decider).points : '',
+  };
+}
+
+const SET_FIELDS = ['games1', 'games2', 'tiebreak1', 'tiebreak2', 'matchTiebreak'] as const;
+
+export function isSameScore(one: readonly SetScore[], two: readonly SetScore[]): boolean {
+  const same = (set: SetScore, index: number) =>
+    SET_FIELDS.every((field) => set[field] === two[index]![field]);
+  return one.length === two.length && one.every(same);
+}
+
 export const winnerPoints = (loser: number, target: number) =>
   Math.max(target, loser + MIN_POINT_LEAD);
 

@@ -18,6 +18,19 @@ const swapped = (set: SetScore): SetScore => ({
   matchTiebreak: set.matchTiebreak,
 });
 
+/**
+ * Sets from the first side's view, as the server keeps them, turned to the viewer's own side, and
+ * back again for sending: turning twice changes nothing.
+ */
+export function asSeenBy(
+  match: MatchDetails,
+  viewerId: number,
+  sets: readonly SetScore[],
+): SetScore[] {
+  const isSecond = match.side2.some((player) => player.userId === viewerId);
+  return isSecond ? sets.map(swapped) : [...sets];
+}
+
 /** A match as its viewer reads it: their own side on top. Others see the first side there. */
 export function orient(match: MatchDetails, viewerId: number): Oriented {
   const isViewer = (player: SidePlayer) => player.userId === viewerId;
@@ -29,7 +42,7 @@ export function orient(match: MatchDetails, viewerId: number): Oriented {
   const winner = match.winnerSide === 1 ? 0 : 1;
   return {
     sides: [upper, lower],
-    sets: isSecond ? match.sets.map(swapped) : match.sets,
+    sets: asSeenBy(match, viewerId, match.sets),
     winner: isSecond ? (winner === 0 ? 1 : 0) : winner,
     isPlayer: isSecond || match.side1.some(isViewer),
   };

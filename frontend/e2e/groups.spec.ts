@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createGroup, getGroup, joinGroup } from '../src/lib/api';
+import { createGroup, getGroup } from '../src/lib/api';
 import { expectNoOverflow, logIn, pickClub, rowOf } from './feed';
+import { seedGroup } from './group';
 import { actAs, createUser } from './users';
 import {
   fillRegistration,
@@ -172,14 +173,16 @@ test('the group screens fit a narrow screen with a long name', async ({ page, ba
 
 /** A group with its admin and one more member, each with a name to tell them apart. */
 async function makePair(baseUrl: string, names: Partial<Record<PairName, string>> = {}) {
-  const { group = 'E2E pair', admin: adminName = 'Ana Admin' } = names;
-  const admin = await createUser(baseUrl, { name: adminName });
-  await actAs(baseUrl, admin);
-  const { id, inviteCode } = await createGroup({ name: group });
-  const member = await createUser(baseUrl, { name: names.member ?? 'Bobi Member' });
-  await actAs(baseUrl, member);
-  await joinGroup(inviteCode);
-  return { id, admin, member, path: `/groups/${id}`, invite: `/j/${inviteCode}` };
+  const { group = 'E2E pair', admin = 'Ana Admin', member = 'Bobi Member' } = names;
+  const made = await seedGroup(baseUrl, { name: group, admin, members: [member] });
+  const { id, inviteCode } = made;
+  return {
+    id,
+    admin: made.admin,
+    member: made.members[0]!,
+    path: `/groups/${id}`,
+    invite: `/j/${inviteCode}`,
+  };
 }
 
 const sheet = (page: Page) => page.getByRole('dialog');

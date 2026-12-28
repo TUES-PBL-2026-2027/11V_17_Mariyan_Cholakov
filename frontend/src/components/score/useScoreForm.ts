@@ -10,16 +10,10 @@ import {
 } from '@/lib/api';
 import { errorText } from '@/lib/error-text';
 import { useSendState } from '@/lib/useSendState';
-import { missing, type Problem } from './check';
-import { EMPTY_DRAFT, enteredSets, keepSelectionOffered, type Draft } from './draft';
+import { missing } from './check';
+import { EMPTY_DRAFT, enteredSets, type Draft } from './draft';
 import { refusedSet } from './refused-set';
-
-export interface ScoreFailure {
-  message: string;
-  place?: string;
-  /** The set the server's sentence names, where it can only be one. */
-  refused?: number | null;
-}
+import { useScoreDraft, type ScoreFailure } from './useScoreDraft';
 
 /** A failure to ask leaves the server's own sentence, which is true as well. */
 function unasked(error: unknown): null {
@@ -64,25 +58,15 @@ function useSendScore(gameId: number, fail: (failure: ScoreFailure) => void) {
 }
 
 export function useScoreForm(game: GameDetails) {
-  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
-  const [failure, setFailure] = useState<ScoreFailure | null>(null);
-  const { send, isPending, takenBy } = useSendScore(game.id, setFailure);
-  const edit = (change: (old: Draft) => Draft) => {
-    setDraft((old) => keepSelectionOffered(change(old)));
-    setFailure(null);
-  };
-  const select = (selected: Draft['selected']) => setDraft((old) => ({ ...old, selected }));
-  const show = ({ message, place, select: cell }: Problem) => {
-    if (cell) select(cell);
-    setFailure({ message, place });
-  };
+  const entry = useScoreDraft(EMPTY_DRAFT);
+  const { send, isPending, takenBy } = useSendScore(game.id, entry.fail);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const problem = missing(draft, game.format === 'DOUBLES');
-    if (problem) return show(problem);
-    void send(toRequest(game, draft));
+    const problem = missing(entry.draft, game.format === 'DOUBLES');
+    if (problem) return entry.show(problem);
+    void send(toRequest(game, entry.draft));
   };
-  return { draft, failure, edit, select, submit, isPending, takenBy };
+  return { ...entry, submit, isPending, takenBy };
 }
 
 export type ScoreForm = ReturnType<typeof useScoreForm>;
