@@ -5,13 +5,23 @@ const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_BYTES = 72;
 
 export function readConfig(env, args) {
-  const api = new URL(env.DEMO_API_URL ?? 'http://localhost:8080');
+  const api = new URL(requireApiUrl(env.DEMO_API_URL));
   requireLocal(api, args);
   return {
     apiUrl: api.origin,
     webUrl: new URL(env.DEMO_WEB_URL ?? 'http://localhost:3000').origin,
     password: requirePassword(env.DEMO_PASSWORD),
   };
+}
+
+// No default: the usual port is the everyday backend's, and filling that one cannot be undone.
+function requireApiUrl(address) {
+  if (!address) {
+    throw new Error(
+      'Set DEMO_API_URL to the backend of the demo database, for example http://localhost:8083.',
+    );
+  }
+  return address;
 }
 
 // The script creates accounts that all share one password, which must not reach a real server by

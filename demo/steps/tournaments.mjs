@@ -4,7 +4,7 @@ import { drawScore, playMatch } from '../lib/scores.mjs';
 
 const ROUND_ROBIN = {
   group: 'lozenets',
-  name: 'Autumn Round Robin',
+  name: 'Neighbours Round Robin',
   format: 'ROUND_ROBIN',
   startsInDays: -14,
   entrants: ['nikolay', 'ivan', 'kalina', 'petar'],
@@ -12,7 +12,7 @@ const ROUND_ROBIN = {
 };
 const ELIMINATION = {
   group: 'lozenets',
-  name: 'Lozenets Winter Cup',
+  name: 'Lozenets Cup',
   format: 'SINGLE_ELIMINATION',
   startsInDays: -6,
   entrants: ['nikolay', 'georgi', 'ivan', 'stefan', 'elena', 'petar', 'viktor', 'kalina'],
@@ -20,7 +20,7 @@ const ELIMINATION = {
 };
 const OPEN = {
   group: 'borisova',
-  name: 'Borisova Spring Cup',
+  name: 'Borisova Cup',
   format: 'SINGLE_ELIMINATION',
   startsInDays: 14,
   entrants: ['georgi', 'martin', 'dimitar', 'radoslav'],
