@@ -183,6 +183,8 @@ These are in the mocks and are not built:
 | Profile | the no-show count | the API gives only the score |
 | Profile | the chart's 12-week window | the chart shows every rated match since the first |
 | Provisional profile | 5 games | the rule is 3 rated matches |
+| Profile | how many games are upcoming on the My games row | it would take more requests, and My games says it itself |
+| My games | 12 hours in the note about leaving | the backend's rule is 24 hours |
 
 ---
 

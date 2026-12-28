@@ -20,6 +20,8 @@ import type {
   MatchListQuery,
   MatchPage,
   Member,
+  MyGamesPage,
+  MyGamesQuery,
   PastResultRequest,
   PlayerPage,
   ProblemDetail,
@@ -310,6 +312,10 @@ export function getPlayer(id: number): Promise<PlayerPage> {
 
 export function listMyMatches(query: MatchListQuery = {}): Promise<MatchPage> {
   return request(withQuery('/api/me/matches', query), { method: 'GET' });
+}
+
+export function listMyGames(query: MyGamesQuery): Promise<MyGamesPage> {
+  return request(withQuery('/api/me/games', query), { method: 'GET' });
 }
 
 export function getRatingHistory(playerId: number): Promise<RatingHistory> {

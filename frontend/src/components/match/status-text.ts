@@ -4,7 +4,8 @@ import type { MatchDetails, SidePlayer } from '@/lib/api';
 import { t } from '@/lib/messages';
 import { playerOf } from './sides';
 
-function listed(players: SidePlayer[]): string {
+/** "Ana", "Ana and Boris", "Ana, Boris and Vera". */
+export function listed(players: SidePlayer[]): string {
   const names = players.map((player) => player.displayName);
   const second = names.pop() ?? '';
   return names.length === 0 ? second : t('match.and', { first: names.join(', '), second });

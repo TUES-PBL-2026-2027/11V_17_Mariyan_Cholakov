@@ -7,6 +7,7 @@ import {
   getPlayer,
   getPublicGame,
   listClubs,
+  listMyGames,
   listMyMatches,
   login,
   loginWithGoogle,
@@ -278,6 +279,14 @@ describe('the profile', () => {
     await listMyMatches({ status: 'RESOLVED', size: 5 });
 
     expect(sentRequest().url).toBe('/api/me/matches?status=RESOLVED&size=5');
+  });
+
+  it('asks for one period of the games, a page at a time', async () => {
+    respond(200, '{}');
+
+    await listMyGames({ when: 'past', page: 1 });
+
+    expect(sentRequest().url).toBe('/api/me/games?when=past&page=1');
   });
 
   it('asks for all the matches without a query', async () => {

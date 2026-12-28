@@ -358,6 +358,45 @@ export interface PlayerPage {
   headToHead: HeadToHead | null;
 }
 
+export interface PlayerName {
+  userId: number;
+  displayName: string;
+}
+
+/** One of the caller's games, with the match entered for it and whether a result may be now. */
+export interface MyGame {
+  id: number;
+  clubId: number;
+  clubName: string;
+  format: GameFormat;
+  startsAt: string;
+  endsAt: string;
+  courtBooked: boolean;
+  status: GameStatus;
+  hosting: boolean;
+  capacity: number;
+  freeSpots: number;
+  /** The others in the game, not the caller. */
+  players: PlayerName[];
+  matchId: number | null;
+  canEnterResult: boolean;
+}
+
+/** Upcoming are those not ended yet, soonest first; past are newest first. */
+export interface MyGamesQuery {
+  when: 'upcoming' | 'past';
+  page?: number;
+  size?: number;
+}
+
+/** Pages are counted from 0. */
+export interface MyGamesPage {
+  items: MyGame[];
+  page: number;
+  size: number;
+  hasNext: boolean;
+}
+
 export interface MatchListQuery {
   status?: MatchStatus;
   page?: number;

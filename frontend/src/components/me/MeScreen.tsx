@@ -13,6 +13,7 @@ import type { PlayerPage } from '@/lib/api';
 import { t } from '@/lib/messages';
 import type { Loaded } from '@/lib/useLoad';
 import { FormStrip } from './FormStrip';
+import { MyGamesLink } from './MyGamesLink';
 import { RatingSummary } from './RatingSummary';
 import { RecentMatches } from './RecentMatches';
 import { Reliability } from './Reliability';
@@ -102,6 +103,7 @@ function ProfileSections({ playerId, player, matches, history }: PartProps) {
         {(value) => <RatingChart history={value} />}
       </Section>
       {loaded && <Reliability player={loaded} />}
+      <MyGamesLink />
       <Section load={matches} loading={t('me.loadingMatches')}>
         {(value) => (
           <RecentMatches matches={value} playerId={playerId} history={valueOf(history.result)} />

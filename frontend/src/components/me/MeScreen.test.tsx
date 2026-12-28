@@ -292,6 +292,15 @@ describe('a request that fails', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
+  it('never hides the way to the player’s games', async () => {
+    vi.mocked(getPlayer).mockRejectedValue(failure);
+    vi.mocked(listMyMatches).mockRejectedValue(failure);
+
+    await show();
+
+    expect(screen.getByRole('link', { name: 'My games' })).toHaveAttribute('href', '/me/games');
+  });
+
   it('costs only the matches when it is one of their lists', async () => {
     vi.mocked(listMyMatches).mockRejectedValue(failure);
 
