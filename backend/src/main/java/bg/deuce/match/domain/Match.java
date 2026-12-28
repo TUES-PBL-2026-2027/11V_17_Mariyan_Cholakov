@@ -117,6 +117,14 @@ public class Match extends BaseEntity {
     status.state().confirm(this, userId, microseconds(now));
   }
 
+  /** Only for a tournament match; whether the user organises it is for the caller to check. */
+  public void confirmByOrganiser(Long userId, Instant now) {
+    if (source != MatchSource.TOURNAMENT) {
+      throw new IllegalMatchTransitionException("Only a tournament score has an organiser");
+    }
+    status.state().confirmByOrganiser(this, userId, microseconds(now));
+  }
+
   /**
    * Raises the caller's objection to the score and returns it, to be saved. With a proposed score
    * the other side has as long to answer it as they had for the score; without one the match is

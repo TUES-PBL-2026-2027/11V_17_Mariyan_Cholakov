@@ -7,6 +7,9 @@ import bg.deuce.rating.domain.StartingRating;
 import bg.deuce.rating.repository.RatingRepository;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.util.Collection;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +29,13 @@ public class RatingService {
   @Transactional
   public Rating seedFor(Long userId, BigDecimal ntrp) {
     return ratings.save(Rating.seed(userId, StartingRating.fromNtrp(ntrp), clock.instant()));
+  }
+
+  /** Ratings by user id, in one query. Ids without a rating are left out. */
+  @Transactional(readOnly = true)
+  public Map<Long, PlayerRating> currentOf(Collection<Long> userIds) {
+    return ratings.findByUserIdIn(userIds).stream()
+        .collect(Collectors.toMap(Rating::getUserId, PlayerRating::of));
   }
 
   /** Throws {@link RatingNotFoundException} when the player has no rating. */

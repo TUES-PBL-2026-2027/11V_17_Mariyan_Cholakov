@@ -8,12 +8,14 @@ import bg.deuce.match.domain.GameResultStatus;
 import bg.deuce.match.domain.InvalidMatchException;
 import bg.deuce.match.domain.Match;
 import bg.deuce.match.domain.MatchDetails;
+import bg.deuce.match.domain.MatchFormat;
 import bg.deuce.match.domain.MatchSides;
 import bg.deuce.match.domain.MatchSource;
 import bg.deuce.match.domain.NewMatch;
 import bg.deuce.match.domain.PastResult;
 import bg.deuce.match.domain.ResultAlreadyEnteredException;
 import bg.deuce.match.domain.ResultRules;
+import bg.deuce.match.domain.TournamentResult;
 import bg.deuce.match.repository.MatchRepository;
 import bg.deuce.user.service.ProfileService;
 import java.time.Clock;
@@ -24,7 +26,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Entering the score of a match: after a game, or as an older match of a group. */
+/** Entering the score of a match: after a game, in a tournament, or as an older one of a group. */
 @Service
 public class ResultService {
 
@@ -115,6 +117,29 @@ public class ResultService {
     Match saved = matches.save(Match.record(entered, now));
     eventPublisher.scoreEntered(saved);
     return assembler.assemble(saved, adminId);
+  }
+
+  /**
+   * The score of a drawn tournament match, returned as the caller sees it. The tournament has
+   * checked who the two players are and that the match has no score yet.
+   */
+  @Transactional
+  public MatchDetails enterTournamentResult(TournamentResult result) {
+    Instant now = clock.instant();
+    NewMatch entered =
+        new NewMatch(
+            MatchSource.TOURNAMENT,
+            null,
+            result.groupId(),
+            MatchFormat.SINGLES,
+            result.playedAt(now),
+            result.callerId(),
+            List.of(result.callerId()),
+            List.of(result.opponentId()),
+            result.score());
+    Match saved = matches.save(Match.record(entered, now));
+    eventPublisher.scoreEntered(saved);
+    return assembler.assemble(saved, result.callerId());
   }
 
   // A player without a profile has no rating; an unknown id has no profile either, so it is a

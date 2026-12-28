@@ -14,6 +14,8 @@ public interface RatingRepository extends JpaRepository<Rating, Long> {
 
   Optional<Rating> findByUserId(Long userId);
 
+  List<Rating> findByUserIdIn(Collection<Long> userIds);
+
   // Locks the rows until the transaction ends. Always in user-id order, so two matches that share a
   // player queue up one behind the other instead of deadlocking, and no update is lost.
   @Lock(LockModeType.PESSIMISTIC_WRITE)

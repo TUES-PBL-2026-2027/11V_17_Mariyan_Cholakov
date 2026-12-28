@@ -22,6 +22,11 @@ public interface MatchState {
     throw refuse("confirm", match);
   }
 
+  /** A confirmation by someone who organises the match instead of playing on the other side. */
+  default void confirmByOrganiser(Match match, Long userId, Instant now) {
+    throw refuse("confirm", match);
+  }
+
   /** The dispute is the one just raised against the entered score. */
   default void dispute(Match match, Dispute dispute, Instant now) {
     throw refuse("dispute", match);

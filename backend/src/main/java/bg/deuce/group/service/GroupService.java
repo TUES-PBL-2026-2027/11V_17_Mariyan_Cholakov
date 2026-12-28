@@ -107,6 +107,24 @@ public class GroupService {
     return members.existsByGroupIdAndUserId(groupId, userId);
   }
 
+  @Transactional(readOnly = true)
+  public boolean isAdmin(Long userId, Long groupId) {
+    return members
+        .findByGroupIdAndUserId(groupId, userId)
+        .filter(member -> member.getRole() == GroupRole.ADMIN)
+        .isPresent();
+  }
+
+  /**
+   * As {@link #requireAdmin}, with the group locked until the transaction ends, so it cannot be
+   * deleted while something is being added to it.
+   */
+  @Transactional
+  public void lockAsAdmin(Long userId, Long groupId) {
+    lockGroup(groupId);
+    GroupRules.requireAdmin(requireMembership(groupId, userId));
+  }
+
   /**
    * A non-member gets "not found", a plain member is refused. A deleted group has no members left,
    * so it reads as not found too.

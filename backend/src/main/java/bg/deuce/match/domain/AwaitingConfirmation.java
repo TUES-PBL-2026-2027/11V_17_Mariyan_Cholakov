@@ -16,6 +16,15 @@ final class AwaitingConfirmation implements MatchState {
     match.markConfirmed(userId, now);
   }
 
+  // Nobody vouches for their own score, organiser or not.
+  @Override
+  public void confirmByOrganiser(Match match, Long userId, Instant now) {
+    if (userId.equals(match.getEnteredBy())) {
+      throw new CannotAnswerScoreException();
+    }
+    match.markConfirmed(userId, now);
+  }
+
   /* With another score proposed, the other side is asked. With none there is nothing to ask. */
   @Override
   public void dispute(Match match, Dispute dispute, Instant now) {

@@ -60,6 +60,11 @@ public class ProfileService {
   }
 
   @Transactional(readOnly = true)
+  public boolean exists(Long userId) {
+    return profiles.findByUserId(userId).isPresent();
+  }
+
+  @Transactional(readOnly = true)
   public Profile get(Long userId) {
     return profiles
         .findByUserId(userId)

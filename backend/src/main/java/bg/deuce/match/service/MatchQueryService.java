@@ -5,9 +5,12 @@ import bg.deuce.match.domain.Match;
 import bg.deuce.match.domain.MatchDetails;
 import bg.deuce.match.domain.MatchFilter;
 import bg.deuce.match.domain.MatchPage;
+import bg.deuce.match.domain.TournamentScore;
 import bg.deuce.match.repository.MatchRepository;
 import java.util.Collection;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
@@ -55,6 +58,25 @@ public class MatchQueryService {
   @Transactional(readOnly = true)
   public int countUnagreed(Long playerId) {
     return Math.toIntExact(matches.countVoidedOfPlayer(playerId));
+  }
+
+  /**
+   * The scores entered for tournament matches, by match id. It checks nobody's access: the
+   * tournament has already decided what the caller may see.
+   */
+  @Transactional(readOnly = true)
+  public Map<Long, TournamentScore> tournamentScores(Collection<Long> matchIds) {
+    return matches.findAllById(matchIds).stream()
+        .map(TournamentScore::of)
+        .collect(Collectors.toMap(TournamentScore::matchId, Function.identity()));
+  }
+
+  /** Which of the matches the user may open, by the same rule as {@link #get}. */
+  @Transactional(readOnly = true)
+  public Set<Long> visibleIds(Long userId, Collection<Long> matchIds) {
+    return access.visibleAmong(userId, matches.findAllById(matchIds)).stream()
+        .map(Match::getId)
+        .collect(Collectors.toSet());
   }
 
   /** The match entered for each of the games that has one, by game id, in one query. */
