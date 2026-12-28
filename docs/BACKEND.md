@@ -26,7 +26,7 @@ Phase 2 builds the business logic and the database: the Spring Boot API and the 
 | 10 | Notifications | `notifications` | **Observer** listeners |
 | 11 | Google sign-in, my games, player page, API gaps | – | what the UI needs |
 | 12 | Hardening and README | – | integration flows, patterns write-up |
-| B | Tournaments (bonus) | `tournaments`, `tournament_entries`, `tournament_matches` | **Strategy** formats, `EXCLUDE` |
+| B | Tournaments | `tournaments`, `tournament_entries`, `tournament_matches` | **Strategy** formats, `EXCLUDE` |
 
 Parts 0–10 are the core and are not dropped. If time runs short, the bonus goes first, then Google sign-in from part 11; the frontend needs the rest of it.
 
@@ -187,13 +187,47 @@ Pure domain and unit tests, no API yet.
 - Go through the "Before each commit" list in `docs/CODING.md` for the whole codebase: no warnings, no `TODO`, no dead code.
 - README: how to run, the architecture diagram, and the patterns section (problem, pattern, why it fits, where it is).
 
-## Bonus – Tournaments
+## Tournaments
 
-- `V15__tournaments.sql` with the `EXCLUDE` constraint on court and time.
-- **Strategy:** `TournamentFormat` with `SingleElimination` and `RoundRobin`; seeding from ratings.
-- `POST /api/tournaments`, `POST /api/tournaments/{id}/entries`, `POST /api/tournaments/{id}/draw`, `GET /api/tournaments/{id}/bracket`.
+Singles only, inside a group. A group admin organises one; the group's members enter it. Migration `V18__tournaments.sql`.
 
-**Tests:** each entrant appears exactly once; byes for a non-power-of-two draw; two matches on one court at once are refused by the database.
+**Life of a tournament:** `OPEN` (members enter and withdraw) → `RUNNING` (the draw is made) → `FINISHED` (every match is decided). The schema's `DRAFT` is dropped: nothing would use it.
+
+- **Who may do what:** any admin of the group creates, draws, moves matches, gives walkovers and deletes. Members and entrants see it; everyone else gets the same 404 as for a missing one. Entering needs a profile and group membership.
+- **Size:** single elimination 3–32 players, round robin 3–8.
+- **Seeding:** by rating, highest first; equal ratings by who entered first. Fixed when the draw is made.
+- **Strategy:** `TournamentFormat.generate(seededEntries)` returns the pairings without times; `SingleElimination` and `RoundRobin` implement it and Spring collects them by format.
+  - Single elimination: seeds 1 and 2 can meet only in the final, 1–4 only from the semifinals. With no power of two, the top seeds skip the first round: they stand in the second round at once, and no match row is made for a bye.
+  - Round robin: everyone plays everyone once, by the circle method, nobody twice in one round.
+- **Schedule:** the draw takes the number of courts (1–8), the time of the first match and the match length (60, 90 or 120 minutes). `MatchScheduler` gives every match a court and a time: no court twice at once, no player twice at once, and a match only after those that feed it. What would end after 22:00 goes on the next day at the same first time. Sofia time.
+- An admin can move a match that is not decided to another court or time. The `EXCLUDE` constraint refuses a taken court (409); Java refuses a time when one of its players already plays in this tournament, or one before a feeding match ends or after the next one starts.
+- **Results:** either player enters the score of a match whose two players are known. It becomes a `Match` with source `TOURNAMENT` and then lives by the same rules as any other: confirm, dispute, 48 hours. It counts for ratings. The tournament moves on only when the match counts.
+- **Observer:** `TournamentProgress` listens for `MatchConfirmedEvent` (puts the winner in the next match, finishes the tournament after the last) and `MatchVoidedEvent` (frees the match, so its score can be entered again). It runs in the same transaction, so a match never counts without the tournament moving on. `match` never imports `tournament`.
+- **Walkover:** when a match can't be played, an admin says who goes through. No score, no rating change, no mark on anyone's profile. Not possible while a score waits for an answer. `winner_id` on the tournament match holds the winner either way.
+- **A score nobody answers:** an admin of the group can confirm it, so a tournament day does not stand still for 48 hours. Not a score they entered themselves, and not a disputed one: the two players settle that as always, and a voided match can be entered again or given as a walkover.
+- **Round-robin table:** wins, then the match between the two when exactly two are level, then set difference, then game difference, then seed. A walkover counts as a win with no sets. Worked out in Java.
+- **Deleting:** allowed until the first match is decided or has a score waiting.
+- **Leaving the group** changes nothing for an entrant: they still see the tournament and can play. **Deleting the group** deletes its open tournaments; a running one stays for its entrants, with nobody to manage it, and its scores still move it on.
+- Changes to a tournament lock its row, so two of them never cross. A match and its tournament are always locked in that order, the match first.
+- **Notifications:** `TOURNAMENT_DRAWN` (`tournamentId`) to every entrant when the draw is made; `TOURNAMENT_MATCH` (`tournamentId`, `opponentId`) to both players when a later match gets its second player.
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/groups/{groupId}/tournaments` | create: `name`, `format`, `startsOn` → 201, details |
+| `GET /api/groups/{groupId}/tournaments` | the group's tournaments, newest first: id, name, format, status, startsOn, entrantCount, entered, winner |
+| `GET /api/tournaments/{id}` | details: the above plus `groupId`, `canManage`, `canEnter`, entrants (`userId`, `displayName`, `rating`, `provisional`, `seed`) |
+| `DELETE /api/tournaments/{id}` | 204 |
+| `POST` / `DELETE /api/tournaments/{id}/entries` | enter / withdraw yourself, while `OPEN` → details |
+| `POST /api/tournaments/{id}/draw` | `courts`, `firstMatchAt` (`HH:mm`), `matchMinutes` → bracket |
+| `GET /api/tournaments/{id}/bracket` | rounds with their matches, and `standings` for a round robin (null otherwise) |
+| `PUT /api/tournaments/{id}/matches/{matchId}/slot` | `courtLabel`, `startsAt` → bracket |
+| `POST /api/tournaments/{id}/matches/{matchId}/walkover` | `winnerId` → bracket |
+| `POST /api/tournaments/{id}/matches/{matchId}/confirm` | an admin confirms a waiting score → bracket |
+| `POST /api/tournaments/{id}/matches/{matchId}/result` | `sets`, the caller's side first → 201, the same match details as for a game's result |
+
+A match in the bracket: `id`, `round`, `position`, `player1` and `player2` (`userId`, `displayName`, `seed`; null until known), `feeders` (the ids of the matches that decide them), `courtLabel`, `startsAt`, `endsAt`, `matchId` (the entered score, if any), `matchStatus`, `sets` (from player 1's side), `winnerId`, `walkover`, `live` (its time is now and it has no score), and for the caller `canEnterResult`, `canConfirm`, `canGiveWalkover` and `canMove`. A round has its number and a `name`: `FINAL`, `SEMIFINALS`, `QUARTERFINALS` or `ROUND`. The bracket also has `myNextMatchId`: the caller's earliest match that is not decided.
+
+**Tests:** both formats for every size (each entrant appears, seeds kept apart, byes); the scheduler for every size and 1–8 courts; the database refusing a court clash; two admins drawing at once; a whole elimination and a whole round robin to the end over HTTP; a voided match entered again; a walkover; a non-member's 404.
 
 ---
 
