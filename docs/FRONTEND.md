@@ -139,6 +139,13 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 - Error screens (the 404 screen came with Part 5). Checked on a real iPhone and a real Android phone.
 - Playwright runs the core loop with two users, from sign-up to the ranking change.
 
+Built so far (the accessibility pass, the real-phone check and the core-loop test are still to come):
+
+- **Install:** `app/manifest.ts` with 192, 512 and maskable icons in `public/icons/`, the Apple touch icon and app title. The browser bar's colour follows the theme chosen in Settings. The image of the frontend has to copy `public/`.
+- **Offline screen:** `/offline` and a hand-written worker (`src/service-worker/offline-worker.js`), served by `/sw.js` with a version written at each build, and registered only in production. It keeps that page with its styles, fonts, scripts and picture. Everything goes to the network first; what was kept is used only when a page load, or one of those files, cannot be fetched. No API answer and no player's screen is stored.
+- **Error screens:** one look with the 404. `error.tsx` for the tabs (the tab bar stays), for the other signed-in screens and for the public pages, and `global-error.tsx` for the root layout.
+- **Tests:** service workers are blocked in Playwright except in `e2e/pwa.spec.ts`; `e2e/errors.spec.ts` breaks screens on purpose.
+
 ## Bonus – Tournaments
 
 - Tournament page with the draw, entries and court times. Only if the backend bonus is built.
@@ -188,6 +195,7 @@ These are in the mocks and are not built:
 | Player | "Invite to a game" | the post form takes no player, so the button posts a game |
 | Notifications | the score, the time left to confirm it and when the game is | a notification carries only ids, and opening it shows them |
 | Notifications | a new rank and a group invite | the backend sends no such notifications |
+| Install (`manifest`) | a dark opening screen for a player who chose dark | a manifest has one colour, and the theme is kept on the device, so the installed app opens on the light ground |
 
 ---
 

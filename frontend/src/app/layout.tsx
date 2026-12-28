@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist } from 'next/font/google';
 import { AppSetup } from '@/components/AppSetup';
+import { t } from '@/lib/messages';
 import { APP_ORIGIN } from '@/lib/origins';
 import { SESSION_SCRIPT } from '@/lib/session-script';
 import { SITE_METADATA } from '@/lib/site-metadata';
@@ -16,6 +17,9 @@ export const metadata: Metadata = {
   // Chat apps only follow absolute addresses, such as the preview image's.
   metadataBase: new URL(APP_ORIGIN),
   ...SITE_METADATA,
+  applicationName: t('app.name'),
+  // The default status bar stays above the page, so its dark text never lies on a dark ground.
+  appleWebApp: { capable: true, title: t('app.name'), statusBarStyle: 'default' },
 };
 
 export const viewport: Viewport = {

@@ -11,7 +11,8 @@ const COLUMN_VIEWPORT = { width: 430, height: 900 };
 export default defineConfig({
   testDir: 'e2e',
   timeout: 20_000,
-  use: { baseURL: BASE_URL },
+  // A worker would stand between a test and the server; only the PWA spec lets one in.
+  use: { baseURL: BASE_URL, serviceWorkers: 'block' },
   projects: [
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'], viewport: COLUMN_VIEWPORT } },
   ],

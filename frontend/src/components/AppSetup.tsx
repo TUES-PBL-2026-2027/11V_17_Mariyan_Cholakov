@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { configureApi } from '@/lib/api';
 import { boot } from '@/lib/boot';
+import { registerOfflineWorker } from '@/lib/offline-worker';
 import { sessionStore } from '@/lib/session';
 import { followTheme } from '@/lib/theme';
 
@@ -13,5 +14,6 @@ configureApi({ getToken: sessionStore.getToken, onUnauthorized: sessionStore.cle
 export function AppSetup() {
   useEffect(() => boot.finish(), []);
   useEffect(followTheme, []);
+  useEffect(registerOfflineWorker, []);
   return null;
 }
