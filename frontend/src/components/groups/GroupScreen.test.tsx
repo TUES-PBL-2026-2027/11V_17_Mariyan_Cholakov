@@ -279,7 +279,7 @@ describe('the leaderboard', () => {
 });
 
 describe('the players, for a plain member', () => {
-  it('lists them with no controls on the rows and none for the group but leaving', async () => {
+  it('lists them with no buttons on the rows and none for the group but leaving', async () => {
     serve([{ ...BOBI, role: 'ADMIN' }, member(ME, 'Ana')], { myRole: 'MEMBER' });
 
     await openPlayers();
@@ -290,6 +290,15 @@ describe('the players, for a plain member', () => {
     const controls = within(list).getAllByRole('button');
     expect(controls.map((one) => one.textContent)).toEqual(['Leave group']);
     expect(within(list).queryByRole('link', { name: 'Add a past result' })).not.toBeInTheDocument();
+  });
+
+  it('leads from the other players’ rows to their pages, and not from their own', async () => {
+    serve([{ ...BOBI, role: 'ADMIN' }, member(ME, 'Ana')], { myRole: 'MEMBER' });
+
+    await openPlayers();
+
+    const links = within(screen.getByRole('tabpanel')).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/players/2']);
   });
 });
 
@@ -324,6 +333,18 @@ describe('the players, for an admin', () => {
     expect(changeRole).toHaveBeenCalledExactlyOnceWith(8, 2, 'ADMIN');
     expect(screen.getByText('3 players · admins Ana, Bobi')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('can open another member’s page from their sheet, but not their own', async () => {
+    await openPlayers();
+    await openMember('Bobi');
+    const profile = () => within(dialog()).queryByRole('link', { name: 'See profile' });
+    expect(profile()).toHaveAttribute('href', '/players/2');
+    await pressInDialog('Close');
+
+    await openMember('You');
+
+    expect(profile()).not.toBeInTheDocument();
   });
 
   it('loses the controls at once after giving up the role', async () => {

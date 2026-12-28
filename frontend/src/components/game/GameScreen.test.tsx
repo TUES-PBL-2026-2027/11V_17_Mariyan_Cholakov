@@ -127,6 +127,14 @@ describe('GameScreen', () => {
     expect(button(name)).toBeEnabled();
   });
 
+  it('leads from the other players’ names to their pages, and not from one’s own', async () => {
+    renderGame(game(JOINED));
+    await loaded();
+
+    expect(screen.getByRole('link', { name: 'Player 2' })).toHaveAttribute('href', '/players/2');
+    expect(screen.queryByRole('link', { name: 'Ana' })).not.toBeInTheDocument();
+  });
+
   it.each<[string, Partial<GameDetails>, string]>([
     ['full', { status: 'FULL' }, 'This game is full.'],
     ['cancelled', { status: 'CANCELLED' }, 'Nobody can join a cancelled game.'],

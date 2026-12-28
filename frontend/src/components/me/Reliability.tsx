@@ -1,7 +1,7 @@
 import type { PlayerPage } from '@/lib/api';
 import { t } from '@/lib/messages';
 
-function unagreedText(count: number): string {
+export function unagreedText(count: number): string {
   return count === 1 ? t('me.unagreedOne') : t('me.unagreed', { count });
 }
 

@@ -185,6 +185,8 @@ These are in the mocks and are not built:
 | Provisional profile | 5 games | the rule is 3 rated matches |
 | Profile | how many games are upcoming on the My games row | it would take more requests, and My games says it itself |
 | My games | 12 hours in the note about leaving | the backend's rule is 24 hours |
+| Player | their place in the city, win–loss record and groups | the API does not give them for another player |
+| Player | "Invite to a game" | the post form takes no player, so the button posts a game |
 
 ---
 
@@ -202,7 +204,7 @@ These are in the mocks and are not built:
 | 7 Scores | ☑ |
 | 8 Disputes and past results | ☑ |
 | 9 Rankings and profile | ☑ |
-| 10 My games and player page | ☐ |
+| 10 My games and player page | ☑ |
 | 11 Notifications and no-shows | ☐ |
 | 12 PWA and hardening | ☐ |
 | B Tournaments | ☐ |

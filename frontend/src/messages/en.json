@@ -201,6 +201,22 @@
     "noMatchesTitle": "No matches yet",
     "noMatchesText": "Your results show here once a score is confirmed."
   },
+  "player": {
+    "tab": "Player",
+    "loading": "Loading the player",
+    "missingTitle": "This player isn't available",
+    "missingText": "They may not have finished setting up, or the address is wrong.",
+    "rating": "Rating",
+    "ntrp": "NTRP",
+    "reliable": "Reliable",
+    "versus": "You vs {name}",
+    "score": "{wins} – {losses}",
+    "youLead": "You lead {leader} to {trailer}",
+    "theyLead": "{name} leads {leader} to {trailer}",
+    "even": "Level at {count} all",
+    "latest": "Latest {count} matches",
+    "neverPlayed": "You haven't played each other yet."
+  },
   "settings": {
     "title": "Settings",
     "name": "Name",
@@ -477,6 +493,7 @@
   "members": {
     "loading": "Loading players",
     "admin": "Admin",
+    "profile": "See profile",
     "hint": "Tap a player to change their role or remove them.",
     "makeAdmin": "Make admin",
     "removeAdmin": "Remove admin role",

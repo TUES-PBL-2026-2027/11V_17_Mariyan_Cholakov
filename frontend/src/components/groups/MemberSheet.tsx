@@ -49,6 +49,11 @@ function Actions(props: BodyProps & { onRemove: () => void }) {
   return (
     <div className="grid gap-3">
       {refusal && <ErrorMessage>{refusal}</ErrorMessage>}
+      {member.userId !== myId && (
+        <Button href={`/players/${member.userId}`} variant="secondary" size="large" isPinned>
+          {t('members.profile')}
+        </Button>
+      )}
       {/* Not next to Close, where the button that confirms it appears: a double tap would remove. */}
       {isAllowed && member.userId !== myId && (
         <Button variant="danger" size="large" isPinned disabled={isPending} onClick={onRemove}>

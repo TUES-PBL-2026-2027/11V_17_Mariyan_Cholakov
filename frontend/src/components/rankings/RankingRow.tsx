@@ -1,4 +1,5 @@
 import { Avatar } from '@/components/Avatar';
+import { PlayerLink } from '@/components/player/PlayerLink';
 import type { RankingEntry } from '@/lib/api';
 import { cx } from '@/lib/class-names';
 import { t } from '@/lib/messages';
@@ -7,7 +8,12 @@ import { t } from '@/lib/messages';
 export function RankingRow({ entry, isOwn }: { entry: RankingEntry; isOwn: boolean }) {
   return (
     // At large text sizes the name gets the whole width, under what leads the row.
-    <li className={cx('group flex flex-wrap items-stretch gap-x-2.5 pl-4', isOwn && 'bg-card')}>
+    <li
+      className={cx(
+        'group relative flex flex-wrap items-stretch gap-x-2.5 pl-4',
+        isOwn && 'bg-card',
+      )}
+    >
       <div className="flex items-center gap-2.5 py-3.5">
         <span
           className={cx(
@@ -21,7 +27,9 @@ export function RankingRow({ entry, isOwn }: { entry: RankingEntry; isOwn: boole
       </div>
       <div className="flex min-w-0 flex-[1_1_8rem] flex-wrap items-center gap-x-2.5 border-b border-line py-3.5 pr-4 group-last:border-b-0">
         <b className="min-w-0 flex-[1_1_5rem] font-[650] wrap-anywhere">
-          {isOwn ? t('game.you') : entry.displayName}
+          <PlayerLink id={entry.userId} isOwn={isOwn}>
+            {isOwn ? t('game.you') : entry.displayName}
+          </PlayerLink>
         </b>
         <span className="ml-auto font-[750] tabular-nums">{Math.round(entry.rating)}</span>
       </div>

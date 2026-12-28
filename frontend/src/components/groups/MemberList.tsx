@@ -7,9 +7,11 @@ import { t } from '@/lib/messages';
 interface MemberListProps {
   members: Member[];
   myId: number;
-  /** Only an admin has anything to open. */
+  /** An admin's rows open what can be done; anyone else's lead to the player's page. */
   onChoose?: (member: Member) => void;
 }
+
+type MemberRowProps = Omit<MemberListProps, 'members'> & { member: Member };
 
 function Name({ member, isOwn }: { member: Member; isOwn: boolean }) {
   return (
@@ -24,17 +26,25 @@ function Name({ member, isOwn }: { member: Member; isOwn: boolean }) {
   );
 }
 
-export function MemberList({ members, myId, onChoose }: MemberListProps) {
+function MemberRow({ member, myId, onChoose }: MemberRowProps) {
+  const isOwn = member.userId === myId;
+  const href = onChoose || isOwn ? undefined : `/players/${member.userId}`;
+  return (
+    <ListRow
+      leading={<Avatar name={member.displayName} size="medium" />}
+      title={<Name member={member} isOwn={isOwn} />}
+      href={href}
+      onClick={onChoose && (() => onChoose(member))}
+      trailing={(onChoose || href) && <Icon name="chevron" size="small" className="text-ink-2" />}
+    />
+  );
+}
+
+export function MemberList({ members, ...row }: MemberListProps) {
   return (
     <ul>
       {members.map((member) => (
-        <ListRow
-          key={member.userId}
-          leading={<Avatar name={member.displayName} size="medium" />}
-          title={<Name member={member} isOwn={member.userId === myId} />}
-          onClick={onChoose && (() => onChoose(member))}
-          trailing={onChoose && <Icon name="chevron" size="small" className="text-ink-2" />}
-        />
+        <MemberRow key={member.userId} member={member} {...row} />
       ))}
     </ul>
   );

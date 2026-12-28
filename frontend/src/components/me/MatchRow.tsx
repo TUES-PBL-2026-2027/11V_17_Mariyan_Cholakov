@@ -15,7 +15,7 @@ export interface MatchRowProps {
   isNewestRated: boolean;
 }
 
-function Result({ won }: { won: boolean }) {
+export function Result({ won }: { won: boolean }) {
   return (
     <span className={cx('w-8 shrink-0 text-center', won ? 'font-extrabold' : 'text-ink-2')}>
       <span aria-hidden="true">{t(won ? 'me.winLetter' : 'me.lossLetter')}</span>
@@ -24,7 +24,7 @@ function Result({ won }: { won: boolean }) {
   );
 }
 
-function Change({ entry, isNewest }: { entry: RatingHistoryEntry; isNewest: boolean }) {
+export function Change({ entry, isNewest }: { entry: RatingHistoryEntry; isNewest: boolean }) {
   const change = signed(ratingChange(entry).change);
   return (
     <span

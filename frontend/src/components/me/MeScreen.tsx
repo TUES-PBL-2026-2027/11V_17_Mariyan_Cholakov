@@ -11,7 +11,7 @@ import { LoadError } from '@/components/LoadError';
 import { RatingChart } from '@/components/rating/RatingChart';
 import type { PlayerPage } from '@/lib/api';
 import { t } from '@/lib/messages';
-import type { Loaded } from '@/lib/useLoad';
+import { valueOf, type Loaded } from '@/lib/useLoad';
 import { FormStrip } from './FormStrip';
 import { MyGamesLink } from './MyGamesLink';
 import { RatingSummary } from './RatingSummary';
@@ -30,9 +30,6 @@ function SettingsLink() {
     </Link>
   );
 }
-
-const valueOf = <T,>(result: Loaded<T>): T | null =>
-  result && 'value' in result ? result.value : null;
 
 /** The district, and where the player stands once that is known. */
 function subLine(district: string | undefined, player: PlayerPage | null, rank: number | null) {

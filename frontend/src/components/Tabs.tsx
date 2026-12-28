@@ -74,7 +74,12 @@ export function Tabs<Value extends string>(props: TabsProps<Value>) {
     onChange(next.value);
   };
   return (
-    <div role="tablist" aria-label={label} className="-mx-4 flex flex-wrap justify-between px-2">
+    <div
+      role="tablist"
+      aria-label={label}
+      // Two tabs pushed to the edges would not look like a pair.
+      className={cx('-mx-4 flex flex-wrap px-2', tabs.length > 2 && 'justify-between')}
+    >
       {tabs.map((tab, index) => (
         <Tab
           key={tab.value}

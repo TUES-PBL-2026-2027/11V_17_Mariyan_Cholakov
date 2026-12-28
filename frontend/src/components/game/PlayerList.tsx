@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { useAccount } from '@/components/account/AccountContext';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
+import { PlayerLink } from '@/components/player/PlayerLink';
 import type { GameDetails, Player } from '@/lib/api';
 import { t } from '@/lib/messages';
 
@@ -51,11 +52,13 @@ function PlayerLine({ player, isHost }: { player: Player; isHost: boolean }) {
 function PlayerRow({ player, isHost }: { player: Player; isHost: boolean }) {
   const isOwn = useAccount().id === player.userId;
   return (
-    <li className="flex items-center gap-3 py-2.5">
+    <li className="relative flex items-center gap-3 py-2.5">
       <Avatar name={player.displayName} size="medium" />
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-1.5">
-          <b className="font-bold wrap-anywhere">{player.displayName}</b>
+          <PlayerLink id={player.userId} isOwn={isOwn}>
+            <b className="font-bold wrap-anywhere">{player.displayName}</b>
+          </PlayerLink>
           <Tags ntrp={player.ntrp} isOwn={isOwn} />
         </div>
         <PlayerLine player={player} isHost={isHost} />

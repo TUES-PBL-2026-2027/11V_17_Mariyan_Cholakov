@@ -126,6 +126,25 @@ describe('RankingsScreen', () => {
     asked('city');
   });
 
+  it('leads from a name to that player’s page, and not from the player’s own', async () => {
+    vi.mocked(getRankings).mockResolvedValue(answer([entry(2, 1), entry(ME, 2)]));
+    renderScreen();
+
+    const link = await screen.findByRole('link', { name: 'Player 2' });
+
+    expect(link).toHaveAttribute('href', '/players/2');
+    const rows = within(screen.getByRole('tabpanel'));
+    expect(rows.getAllByRole('link')).toEqual([link]);
+  });
+
+  it('keeps the pinned own row without a link', async () => {
+    vi.mocked(getRankings).mockResolvedValue(answer([entry(2, 1)], entry(ME, 21)));
+    renderScreen();
+    await screen.findByText('You');
+
+    expect(screen.queryByRole('link', { name: 'You' })).not.toBeInTheDocument();
+  });
+
   it('puts the chosen age in the address and asks for that leaderboard', async () => {
     renderScreen();
     await screen.findByText('Player 2');
