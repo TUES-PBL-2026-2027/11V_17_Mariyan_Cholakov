@@ -1,5 +1,6 @@
 package bg.deuce.match.service;
 
+import bg.deuce.common.Paging;
 import bg.deuce.group.service.GroupService;
 import bg.deuce.match.domain.Dispute;
 import bg.deuce.match.domain.DisputeReport;
@@ -12,6 +13,8 @@ import bg.deuce.match.repository.DisputeRepository;
 import bg.deuce.match.repository.MatchRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -91,6 +94,15 @@ public class DisputeService {
     }
     eventPublisher.disputeResolved(match, outcome, adminId);
     return assembler.assemble(match, adminId);
+  }
+
+  /** What waits for an admin of the group, who need not have played in any of it. */
+  @Transactional(readOnly = true)
+  public List<MatchDetails> openDisputes(Long adminId, Long groupId) {
+    groupService.requireAdmin(adminId, groupId);
+    // No paging: an admin settles these, and the next ones move up into the list.
+    var waiting = matches.findDisputedOfGroup(groupId, Limit.of(Paging.MAX_SIZE));
+    return assembler.assembleAll(waiting, adminId);
   }
 
   // A match that was never disputed has none; it is refused like any other wrong-state action.

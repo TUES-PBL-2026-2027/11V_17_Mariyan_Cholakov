@@ -125,7 +125,7 @@ Pure domain and unit tests, no API yet.
 
 ## Part 7 – Results API and auto-confirm
 
-- `POST /api/games/{id}/result` (score after a game), `GET /api/games/{id}/result` (for its players: the match entered for the game, or whether one can be entered), `POST /api/groups/{id}/past-results` (admin enters an older match), `POST /api/matches/{id}/confirm`, `POST /api/matches/{id}/dispute` (with proposed sets), `POST /api/matches/{id}/resolve` (group admin), `GET /api/me/matches?status=`.
+- `POST /api/games/{id}/result` (score after a game), `GET /api/games/{id}/result` (for its players: the match entered for the game, or whether one can be entered), `POST /api/groups/{id}/past-results` (admin enters an older match), `POST /api/matches/{id}/confirm`, `POST /api/matches/{id}/dispute` (with proposed sets), `POST /api/matches/{id}/resolve` (group admin), `GET /api/groups/{id}/disputes` (group admin: the group's disputed matches, the longest waiting first, at most 50), `GET /api/me/matches?status=`.
 - A disputed match without a group becomes `VOIDED`. A deleted group counts as no group (`deleted_at` is set but the match keeps its `group_id`), including for disputes already open when it is deleted.
 - `@Scheduled` `AutoConfirmJob` (every 5 minutes, `deuce.matches.auto-confirm-every`): `AutoConfirmService` confirms every match past `confirm_deadline`, each in its own transaction, skipping any a player answered meanwhile. Time comes from the injected `Clock`. Scheduling is switched off in tests (`deuce.scheduling.enabled=false`).
 - On confirmation, `ConfirmationService`, `DisputeService` (resolve) and `AutoConfirmService` publish `MatchConfirmedEvent` through `MatchConfirmedPublisher` (consumed in part 8).

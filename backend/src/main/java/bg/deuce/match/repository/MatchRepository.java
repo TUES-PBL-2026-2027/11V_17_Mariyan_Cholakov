@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -38,6 +39,15 @@ public interface MatchRepository extends JpaRepository<Match, Long> {
   @Query(
       "SELECT m FROM Match m WHERE m.groupId = :groupId AND m.status = bg.deuce.match.domain.MatchStatus.DISPUTED")
   List<Match> findDisputedOfGroupForUpdate(@Param("groupId") Long groupId);
+
+  // The dispute that has waited longest comes first; the id breaks a tie.
+  @Query(
+      """
+      SELECT m FROM Match m JOIN Dispute d ON d.matchId = m.id
+      WHERE m.groupId = :groupId AND m.status = bg.deuce.match.domain.MatchStatus.DISPUTED
+      ORDER BY d.createdAt, m.id
+      """)
+  List<Match> findDisputedOfGroup(@Param("groupId") Long groupId, Limit limit);
 
   // Oldest deadline first; the partial index matches_awaiting_idx covers exactly this filter.
   @Query(
