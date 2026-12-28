@@ -4,8 +4,10 @@ import {
   configureApi,
   getGameByCode,
   getMe,
+  getPlayer,
   getPublicGame,
   listClubs,
+  listMyMatches,
   login,
   loginWithGoogle,
   NETWORK_ERROR_STATUS,
@@ -258,5 +260,31 @@ describe('onUnauthorized', () => {
     await failureOf(listClubs());
 
     expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+});
+
+describe('the profile', () => {
+  it('asks for a player by id', async () => {
+    respond(200, '{}');
+
+    await getPlayer(7);
+
+    expect(sentRequest().url).toBe('/api/players/7');
+  });
+
+  it('asks for the matches of one status, a page of the given size', async () => {
+    respond(200, '{}');
+
+    await listMyMatches({ status: 'RESOLVED', size: 5 });
+
+    expect(sentRequest().url).toBe('/api/me/matches?status=RESOLVED&size=5');
+  });
+
+  it('asks for all the matches without a query', async () => {
+    respond(200, '{}');
+
+    await listMyMatches();
+
+    expect(sentRequest().url).toBe('/api/me/matches');
   });
 });

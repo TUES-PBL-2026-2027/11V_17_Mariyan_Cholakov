@@ -11,3 +11,10 @@ export function ratingChange({ ratingBefore, ratingAfter }: RatingHistoryEntry) 
 export function signed(change: number): string {
   return change < 0 ? `−${-change}` : `+${change}`;
 }
+
+/** The peach a change is shown on: filled for a gain, outlined for a loss. */
+export function plateTone(change: number): string {
+  if (change > 0) return 'bg-accent text-on-accent';
+  if (change < 0) return 'ring-1 ring-inset ring-accent';
+  return 'ring-1 ring-inset ring-line-strong';
+}

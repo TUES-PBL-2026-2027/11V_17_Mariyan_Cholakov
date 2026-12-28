@@ -47,6 +47,8 @@
   --on-disabled: #6a6358;
   --error: #a8243a;
   --logo-seg: #2a4a2f;
+  --ring-track: #ddd5c6;
+  --ring-fill: #b5c9a2;
   --sheet-shadow: 0 -12px 40px rgb(26 20 8 / 0.3);
   --segment-shadow: 0 1px 2px rgb(31 28 23 / 0.04), 0 6px 18px rgb(31 28 23 / 0.05);
   /* Text and controls that lie on the court photo. */
@@ -106,6 +108,8 @@
   --on-disabled: #958f84;
   --error: #de7480;
   --logo-seg: #f6b79c;
+  --ring-track: #302c26;
+  --ring-fill: #9db48a;
   --sheet-shadow: 0 -12px 40px rgb(0 0 0 / 0.5);
   --segment-shadow: 0 0 transparent;
   color-scheme: dark;
@@ -149,6 +153,8 @@
   --color-on-disabled: var(--on-disabled);
   --color-error: var(--error);
   --color-logo-seg: var(--logo-seg);
+  --color-ring-track: var(--ring-track);
+  --color-ring-fill: var(--ring-fill);
   --color-on-photo: var(--on-photo);
   --color-on-photo-button: var(--on-photo-button);
   --color-photo-glass: var(--photo-glass);
@@ -160,6 +166,11 @@
 
   --font-sans: var(--font-geist), system-ui, sans-serif;
 
+  /* Held to the screen's width, so that four digits still fit at a large text size. */
+  --text-rating: min(4.25rem, 27vw);
+  --text-rating--line-height: 0.9;
+  --text-rating--letter-spacing: -0.035em;
+  --text-rating--font-weight: 850;
   --text-title: 1.75rem;
   --text-title--line-height: 1.1;
   --text-title--letter-spacing: -0.025em;
@@ -215,6 +226,14 @@
   --animate-tick-15: tick 0.3s ease-out 0.05s both;
   --animate-tick-30: tick 0.3s ease-out 0.33s both;
   --animate-tick-40: tick-last 0.42s ease-out 0.61s both;
+
+  --animate-ring: ring 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+
+  @keyframes ring {
+    from {
+      stroke-dasharray: 0 300;
+    }
+  }
 
   @keyframes sheet-up {
     from {

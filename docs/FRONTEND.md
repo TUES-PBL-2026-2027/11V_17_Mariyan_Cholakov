@@ -179,6 +179,10 @@ These are in the mocks and are not built:
 | Add a past result | a doubles result | doubles don't change ratings, which is what a past result is for |
 | My groups | your rank and new games on each row | the list does not give them, and a request per group is too much |
 | Group invite | who invited you, levels, activity, districts and top players | anyone with the link sees it, and the public preview is only the name and size |
+| Profile | the win–loss record and the head-to-head list | the API has neither for the player's own page |
+| Profile | the no-show count | the API gives only the score |
+| Profile | the chart's 12-week window | the chart shows every rated match since the first |
+| Provisional profile | 5 games | the rule is 3 rated matches |
 
 ---
 
@@ -195,7 +199,7 @@ These are in the mocks and are not built:
 | 6 Groups | ☑ |
 | 7 Scores | ☑ |
 | 8 Disputes and past results | ☑ |
-| 9 Rankings and profile | ☐ |
+| 9 Rankings and profile | ☑ |
 | 10 My games and player page | ☐ |
 | 11 Notifications and no-shows | ☐ |
 | 12 PWA and hardening | ☐ |

@@ -5,7 +5,7 @@ import { cx } from '@/lib/class-names';
 import { PROVISIONAL_MATCHES } from '@/lib/limits';
 import { t } from '@/lib/messages';
 import { useLoad } from '@/lib/useLoad';
-import { ratingChange, signed } from './rating';
+import { plateTone, ratingChange, signed } from './rating';
 
 const QUIET = 'mt-2 text-secondary text-ink-2';
 
@@ -27,12 +27,6 @@ function Standing({ history }: { history: RatingHistory }) {
   if (count < 1) return null;
   const key = count === 1 ? 'match.rankAfterOne' : 'match.rankAfter';
   return <p className={QUIET}>{t(key, { count })}</p>;
-}
-
-function plateTone(change: number): string {
-  if (change > 0) return 'bg-accent text-on-accent';
-  if (change < 0) return 'ring-1 ring-inset ring-accent';
-  return 'ring-1 ring-inset ring-line-strong';
 }
 
 interface Numbers {

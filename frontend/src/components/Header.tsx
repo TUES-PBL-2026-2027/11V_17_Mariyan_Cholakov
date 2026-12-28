@@ -8,6 +8,8 @@ interface HeaderProps {
   /** A line that leads into the title, such as who the title is an invitation to. */
   eyebrow?: string;
   sub?: ReactNode;
+  /** Stands beside the title, such as the avatar of the player it names. */
+  portrait?: ReactNode;
   /** A screen reached from another one shows a back button where the logo would be. */
   back?: { href?: string };
   /** Takes the place of the logo on a screen that has no way back. */
@@ -31,17 +33,11 @@ function Bar({ back, leading, actions }: Pick<HeaderProps, 'back' | 'leading' | 
   );
 }
 
-export function Header(props: HeaderProps) {
-  const { title, eyebrow, sub, children, progress, titleRef } = props;
+type TitleProps = Pick<HeaderProps, 'title' | 'eyebrow' | 'sub' | 'titleRef'>;
+
+function Title({ title, eyebrow, sub, titleRef }: TitleProps) {
   return (
-    <header
-      className={cx(
-        'border-b border-line bg-header px-4 pt-[env(safe-area-inset-top)]',
-        !children && 'pb-5',
-      )}
-    >
-      <Bar {...props} />
-      {progress}
+    <>
       {eyebrow && <p className="mt-0.5 text-secondary">{eyebrow}</p>}
       <h1
         ref={titleRef}
@@ -51,6 +47,31 @@ export function Header(props: HeaderProps) {
         {title}
       </h1>
       {sub && <p className="mt-1.5 text-secondary">{sub}</p>}
+    </>
+  );
+}
+
+export function Header(props: HeaderProps) {
+  const { portrait, children, progress } = props;
+  return (
+    <header
+      className={cx(
+        'border-b border-line bg-header px-4 pt-[env(safe-area-inset-top)]',
+        !children && 'pb-5',
+      )}
+    >
+      <Bar {...props} />
+      {progress}
+      {portrait ? (
+        <div className="mt-1 flex flex-wrap items-center gap-x-3.5 gap-y-2">
+          {portrait}
+          <div className="min-w-0 flex-[1_1_9rem]">
+            <Title {...props} />
+          </div>
+        </div>
+      ) : (
+        <Title {...props} />
+      )}
       {children && <div className="mt-4">{children}</div>}
     </header>
   );

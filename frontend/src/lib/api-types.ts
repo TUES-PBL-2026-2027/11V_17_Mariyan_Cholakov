@@ -318,3 +318,56 @@ export interface RatingHistory {
   /** Oldest first. */
   entries: RatingHistoryEntry[];
 }
+
+/** The next level is null at the top one. */
+export interface LevelProgress {
+  level: number;
+  nextLevel: number | null;
+  percent: number;
+}
+
+/** One match between two players as the viewer saw it: their own side's score first. */
+export interface HeadToHeadMatch {
+  matchId: number;
+  playedAt: string;
+  sets: SetScore[];
+  won: boolean;
+}
+
+export interface HeadToHead {
+  wins: number;
+  losses: number;
+  matches: HeadToHeadMatch[];
+}
+
+/** What anyone signed in may see of a player. */
+export interface PlayerPage {
+  id: number;
+  displayName: string;
+  /** The level the player picked; `levelProgress` has the one their rating has reached. */
+  ntrp: number;
+  districtName: string;
+  reliability: number;
+  rating: number;
+  provisional: boolean;
+  ratedMatches: number;
+  /** Null while the rating is provisional. */
+  levelProgress: LevelProgress | null;
+  unagreedMatches: number;
+  /** Null on the viewer's own page. */
+  headToHead: HeadToHead | null;
+}
+
+export interface MatchListQuery {
+  status?: MatchStatus;
+  page?: number;
+  size?: number;
+}
+
+/** Newest first by when they were played; pages are counted from 0. */
+export interface MatchPage {
+  items: MatchDetails[];
+  page: number;
+  size: number;
+  hasNext: boolean;
+}

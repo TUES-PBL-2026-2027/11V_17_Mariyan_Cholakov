@@ -17,8 +17,11 @@ import type {
   GroupSummary,
   LoginRequest,
   MatchDetails,
+  MatchListQuery,
+  MatchPage,
   Member,
   PastResultRequest,
+  PlayerPage,
   ProblemDetail,
   Profile,
   ProfileRequest,
@@ -130,6 +133,13 @@ async function request<T>(path: string, options: ApiRequest): Promise<T> {
   throw toError(response.status, text);
 }
 
+/** The path with what is given of the query, as it stands when nothing is. */
+function withQuery(path: string, query: object): string {
+  const given = Object.entries(query).filter(([, value]) => value !== undefined);
+  if (given.length === 0) return path;
+  return `${path}?${new URLSearchParams(given.map(([name, value]) => [name, String(value)]))}`;
+}
+
 export function register(body: RegisterRequest): Promise<Account> {
   return request('/api/auth/register', { method: 'POST', body, isAnonymous: true });
 }
@@ -223,9 +233,7 @@ export function getPublicGroup(inviteCode: string, baseUrl?: string): Promise<Pu
 }
 
 export function listGames(filter: FeedFilter = {}): Promise<FeedPage> {
-  const given = Object.entries(filter).filter(([, value]) => value !== undefined);
-  const query = new URLSearchParams(given.map(([name, value]) => [name, String(value)]));
-  return request(given.length === 0 ? '/api/games' : `/api/games?${query}`, { method: 'GET' });
+  return request(withQuery('/api/games', filter), { method: 'GET' });
 }
 
 export function createGame(body: CreateGameRequest): Promise<GameDetails> {
@@ -294,6 +302,14 @@ export function acceptDispute(id: number): Promise<MatchDetails> {
 /** For whoever `canAnswerDispute` is true for: the match then does not count. */
 export function rejectDispute(id: number): Promise<MatchDetails> {
   return request(`/api/matches/${id}/dispute/reject`, { method: 'POST' });
+}
+
+export function getPlayer(id: number): Promise<PlayerPage> {
+  return request(`/api/players/${id}`, { method: 'GET' });
+}
+
+export function listMyMatches(query: MatchListQuery = {}): Promise<MatchPage> {
+  return request(withQuery('/api/me/matches', query), { method: 'GET' });
 }
 
 export function getRatingHistory(playerId: number): Promise<RatingHistory> {
