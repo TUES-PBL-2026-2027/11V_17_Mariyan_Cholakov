@@ -36,7 +36,7 @@ colors:
   dark-tint: "#232A1D"
   error: "#A8243A"
   error-bg: "#F8E6E9"
-  dark-error: "#DE7480"
+  dark-error: "#DF7682"
   dark-error-bg: "#2B1F21"
   logo-seg: "#2A4A2F"
   dark-logo-seg: "#F6B79C"
@@ -90,7 +90,7 @@ Source of truth for every screen in `docs/design/`. Tokens live in `docs/design/
 ### Named rules
 - **Peach means you.** Never decoration, never another player's data. As a marker it is a solid plate with ink text for a gain, and an outlined peach chip for a loss, on your own numbers only (section 6).
 - **Green means act or here.** Primary buttons, selection, the active tab. Secondary buttons are white with a hairline and green text (section 6).
-- **Red only for errors.** `--error #A8243A` (dark `#DE7480`), always with a warning icon and a sentence that names the fix. A deep cool crimson, so it never reads as the warm light peach. Never used for losses, ranks or decoration.
+- **Red only for errors.** `--error #A8243A` (dark `#DF7682`), always with a warning icon and a sentence that names the fix. A deep cool crimson, so it never reads as the warm light peach. Never used for losses, ranks or decoration.
 - **Wins.** Your latest win is peach; other players' wins are weight, not colour.
 - **Other players' numbers are quiet.** Rank changes for others are plain text; only your row gets the peach plate.
 
@@ -106,7 +106,7 @@ Elevation is a lighter neutral surface, never a shadow (Material dark-theme guid
 | L2 | controls: chips, inputs, segments | `#26231E` |
 | L3 | tab bar, sticky rows | `#2C2823` |
 
-Green is lifted so it reads on dark (`--clay #9DB48A`); filled buttons are a calm `#4C7046` with soft light text (`--on-btn #F3F1EA`). Text is never pure white (`#DDD8CF`, secondary `#A39D92`, which keeps 4.5:1 on raised cards). Peach is toned to `#DDA085`. Errors become `#DE7480` on `#2B1F21`. The level ring's progress uses `--clay` in dark so it reads against its track.
+Green is lifted so it reads on dark (`--clay #9DB48A`); filled buttons are a calm `#4C7046` with soft light text (`--on-btn #F3F1EA`). Text is never pure white (`#DDD8CF`, secondary `#A39D92`, which keeps 4.5:1 on raised cards). Peach is toned to `#DDA085`. Errors become `#DF7682` on `#2B1F21`. The level ring's progress uses `--clay` in dark so it reads against its track.
 
 ## 3. Typography
 
@@ -139,6 +139,7 @@ The iOS lock-screen mock uses the system font, because it is iOS, not Deuce.
 - **Groups:** secondary content (stats, chart, scoreboard, your semifinal, notices) sits in `--group` fills with no border and no shadow.
 - **Air:** 36px between days and sections, 20px between a header and its first block.
 - **Minimums:** interactive targets are at least 44px. No text is below 12px.
+- **Forced colours** drop fills and shadows, so button edges, chosen options and field focus are drawn again with system colours.
 
 ## 5. Shape
 
@@ -160,7 +161,7 @@ Inner radius plus padding equals outer radius where things nest. Nothing is a fu
   - **Status** (You're in, Full, Fits you): plain text, no box. It isn't tappable, so it has no button shape. Fits you is clay text with a small peach dot.
 - **Peach dose: 5–10% per screen, only on your own numbers.** Peach marks your rating change (a gain as a filled plate, a loss as an outlined chip), your rank row, your most recent win in the form strip, the latest match delta, the chart's current dot, notification dots, the YOU tag, your level pick in onboarding and the handles of the level range you post. Older results and deltas are plain. Other status text is not peach.
 - **White is for things, not grounds.** Cards, buttons, score cells and options are white; screens and bottom sheets (sign in, dispute, how ratings work) sit on the stone `--bg`. The Join in a push notification is the solid green primary.
-- **Dark is composed, not inverted.** The background is always the darkest layer and each layer above is lighter: bg `#15130F` < card `#1D1B17` < raised controls and score cells `#26231E`–`#2A2721` < controls on a bar `#322E28`. Never put a darker fill on a lighter surface. Errors in dark are a muted rose `#DE7480` on `#2B1F21`, not a neon red.
+- **Dark is composed, not inverted.** The background is always the darkest layer and each layer above is lighter: bg `#15130F` < card `#1D1B17` < raised controls and score cells `#26231E`–`#2A2721` < controls on a bar `#322E28`. Never put a darker fill on a lighter surface. Errors in dark are a muted rose `#DF7682` on `#2B1F21`, not a neon red.
 - **Dark is calm.** No bright mint fills: the dark primary is a deep green `#4C7046` with soft white text `#F3F1EA`; text is `#DDD8CF`, not pure white; edges are muted (`#9DB48A` selection, `#6D675C` hairlines).
 - **Segmented control:** iOS style; a tinted track (`--group`, dark `--raise`) and a raised card as the selected segment, with ink text (dark: a lighter segment). Never green or mint.
 - **Tab bar:** full width, flat, translucent, a hairline on top, a 2px clay line over the active tab, clay Post button. No floating pill.

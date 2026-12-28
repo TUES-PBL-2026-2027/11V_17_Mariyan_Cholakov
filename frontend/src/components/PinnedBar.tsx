@@ -15,8 +15,9 @@ interface PinnedBarProps {
 export function PinnedBar({ isTall, children }: PinnedBarProps) {
   return (
     <div
+      data-pinned-bar
       className={cx(
-        'sticky mt-auto grid gap-3 border-t border-line bg-bar px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] backdrop-blur-xl backdrop-saturate-180',
+        '@container sticky mt-auto grid gap-3 border-t border-line bg-bar px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] backdrop-blur-xl backdrop-saturate-180',
         isTall ? UNSTICKS : 'bottom-0',
       )}
     >

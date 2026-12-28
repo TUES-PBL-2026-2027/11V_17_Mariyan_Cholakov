@@ -1,6 +1,7 @@
 import { cx } from '@/lib/class-names';
 import { t } from '@/lib/messages';
 import type { Cell } from './board';
+import { SCORE_ERROR_ID } from './check';
 
 // In pixels: at large text sizes rem cells would not fit side by side. The digit stops growing
 // where "10" would no longer fit.
@@ -13,6 +14,8 @@ export interface CellEntry {
   place: string;
   isSelected: boolean;
   isRefused: boolean;
+  /** Whether the error on the screen is about this cell. */
+  isInError: boolean;
   onSelect: () => void;
 }
 
@@ -61,6 +64,7 @@ export function BoardCell({ cell, entry }: { cell: Cell; entry?: CellEntry }) {
       type="button"
       aria-label={entry.label}
       aria-pressed={entry.isSelected}
+      aria-describedby={entry.isInError ? SCORE_ERROR_ID : undefined}
       data-refused={entry.isRefused || undefined}
       data-place={entry.place}
       data-cell

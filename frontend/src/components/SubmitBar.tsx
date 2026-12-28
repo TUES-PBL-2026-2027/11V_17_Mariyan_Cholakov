@@ -8,6 +8,8 @@ interface SubmitBarProps {
   isPending: boolean;
   /** What was refused that belongs to no field. */
   error?: string;
+  /** Lets the field the error is about point to it. */
+  errorId?: string;
   /** For a form whose refusals are sentences, which pinned would cover a short screen. */
   isTall?: boolean;
   /** The id of the form, where the bar stands outside it. */
@@ -15,10 +17,10 @@ interface SubmitBarProps {
 }
 
 /** A form's one button, pinned to the bottom of the screen. */
-export function SubmitBar({ label, isPending, error, isTall, form }: SubmitBarProps) {
+export function SubmitBar({ label, isPending, error, errorId, isTall, form }: SubmitBarProps) {
   return (
     <PinnedBar isTall={isTall}>
-      {error && <ErrorMessage>{error}</ErrorMessage>}
+      {error && <ErrorMessage id={errorId}>{error}</ErrorMessage>}
       <Button type="submit" form={form} size="large" isPinned isPending={isPending}>
         {label}
       </Button>

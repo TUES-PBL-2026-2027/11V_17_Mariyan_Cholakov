@@ -8,6 +8,7 @@ import { team } from '@/components/score/names';
 import { refusedSet } from '@/components/score/refused-set';
 import { useScoreDraft } from '@/components/score/useScoreDraft';
 import { useScoreFocus } from '@/components/score/useScoreFocus';
+import { SCORE_ERROR_ID } from '@/components/score/check';
 import { SubmitBar } from '@/components/SubmitBar';
 import { ApiError, CONFLICT_STATUS, enterTournamentResult } from '@/lib/api';
 import { errorText } from '@/lib/error-text';
@@ -72,8 +73,9 @@ export function MatchResultForm({ children, ...props }: ResultProps & { children
       {children}
       <SubmitBar
         form={formId}
+        errorId={SCORE_ERROR_ID}
         label={
-          <span className="line-clamp-2 wrap-anywhere">
+          <span className="line-clamp-2 wrap-anywhere @max-[14em]:line-clamp-none">
             {t('tournaments.sendTo', { name: opponent })}
           </span>
         }

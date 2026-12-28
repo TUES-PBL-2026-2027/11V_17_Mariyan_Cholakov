@@ -36,6 +36,7 @@ function SetTiebreak({ form, teams, set }: TiebreaksProps & { set: number }) {
       result={resultText(teams[winner], entered.points, TIEBREAK_POINTS)}
       value={entered.points}
       place={pointsPlace(set)}
+      isInError={form.failure?.place === pointsPlace(set)}
       onChange={(points) => form.edit((old) => changeSet(old, set, { points }))}
     />
   );
@@ -56,6 +57,7 @@ function MatchPoints({ form, teams }: TiebreaksProps) {
       result={resultText(teams[matchWinner], matchPoints, MATCH_TIEBREAK_POINTS)}
       value={matchPoints}
       place={MATCH_POINTS_PLACE}
+      isInError={form.failure?.place === MATCH_POINTS_PLACE}
       onChange={(points) => form.edit((old) => ({ ...old, matchPoints: points }))}
     />
   );

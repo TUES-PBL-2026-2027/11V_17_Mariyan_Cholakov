@@ -6,6 +6,7 @@ import { EntryBoard } from '@/components/score/EntryBoard';
 import { EntryControls } from '@/components/score/EntryControls';
 import { team } from '@/components/score/names';
 import { useScoreFocus } from '@/components/score/useScoreFocus';
+import { SCORE_ERROR_ID } from '@/components/score/check';
 import { SubmitBar } from '@/components/SubmitBar';
 import { TextField } from '@/components/TextField';
 import { AUTO_CONFIRM_HOURS } from '@/lib/limits';
@@ -97,6 +98,7 @@ export function PastResultForm(props: FormProps) {
         label={t('pastResult.send')}
         isPending={form.isPending}
         error={barError(form)}
+        errorId={SCORE_ERROR_ID}
         isTall
       />
     </form>

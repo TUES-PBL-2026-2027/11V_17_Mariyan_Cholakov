@@ -2,6 +2,7 @@ import type { KeyboardEvent } from 'react';
 import { Button } from '@/components/Button';
 import { PinnedBar } from '@/components/PinnedBar';
 import { RadioRow } from '@/components/RadioRow';
+import { SCORE_ERROR_ID } from '@/components/score/check';
 import { EntryBoard } from '@/components/score/EntryBoard';
 import { EntryControls } from '@/components/score/EntryControls';
 import { orient, type Oriented } from '@/components/score/orient';
@@ -92,7 +93,14 @@ function Outcome({ match, viewerId, reason }: OpponentsProps & { reason: Reason 
 function SendBar({ form, matchId }: { form: Form; matchId: number }) {
   if (form.hasChanged) return <ChangedBar matchId={matchId} />;
   const label = form.reason === 'DIDNT_PLAY' ? t('dispute.voidMatch') : t('dispute.send');
-  return <SubmitBar label={label} isPending={form.isPending} error={form.entry.failure?.message} />;
+  return (
+    <SubmitBar
+      label={label}
+      isPending={form.isPending}
+      error={form.entry.failure?.message}
+      errorId={SCORE_ERROR_ID}
+    />
+  );
 }
 
 /** Somebody answered first: the way to the match takes the place of sending. */

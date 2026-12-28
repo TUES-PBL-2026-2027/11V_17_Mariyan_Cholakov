@@ -60,7 +60,7 @@ export function Welcome() {
         <Logo tone="onPhoto" className="h-[26px] w-auto" />
       </div>
       <div className={cx('mt-auto pt-8 pb-[26px] text-shadow-photo', isCold && 'animate-rise')}>
-        <h1 className="text-[3.25rem] leading-[0.98] font-extrabold tracking-[-0.038em] text-balance">
+        <h1 className="text-[3.25rem] leading-[0.98] font-extrabold tracking-[-0.038em] text-balance wrap-break-word">
           {t('welcome.title')}
         </h1>
         <p className="mt-4 max-w-[28ch] text-[1.1875rem] leading-[1.4] text-pretty">

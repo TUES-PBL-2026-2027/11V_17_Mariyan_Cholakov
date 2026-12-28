@@ -139,12 +139,15 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 - Error screens (the 404 screen came with Part 5). Checked on a real iPhone and a real Android phone.
 - Playwright runs the core loop with two users, from sign-up to the ranking change.
 
-Built so far (the accessibility pass, the real-phone check and the core-loop test are still to come):
+Built:
 
 - **Install:** `app/manifest.ts` with 192, 512 and maskable icons in `public/icons/`, the Apple touch icon and app title. The browser bar's colour follows the theme chosen in Settings. The image of the frontend has to copy `public/`.
 - **Offline screen:** `/offline` and a hand-written worker (`src/service-worker/offline-worker.js`), served by `/sw.js` with a version written at each build, and registered only in production. It keeps that page with its styles, fonts, scripts and picture. Everything goes to the network first; what was kept is used only when a page load, or one of those files, cannot be fetched. No API answer and no player's screen is stored.
 - **Error screens:** one look with the 404. `error.tsx` for the tabs (the tab bar stays), for the other signed-in screens and for the public pages, and `global-error.tsx` for the root layout.
 - **Tests:** service workers are blocked in Playwright except in `e2e/pwa.spec.ts`; `e2e/errors.spec.ts` breaks screens on purpose.
+- **Accessibility:** `e2e/a11y.spec.ts` opens every screen and sheet and runs axe (WCAG 2.2 A and AA) in both themes, and checks 44px targets, one h1 and a title per screen, and 200% text at 320px. `e2e/a11y-keyboard.spec.ts` covers what axe cannot: focus order and visibility, sheets, tabs, the score pad, errors, forced colours and reduced motion. A new screen or sheet goes into `e2e/a11y-world.ts`. After a move to another screen the focus is left where the browser puts it, and the new title is announced.
+- **Core loop:** `e2e/core-loop.spec.ts` takes two players from sign-up to the change in the ranking.
+- Still open: the check on real phones, with their screen readers.
 
 ## Bonus – Tournaments
 
@@ -233,5 +236,5 @@ These are in the mocks and are not built:
 | 9 Rankings and profile | ☑ |
 | 10 My games and player page | ☑ |
 | 11 Notifications | ☑ |
-| 12 PWA and hardening | ☐ |
+| 12 PWA and hardening | ☑ (check on real phones still open) |
 | B Tournaments | ☑ |

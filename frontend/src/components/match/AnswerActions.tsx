@@ -33,7 +33,7 @@ function send({ match, show, onOvertaken }: AnswerActionsProps, answer: Answer) 
 function Choice({ label, onClick, isMain }: { label: string; onClick: () => void; isMain?: true }) {
   return (
     <Button variant={isMain ? 'primary' : 'secondary'} size="large" isPinned onClick={onClick}>
-      <span className="my-1.5 line-clamp-3 wrap-anywhere">{label}</span>
+      <span className="my-1.5 line-clamp-3 wrap-anywhere @max-[14em]:line-clamp-none">{label}</span>
     </Button>
   );
 }

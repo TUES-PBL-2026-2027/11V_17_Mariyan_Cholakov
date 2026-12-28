@@ -3,6 +3,7 @@ import { PinnedBar } from '@/components/PinnedBar';
 import { SubmitBar } from '@/components/SubmitBar';
 import type { GameDetails } from '@/lib/api';
 import { t } from '@/lib/messages';
+import { SCORE_ERROR_ID } from './check';
 import { EntryBoard } from './EntryBoard';
 import { EntryControls } from './EntryControls';
 import { PartnerPicker } from './PartnerPicker';
@@ -29,8 +30,17 @@ function SendBar({ form, opponent }: { form: ScoreForm; opponent: Team }) {
   if (form.takenBy !== null) return <TakenBar matchId={form.takenBy} />;
   const label = opponent.isPair ? t('score.sendPair') : t('score.send', { name: opponent.name });
   // A long name is cut short, or the bar would cover the keys on a small screen.
-  const short = <span className="line-clamp-2 wrap-anywhere">{label}</span>;
-  return <SubmitBar label={short} isPending={form.isPending} error={form.failure?.message} />;
+  const short = (
+    <span className="line-clamp-2 wrap-anywhere @max-[14em]:line-clamp-none">{label}</span>
+  );
+  return (
+    <SubmitBar
+      label={short}
+      isPending={form.isPending}
+      error={form.failure?.message}
+      errorId={SCORE_ERROR_ID}
+    />
+  );
 }
 
 export function EntryForm({ game }: { game: GameDetails }) {

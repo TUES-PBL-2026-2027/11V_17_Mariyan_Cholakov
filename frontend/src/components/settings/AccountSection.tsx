@@ -11,7 +11,7 @@ export function AccountSection() {
     <Section title={t('settings.account')}>
       <div className={ROW_CLASSES}>
         <span className="text-ink-2">{t('settings.email')}</span>
-        <b className="ml-auto min-w-0 truncate font-semibold">{email}</b>
+        <b className="ml-auto min-w-0 font-semibold wrap-anywhere">{email}</b>
       </div>
       <button
         type="button"

@@ -106,7 +106,7 @@
   --accent: #dda085;
   --disabled: #322e28;
   --on-disabled: #958f84;
-  --error: #de7480;
+  --error: #df7682;
   --logo-seg: #f6b79c;
   --ring-track: #302c26;
   --ring-fill: #9db48a;
@@ -337,6 +337,15 @@
     color: var(--on-btn);
   }
 
+  /* A control under a pinned bar counts as out of view, so focusing it scrolls it clear. */
+  html:has([data-tab-bar]) {
+    scroll-padding-bottom: calc(var(--tab-bar-height) + 1rem);
+  }
+
+  html:has([data-pinned-bar]) {
+    scroll-padding-bottom: 9rem;
+  }
+
   :focus-visible {
     outline: 3px solid var(--ink);
     outline-offset: 2px;
@@ -351,6 +360,41 @@
       transition: none !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/*
+ * Forced colours drop fills and box shadows, and with them every edge and choice drawn that way.
+ * Outside the layers, so that no utility wins over these.
+ */
+@media (forced-colors: active) {
+  button:not([role='tab'], :focus-visible),
+  a[data-button]:not(:focus-visible) {
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
+  }
+
+  [aria-pressed='true'],
+  [aria-selected='true'],
+  [aria-current='page'],
+  label:has(input:checked) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+
+    * {
+      color: inherit;
+    }
+  }
+
+  /* The app's ink may be unseen on the system's ground. */
+  :focus-visible,
+  label:has(:focus-visible) {
+    outline-color: CanvasText;
+  }
+
+  :is(input:not([type='radio'], [type='checkbox']), select, textarea, button):focus-visible {
+    outline: 3px solid Highlight;
   }
 }
 

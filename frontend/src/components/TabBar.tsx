@@ -75,6 +75,7 @@ export function TabBarView({ pathname, badge }: TabBarViewProps) {
   const active = activeHref(pathname);
   return (
     <nav
+      data-tab-bar
       aria-label={t('nav.label')}
       className="sticky bottom-0 mt-auto grid grid-cols-5 border-t border-line bg-bar px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-180"
     >

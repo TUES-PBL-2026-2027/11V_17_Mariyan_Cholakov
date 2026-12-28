@@ -112,6 +112,7 @@ export function Button(props: ButtonProps) {
   const link = {
     href: props.href,
     className: classesFor(props),
+    'data-button': true,
     'aria-label': props.label,
     children: props.children,
   };

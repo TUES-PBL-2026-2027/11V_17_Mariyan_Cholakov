@@ -125,7 +125,6 @@ export function MatchCard({ placed, context }: { placed: Placed; context: CardCo
   return (
     <Link
       href={`/tournaments/${context.tournamentId}/matches/${match.id}`}
-      aria-label={cardName(placed, context)}
       data-mine={isMine || undefined}
       data-live={match.live || undefined}
       className={cx(
@@ -134,10 +133,14 @@ export function MatchCard({ placed, context }: { placed: Placed; context: CardCo
         match.live ? 'ring-2 ring-ink' : isMine && 'ring-[1.5px] ring-btn',
       )}
     >
-      {places.map((place, side) => (
-        <PlayerLine key={side} side={side as 0 | 1} {...{ place, match, context }} />
-      ))}
-      <Footer match={match} withDay={context.withDay} />
+      {/* One sentence to hear; the grid of numbers is for the eye. */}
+      <span className="sr-only">{cardName(placed, context)}</span>
+      <span aria-hidden="true" className="block">
+        {places.map((place, side) => (
+          <PlayerLine key={side} side={side as 0 | 1} {...{ place, match, context }} />
+        ))}
+        <Footer match={match} withDay={context.withDay} />
+      </span>
     </Link>
   );
 }

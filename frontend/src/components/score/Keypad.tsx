@@ -10,7 +10,7 @@ interface KeypadProps {
   onDigit: (digit: number) => void;
 }
 
-/** One line whatever the name, so that the keys never move; the set is never cut off. */
+/** One line unless the text is very large, so that the keys do not move; the set is never cut. */
 function CellLabel({ id, name, number }: { id: string; name: string; number: number }) {
   return (
     <>
@@ -18,7 +18,7 @@ function CellLabel({ id, name, number }: { id: string; name: string; number: num
         {t('score.keypad', { name, number })}
       </p>
       <p aria-hidden="true" className="flex gap-1 text-secondary font-[650] whitespace-nowrap">
-        <span className="min-w-0 truncate">{name}</span>
+        <span className="min-w-0 truncate @max-[14em]:whitespace-normal">{name}</span>
         <span>{t('score.keypadSet', { number })}</span>
       </p>
     </>
@@ -32,7 +32,7 @@ export function Keypad({ name, number, onDigit }: KeypadProps) {
     <div
       role="group"
       aria-labelledby={labelId}
-      className="mx-4 mt-5 grid grid-cols-[minmax(0,1fr)] gap-2"
+      className="@container mx-4 mt-5 grid grid-cols-[minmax(0,1fr)] gap-2"
     >
       <CellLabel id={labelId} name={name} number={number} />
       <div className="grid grid-cols-4 gap-2">

@@ -87,7 +87,7 @@
   },
   "games": {
     "title": "Games",
-    "profile": "Your profile",
+    "profile": "{initials}, your profile",
     "loading": "Loading games",
     "levels": "{min}–{max}",
     "distance": "{km} km",

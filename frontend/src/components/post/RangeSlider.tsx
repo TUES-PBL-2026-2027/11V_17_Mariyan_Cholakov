@@ -48,7 +48,7 @@ function Track({ levelMin, levelMax }: Levels) {
       <span className="absolute inset-0 rounded-[3px] bg-line" />
       <span
         style={{ left: percent(from), width: percent(positionOf(levelMax) - from) }}
-        className="absolute inset-y-0 rounded-[3px] bg-btn"
+        className="absolute inset-y-0 rounded-[3px] bg-btn forced-colors:bg-[CanvasText]"
       />
     </span>
   );

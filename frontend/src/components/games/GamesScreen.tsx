@@ -14,6 +14,7 @@ import {
   toFeedFilter,
   type FeedFilters,
 } from '@/lib/feed-filters';
+import { initials } from '@/lib/initials';
 import { t } from '@/lib/messages';
 import { FilterBar } from './FilterBar';
 import { GameFeed } from './GameFeed';
@@ -21,8 +22,13 @@ import { NoGames } from './NoGames';
 
 function ProfileLink() {
   const { displayName } = useAccount();
+  // The name starts with what is seen in the circle, so that saying it works.
   return (
-    <Link href="/me" aria-label={t('games.profile')} className="grid size-11 place-items-center">
+    <Link
+      href="/me"
+      aria-label={t('games.profile', { initials: initials(displayName) })}
+      className="grid size-11 place-items-center"
+    >
       <Avatar name={displayName} tone="header" />
     </Link>
   );

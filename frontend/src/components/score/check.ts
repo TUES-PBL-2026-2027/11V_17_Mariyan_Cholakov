@@ -13,6 +13,8 @@ export interface Problem {
 export const cellPlace = (set: number, side: Side) => `cell-${set}-${side}`;
 export const pointsPlace = (set: number) => `points-${set}`;
 export const MATCH_POINTS_PLACE = 'match-points';
+/** The id of the sentence that says what is wrong, for the field it is about. */
+export const SCORE_ERROR_ID = 'score-error';
 export const WINNER_PLACE = 'match-winner';
 export const PARTNER_PLACE = 'partner';
 

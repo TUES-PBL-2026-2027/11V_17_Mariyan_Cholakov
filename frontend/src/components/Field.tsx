@@ -13,6 +13,8 @@ export interface FieldProps {
   note?: string;
   hint?: string;
   error?: string;
+  /** The id of an error about this field that is shown elsewhere, such as beside the button. */
+  errorElsewhere?: string;
   /** For a field that a heading above already names for the eye. */
   isLabelHidden?: boolean;
 }
@@ -69,13 +71,16 @@ function Label({ controlId, labelId, noteId, label, note, isHidden }: LabelProps
 }
 
 export function Field(props: Props) {
-  const { label, note, hint, error, isLabelHidden: isHidden, children } = props;
+  const { label, note, hint, error, errorElsewhere, isLabelHidden: isHidden, children } = props;
   const { controlId, labelId, noteId, hintId, errorId } = useFieldIds(props);
-  const ring = error ? 'ring-[1.5px] ring-error' : 'ring-1 ring-line focus-visible:ring-green';
+  const isInvalid = Boolean(error || errorElsewhere);
+  const ring = isInvalid
+    ? 'ring-[1.5px] ring-error focus-visible:ring-[3px]'
+    : 'ring-1 ring-line focus-visible:ring-green';
   const control: FieldControl = {
     id: controlId,
-    'aria-invalid': error ? true : undefined,
-    'aria-describedby': cx(noteId, hintId, errorId) || undefined,
+    'aria-invalid': isInvalid || undefined,
+    'aria-describedby': cx(noteId, hintId, errorId, errorElsewhere) || undefined,
     className: cx(CONTROL_CLASSES, ring),
   };
   return (

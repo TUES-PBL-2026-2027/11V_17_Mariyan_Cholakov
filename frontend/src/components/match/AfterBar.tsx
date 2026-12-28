@@ -27,7 +27,7 @@ export function AfterBar({ hasChanged, tournament }: AfterBarProps) {
           </>
         ) : (
           <Button href={`/tournaments/${tournament.id}`} size="large" isPinned>
-            <span className="line-clamp-2 wrap-anywhere">
+            <span className="line-clamp-2 wrap-anywhere @max-[14em]:line-clamp-none">
               {t('match.toTournament', { name: tournament.name })}
             </span>
           </Button>

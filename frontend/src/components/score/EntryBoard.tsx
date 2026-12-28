@@ -38,6 +38,7 @@ export function EntryBoard({ form, names, avatars }: EntryBoardProps) {
     place: cellPlace(set, side),
     isSelected: draft.selected.set === set && draft.selected.side === side,
     isRefused: failure?.refused === set,
+    isInError: failure?.refused === set || failure?.place === cellPlace(set, side),
     onSelect: () => select({ set, side }),
   });
   return <Scoreboard names={names} avatars={avatars} columns={columns} entry={entry} />;
