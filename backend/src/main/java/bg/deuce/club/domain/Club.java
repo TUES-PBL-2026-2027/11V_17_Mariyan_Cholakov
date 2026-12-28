@@ -22,6 +22,9 @@ public class Club extends BaseEntity {
   @Column(name = "clickplay_url")
   private String clickplayUrl;
 
+  @Column(name = "website_url")
+  private String websiteUrl;
+
   // Lazy, and null for clubs whose district is not verified yet.
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "district_id")
@@ -44,6 +47,10 @@ public class Club extends BaseEntity {
 
   public String getClickplayUrl() {
     return clickplayUrl;
+  }
+
+  public String getWebsiteUrl() {
+    return websiteUrl;
   }
 
   public District getDistrict() {

@@ -19,6 +19,7 @@ class ClubSeedTest {
 
   private static final int CLUB_COUNT = 20;
   private static final int CLUBS_WITHOUT_DISTRICT = 6;
+  private static final int CLUBS_WITH_WEBSITE = 11;
   // A box around Sofia, same as for the districts.
   private static final double MIN_LAT = 42.5;
   private static final double MAX_LAT = 42.9;
@@ -42,6 +43,13 @@ class ClubSeedTest {
   void seededClubs_haveNoDistrictOnlyWhereUnverified() {
     assertThat(count("SELECT count(*) FROM clubs WHERE district_id IS NULL"))
         .isEqualTo(CLUBS_WITHOUT_DISTRICT);
+  }
+
+  // An update by a name that matched nothing would leave one short.
+  @Test
+  void seededClubs_haveAWebsiteOnlyWhereOneIsKnown() {
+    assertThat(count("SELECT count(*) FROM clubs WHERE website_url IS NOT NULL"))
+        .isEqualTo(CLUBS_WITH_WEBSITE);
   }
 
   @Test

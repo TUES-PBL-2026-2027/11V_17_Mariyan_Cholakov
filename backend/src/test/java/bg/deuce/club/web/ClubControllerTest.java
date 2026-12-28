@@ -69,6 +69,22 @@ class ClubControllerTest {
   }
 
   @Test
+  void list_noFilter_givesTheWebsiteWhereKnown() {
+    MvcTestResult response = get("/api/clubs");
+
+    assertThat(response)
+        .bodyJson()
+        .extractingPath("$[?(@.name == '15/40')].websiteUrl")
+        .asArray()
+        .containsExactly("https://tennisclub15-40.com/");
+    assertThat(response)
+        .bodyJson()
+        .extractingPath("$[?(@.name == 'ТК 1882')].websiteUrl")
+        .asArray()
+        .containsExactly((Object) null);
+  }
+
+  @Test
   void list_filterBySlatina_returnsOnlyItsClubs() {
     long slatinaId = districtId("Слатина");
 

@@ -61,6 +61,7 @@ Parts 0–10 are the core and are not dropped. If time runs short, the bonus goe
 - `V5__ratings.sql`: when a profile is created, a `ratings` row is seeded from the self-rated NTRP (provisional).
 - `PUT /api/me/profile` (NTRP 2.5–5.0 in steps of 0.5, birth year, district) creates the profile on the first call and updates it later; the rating is seeded only on the first call, so editing the NTRP never resets it. `GET /api/me/profile` returns it (404 until it exists).
 - `GET /api/districts`, `GET /api/clubs?districtId=`.
+- `V19__club_websites.sql`: `website_url`, a club's own site or booking page, null when unknown; the clubs list returns it as `websiteUrl` next to `clickplayUrl`.
 - Starting rating: `rating = 1500 + (ntrp − 3.5) × 300`, RD 350, volatility 0.06 (2.5 → 1200, 3.5 → 1500, 5.0 → 1950).
 
 **Tests:** NTRP 5.5 and 3.3 are refused; the starting rating matches the NTRP mapping; a second PUT updates the profile but leaves the single rating row unchanged.
@@ -194,14 +195,14 @@ Singles only, inside a group. A group admin organises one; the group's members e
 **Life of a tournament:** `OPEN` (members enter and withdraw) → `RUNNING` (the draw is made) → `FINISHED` (every match is decided). The schema's `DRAFT` is dropped: nothing would use it.
 
 - **Who may do what:** any admin of the group creates, draws, moves matches, gives walkovers and deletes. Members and entrants see it; everyone else gets the same 404 as for a missing one. Entering needs a profile and group membership.
-- **Size:** single elimination 3–32 players, round robin 3–8.
+- **Size:** single elimination 3–32 players, round robin 3–8. Entering a full tournament and drawing one with too few are both 409.
 - **Seeding:** by rating, highest first; equal ratings by who entered first. Fixed when the draw is made.
 - **Strategy:** `TournamentFormat.generate(seededEntries)` returns the pairings without times; `SingleElimination` and `RoundRobin` implement it and Spring collects them by format.
   - Single elimination: seeds 1 and 2 can meet only in the final, 1–4 only from the semifinals. With no power of two, the top seeds skip the first round: they stand in the second round at once, and no match row is made for a bye.
   - Round robin: everyone plays everyone once, by the circle method, nobody twice in one round.
-- **Schedule:** the draw takes the number of courts (1–8), the time of the first match and the match length (60, 90 or 120 minutes). `MatchScheduler` gives every match a court and a time: no court twice at once, no player twice at once, and a match only after those that feed it. What would end after 22:00 goes on the next day at the same first time. Sofia time.
-- An admin can move a match that is not decided to another court or time. The `EXCLUDE` constraint refuses a taken court (409); Java refuses a time when one of its players already plays in this tournament, or one before a feeding match ends or after the next one starts.
-- **Results:** either player enters the score of a match whose two players are known. It becomes a `Match` with source `TOURNAMENT` and then lives by the same rules as any other: confirm, dispute, 48 hours. It counts for ratings. The tournament moves on only when the match counts.
+- **Schedule:** the draw takes the number of courts (1–8), the time of the first match and the match length (60, 90 or 120 minutes). `MatchScheduler` gives every match a court and a time: no court twice at once, no player twice at once, and a match only after those that feed it. What would end after 22:00 goes on the next day at the same first time. Sofia time. A first match that would itself end after 22:00 is refused (400).
+- An admin can move a match that is not decided to another court or time. The `EXCLUDE` constraint refuses a taken court (409); Java refuses a time when one of its players already plays in this tournament, or one before a feeding match ends or after the next one starts. A walked-over match holds back neither. Court names that differ only in case or outer spaces are one court. Moving a match to a new time in the past is a 400; the court of a match that has started can still be changed.
+- **Results:** either player enters the score of a match whose two players are known. It becomes a `Match` with source `TOURNAMENT` and then lives by the same rules as any other: confirm, dispute, 48 hours. It counts for ratings. The tournament moves on only when the match counts. The score may be entered before the scheduled time; the match then counts as played when it was entered.
 - **Observer:** `TournamentProgress` listens for `MatchConfirmedEvent` (puts the winner in the next match, finishes the tournament after the last) and `MatchVoidedEvent` (frees the match, so its score can be entered again). It runs in the same transaction, so a match never counts without the tournament moving on. `match` never imports `tournament`.
 - **Walkover:** when a match can't be played, an admin says who goes through. No score, no rating change, no mark on anyone's profile. Not possible while a score waits for an answer. `winner_id` on the tournament match holds the winner either way.
 - **A score nobody answers:** an admin of the group can confirm it, so a tournament day does not stand still for 48 hours. Not a score they entered themselves, and not a disputed one: the two players settle that as always, and a voided match can be entered again or given as a walkover.
@@ -215,8 +216,9 @@ Singles only, inside a group. A group admin organises one; the group's members e
 |---|---|
 | `POST /api/groups/{groupId}/tournaments` | create: `name`, `format`, `startsOn` → 201, details |
 | `GET /api/groups/{groupId}/tournaments` | the group's tournaments, newest first: id, name, format, status, startsOn, entrantCount, entered, winner |
-| `GET /api/tournaments/{id}` | details: the above plus `groupId`, `canManage`, `canEnter`, entrants (`userId`, `displayName`, `rating`, `provisional`, `seed`) |
+| `GET /api/tournaments/{id}` | details: the above plus `groupId`, `canManage`, `canEnter`, `canDelete` (an admin, and no match is decided or has a score waiting), `full` (`OPEN` and at the format's maximum), entrants (`userId`, `displayName`, `rating`, `provisional`, `seed`) |
 | `DELETE /api/tournaments/{id}` | 204 |
+| `GET /api/matches/{matchId}/tournament` | the tournament of a tournament match: `id`, `name`; 404 for any other match, a voided one, or a caller who may not see the tournament |
 | `POST` / `DELETE /api/tournaments/{id}/entries` | enter / withdraw yourself, while `OPEN` → details |
 | `POST /api/tournaments/{id}/draw` | `courts`, `firstMatchAt` (`HH:mm`), `matchMinutes` → bracket |
 | `GET /api/tournaments/{id}/bracket` | rounds with their matches, and `standings` for a round robin (null otherwise) |
@@ -225,7 +227,7 @@ Singles only, inside a group. A group admin organises one; the group's members e
 | `POST /api/tournaments/{id}/matches/{matchId}/confirm` | an admin confirms a waiting score → bracket |
 | `POST /api/tournaments/{id}/matches/{matchId}/result` | `sets`, the caller's side first → 201, the same match details as for a game's result |
 
-A match in the bracket: `id`, `round`, `position`, `player1` and `player2` (`userId`, `displayName`, `seed`; null until known), `feeders` (the ids of the matches that decide them), `courtLabel`, `startsAt`, `endsAt`, `matchId` (the entered score, if any), `matchStatus`, `sets` (from player 1's side), `winnerId`, `walkover`, `live` (its time is now and it has no score), and for the caller `canEnterResult`, `canConfirm`, `canGiveWalkover` and `canMove`. A round has its number and a `name`: `FINAL`, `SEMIFINALS`, `QUARTERFINALS` or `ROUND`. The bracket also has `myNextMatchId`: the caller's earliest match that is not decided.
+A match in the bracket: `id`, `round`, `position`, `player1` and `player2` (`userId`, `displayName`, `seed`; null until known), `feeders` (the ids of the matches that decide them), `courtLabel`, `startsAt`, `endsAt`, `matchId` (the entered score, if any), `matchStatus`, `sets` (from player 1's side), `winnerId`, `walkover`, `live` (its time is now and it has no score), and for the caller `canEnterResult`, `canConfirm`, `canGiveWalkover`, `canMove` and `canOpenScore` (there is a score and the caller may read that match: its players and the members of its group). A round has its number and a `name`: `FINAL`, `SEMIFINALS`, `QUARTERFINALS` or `ROUND`. The bracket also has `myNextMatchId`: the caller's earliest match that is not decided.
 
 **Tests:** both formats for every size (each entrant appears, seeds kept apart, byes); the scheduler for every size and 1–8 courts; the database refusing a court clash; two admins drawing at once; a whole elimination and a whole round robin to the end over HTTP; a voided match entered again; a walkover; a non-member's 404.
 
