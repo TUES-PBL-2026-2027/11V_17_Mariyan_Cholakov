@@ -3,6 +3,11 @@
 /* Set by the script in the head when this device holds a token. */
 @custom-variant session-stored (&:where([data-session='stored'] *));
 
+:root {
+  /* The tab bar is this tall, and whatever sticks above it has to know. */
+  --tab-bar-height: 4.5rem;
+}
+
 /* Repeated on [data-theme='light'] for the screens that never turn dark. */
 :root,
 [data-theme='light'] {

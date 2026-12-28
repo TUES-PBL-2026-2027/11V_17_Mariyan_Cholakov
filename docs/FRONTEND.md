@@ -172,6 +172,9 @@ These are in the mocks and are not built:
 | Post a game | a game longer than an hour (the mock shows 18:00 – 19:30) | the backend's limit is one hour |
 | Choose club | nearest first with distances, Click&Play links | clubs come grouped by district, the API has no distance here and no club has a booking link yet |
 | Rankings, group leaderboard | each player's district and last rating change | not needed for the core loop |
+| Rankings | the "All time" filter | there are no seasons, so there is nothing to choose |
+| Rankings | the age filter on District and Group | the API ranks by one scope at a time, so it is only on City |
+| Rankings | jumping to the top ("Top 33") | the list starts at the top, and your own row is pinned instead |
 | Group players | each player's rating and games played | the member list has no ratings or counts |
 | Add a past result | a doubles result | doubles don't change ratings, which is what a past result is for |
 | My groups | your rank and new games on each row | the list does not give them, and a request per group is too much |

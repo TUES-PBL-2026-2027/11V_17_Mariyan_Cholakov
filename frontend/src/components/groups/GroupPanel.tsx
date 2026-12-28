@@ -17,5 +17,5 @@ export function GroupPanel({ tab, state }: { tab: GroupTab; state: GroupState })
     return <GameFeed toRequest={() => ({ groupId: id })} empty={<NoGames />} />;
   }
   if (tab === 'players') return <PlayersTab state={state} />;
-  return <RankingBoard scope="group" rankingKey={id} onMissing={state.reload} />;
+  return <RankingBoard scope="group" rankingKey={id} isMember onMissing={state.reload} />;
 }

@@ -34,7 +34,7 @@ export function hasLevelFilter({ levelMin, levelMax }: FeedFilters): boolean {
   return levelMin !== NTRP_MIN || levelMax !== NTRP_MAX;
 }
 
-function oneOf<Value>(choices: readonly Value[], text: string | null): Value | null {
+export function oneOf<Value>(choices: readonly Value[], text: string | null): Value | null {
   return choices.find((choice) => String(choice) === text) ?? null;
 }
 

@@ -387,6 +387,18 @@
     "close": "Close"
   },
   "ranking": {
+    "title": "Rankings",
+    "scopes": "Leaderboards",
+    "city": "City",
+    "district": "District",
+    "group": "Group",
+    "age": "Age",
+    "allAges": "All ages",
+    "fromAge": "{age}+",
+    "yourPlace": "Your place",
+    "noGroupsTitle": "No groups yet",
+    "noGroupsText": "Every group has its own leaderboard.",
+    "toGroups": "Go to groups",
     "loading": "Loading the leaderboard",
     "more": "Show more",
     "end": "That's everyone.",

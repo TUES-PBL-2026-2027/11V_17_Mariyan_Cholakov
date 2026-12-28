@@ -50,7 +50,7 @@ function TabLink({ tab, isActive, badgeLabel }: TabLinkProps) {
       href={tab.href}
       aria-current={isActive ? 'page' : undefined}
       className={cx(
-        'relative flex min-h-15 flex-col items-center gap-[3px] pt-[9px] pb-1.5 text-label tracking-[0.01em]',
+        'relative flex min-h-(--tab-bar-height) flex-col items-center gap-[3px] pt-[9px] pb-1.5 text-label tracking-[0.01em]',
         isActive ? 'font-bold text-green' : 'font-semibold text-ink-2',
       )}
     >
