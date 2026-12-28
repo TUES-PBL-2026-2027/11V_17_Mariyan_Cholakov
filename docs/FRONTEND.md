@@ -150,6 +150,16 @@ Built so far (the accessibility pass, the real-phone check and the core-loop tes
 
 - Tournament page with the draw, entries and court times. Only if the backend bonus is built.
 
+Built:
+
+- **In a group:** a Tournaments tab with name, format, date, status, players, whether you entered and the winner. An admin creates one at `/groups/{id}/tournaments/new`.
+- **Tournament page** (`/tournaments/{id}`): while open, who entered with their ratings, Enter or Withdraw (or that it is full), and for an admin the draw. Deleting shows whenever the API allows it, drawn or not. Once drawn: tabs Draw, Schedule and Players, a "Your next match" card and the winner. A knockout is a bracket scrolled sideways, where byes leave their gap; a round robin is the table and the matches by round.
+- **A match** (`/tournaments/{id}/matches/{matchId}`): the players enter the score with the same scoreboard and keypad as for a game. An entered score links to the match screen for whoever may read it, which is where it is confirmed or disputed. An admin confirms a waiting score, gives a walkover or moves the match; a refusal stays on the screen even when the button it belongs to is gone. Every action shows only when the API's flag allows it, and an action that removes its own control moves focus to the page title.
+- **Elsewhere:** the two tournament notifications lead to the tournament, and tournament matches are marked on the match page, in Me and among the scores waiting in My games. A confirmed tournament score leads to its tournament instead of a rematch.
+- Nothing updates live: a screen reads again after an action and when the app is focused.
+
+**Tests:** a knockout from creating it to its winner, a round robin with a moved match and a walkover, and every part at 320px.
+
 ---
 
 ## Differences from the mocks
@@ -197,6 +207,14 @@ These are in the mocks and are not built:
 | Notifications | a new rank and a group invite | the backend sends no such notifications |
 | Install (`manifest`) | a dark opening screen for a player who chose dark | a manifest has one colour, and the theme is kept on the device, so the installed app opens on the light ground |
 
+| Tournament | sharing the tournament | the existing share button is made for a game's link, and a tournament page needs a session |
+| Tournament | "Live · set 2" | the API knows that a match's time is now, not its score in progress, so it says "Live" |
+| Tournament | "~14:00" | every drawn match has one time, which an admin can change |
+| Tournament | "Next on court" under the draw | the Schedule tab lists every match by day and time |
+| Tournament | "Stefan K. / Boris A." in an empty place | it says "Winner of Stefan Kirov / Boris Angelov", or the match's name while its players are unknown |
+| Tournament match | a voided score | the tournament drops it and takes a new score; the voided one stays on its own match page |
+| Player | marking tournament matches in the head-to-head | the list does not say where a match came from |
+
 ---
 
 ## Progress
@@ -216,4 +234,4 @@ These are in the mocks and are not built:
 | 10 My games and player page | ☑ |
 | 11 Notifications | ☑ |
 | 12 PWA and hardening | ☐ |
-| B Tournaments | ☐ |
+| B Tournaments | ☑ |

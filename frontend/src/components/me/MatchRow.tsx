@@ -56,6 +56,9 @@ export function MatchRow({ match, playerId, entry, isNewestRated }: MatchRowProp
           {match.format === 'DOUBLES' && (
             <span className="ml-auto text-secondary text-ink-2">{t('me.doubles')}</span>
           )}
+          {match.source === 'TOURNAMENT' && (
+            <span className="ml-auto text-secondary text-ink-2">{t('me.tournament')}</span>
+          )}
           {entry && <Change entry={entry} isNewest={isNewestRated} />}
         </span>
       </Link>

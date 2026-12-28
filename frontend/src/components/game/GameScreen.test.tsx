@@ -37,7 +37,14 @@ const PROFILE = {
   districtId: 2,
   districtName: 'Лозенец',
 };
-const CLUB = { id: 7, name: 'Borovo', address: 'Borovo 1', clickplayUrl: null, districtId: 2 };
+const CLUB = {
+  id: 7,
+  name: 'Borovo',
+  address: 'Borovo 1',
+  clickplayUrl: null,
+  websiteUrl: null,
+  districtId: 2,
+};
 
 function player(userId: number, more: Partial<Player> = {}): Player {
   return {
@@ -400,5 +407,43 @@ describe("the score of a started game, in its player's bar", () => {
     await loaded();
 
     expect(getGameResult).not.toHaveBeenCalled();
+  });
+});
+
+describe('the link to the club', () => {
+  const show = async (club: object) => {
+    vi.mocked(listClubs).mockResolvedValue([{ ...CLUB, ...club }]);
+    vi.mocked(getGame).mockResolvedValue(game());
+    vi.mocked(getGameResult).mockResolvedValue({ matchId: null, canEnterResult: false });
+    render(
+      <PlayerProvider player={{ account: ACCOUNT, profile: PROFILE }}>
+        <GameScreen id="5" />
+      </PlayerProvider>,
+    );
+    await screen.findByText(CLUB.address);
+  };
+  const booking = 'https://clickplay.example/borovo';
+  const own = 'https://borovo.example';
+
+  it('books on Click&Play where the club is there', async () => {
+    await show({ clickplayUrl: booking, websiteUrl: own });
+
+    expect(screen.getByRole('link', { name: 'Book on Click&Play' })).toHaveAttribute(
+      'href',
+      booking,
+    );
+    expect(screen.queryByRole('link', { name: 'Club website' })).not.toBeInTheDocument();
+  });
+
+  it('leads to the club site otherwise', async () => {
+    await show({ clickplayUrl: null, websiteUrl: own });
+
+    expect(screen.getByRole('link', { name: 'Club website' })).toHaveAttribute('href', own);
+  });
+
+  it('has no link with neither', async () => {
+    await show({ clickplayUrl: null });
+
+    expect(screen.queryByRole('link', { name: /Click&Play|Club website/ })).not.toBeInTheDocument();
   });
 });

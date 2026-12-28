@@ -1,4 +1,4 @@
-import { ApiError, getGame, getMatch } from '@/lib/api';
+import { ApiError, getGame, getMatch, getMatchTournament, type MatchDetails } from '@/lib/api';
 import type { LoadedMatch } from './MatchView';
 
 async function readClub(gameId: number | null): Promise<string | null> {
@@ -12,7 +12,17 @@ async function readClub(gameId: number | null): Promise<string | null> {
   return game?.clubName ?? null;
 }
 
+async function readTournamentLink({ id, source }: MatchDetails) {
+  if (source !== 'TOURNAMENT') return null;
+  // Only a link: without an answer the screen goes without it.
+  return getMatchTournament(id).catch(() => null);
+}
+
 export async function readMatch(id: number): Promise<LoadedMatch> {
   const match = await getMatch(id);
-  return { match, club: await readClub(match.gamePostId) };
+  const [club, tournament] = await Promise.all([
+    readClub(match.gamePostId),
+    readTournamentLink(match),
+  ]);
+  return { match, club, tournament };
 }

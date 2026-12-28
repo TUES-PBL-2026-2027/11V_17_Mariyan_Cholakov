@@ -46,6 +46,7 @@ const club = (id: number, name: string, districtId: number | null, address = 'ul
   districtId,
   address,
   clickplayUrl: null,
+  websiteUrl: null,
 });
 const CLUBS = [
   club(10, 'Zenit', 1),

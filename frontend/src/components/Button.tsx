@@ -30,6 +30,8 @@ interface CommonProps {
 interface ActionProps extends CommonProps {
   href?: never;
   type?: 'button' | 'submit';
+  /** The id of the form that a button outside it submits. */
+  form?: string;
   onClick?: () => void;
   disabled?: boolean;
   isPending?: boolean;
@@ -44,6 +46,7 @@ interface LinkProps extends CommonProps {
   /** Takes this screen's place in the history. */
   isReplace?: boolean;
   type?: never;
+  form?: never;
   onClick?: never;
   disabled?: never;
   isPending?: never;
@@ -69,11 +72,12 @@ function block(event: MouseEvent) {
 }
 
 function ActionButton(props: ActionProps) {
-  const { type = 'button', onClick, disabled, isPending, label, children } = props;
+  const { type = 'button', form, onClick, disabled, isPending, label, children } = props;
   return (
     <>
       <button
         type={type}
+        form={form}
         className={classesFor(props)}
         disabled={disabled}
         aria-label={label}

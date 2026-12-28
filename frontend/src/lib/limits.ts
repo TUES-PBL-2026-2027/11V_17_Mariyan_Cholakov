@@ -37,3 +37,9 @@ export const RESULT_ENTRY_DAYS = 7;
 export const PAST_RESULT_DAYS_BACK = 364;
 /** How long a score waits for an answer before it counts; only for saying so. */
 export const AUTO_CONFIRM_HOURS = 48;
+
+/** What the backend takes for a tournament and its draw, for the fields that ask for them. */
+export const TOURNAMENT_NAME_MAX_LENGTH = 80;
+export const COURT_LABEL_MAX_LENGTH = 30;
+export const COURT_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8];
+export const MATCH_LENGTHS = [60, 90, 120];

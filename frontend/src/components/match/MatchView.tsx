@@ -6,7 +6,7 @@ import { winText } from '@/components/score/names';
 import { orient, type Oriented } from '@/components/score/orient';
 import { Scoreboard } from '@/components/score/Scoreboard';
 import { WinLine } from '@/components/score/WinLine';
-import type { MatchDetails } from '@/lib/api';
+import type { MatchDetails, TournamentLink } from '@/lib/api';
 import { backTarget } from '@/lib/back-target';
 import { t } from '@/lib/messages';
 import { AfterBar } from './AfterBar';
@@ -23,6 +23,8 @@ export interface LoadedMatch {
   match: MatchDetails;
   /** Null where there is no game, or it is not the viewer's to read. */
   club: string | null;
+  /** Null unless it is a tournament match whose tournament the server names. */
+  tournament: TournamentLink | null;
 }
 
 interface MatchViewProps extends LoadedMatch {
@@ -133,7 +135,7 @@ function answeringOf(match: MatchDetails, viewerId: number): Answering | null {
 }
 
 export function MatchView({ show, ...loaded }: MatchViewProps) {
-  const { match, club } = loaded;
+  const { match, club, tournament } = loaded;
   const { id } = useAccount();
   const [firstStatus] = useState(match.status);
   const [isOvertaken, setOvertaken] = useState(false);
@@ -143,7 +145,8 @@ export function MatchView({ show, ...loaded }: MatchViewProps) {
   const answering = answeringOf(match, id);
   const isPlayer = orient(match, id).isPlayer;
   const isRated = isPlayer && counts(match) && match.format === 'SINGLES';
-  const sub = isRated ? t('match.countsForYou') : dateText(match, club);
+  const line = isRated ? t('match.countsForYou') : dateText(match, club);
+  const sub = match.source === 'TOURNAMENT' ? t('match.tournament', { line }) : line;
   const notice = isOvertaken ? overtakenText(match, firstStatus === 'DISPUTED') : null;
   // An answer that goes through leaves nothing to say about an earlier one that did not.
   const showAnswered = (next: MatchDetails) => {
@@ -168,7 +171,9 @@ export function MatchView({ show, ...loaded }: MatchViewProps) {
       </main>
       {match.canAnswer && <ConfirmBar match={match} {...answered} />}
       {answering && <AnswerActions {...answering} {...answered} />}
-      {isPlayer && counts(match) && <AfterBar hasChanged={hasChanged} />}
+      {isPlayer && counts(match) && (match.source !== 'TOURNAMENT' || tournament) && (
+        <AfterBar hasChanged={hasChanged} tournament={tournament} />
+      )}
     </>
   );
 }

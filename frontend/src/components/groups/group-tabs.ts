@@ -1,6 +1,6 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-export const GROUP_TABS = ['leaderboard', 'games', 'players'] as const;
+export const GROUP_TABS = ['leaderboard', 'games', 'players', 'tournaments'] as const;
 
 export type GroupTab = (typeof GROUP_TABS)[number];
 
@@ -8,6 +8,7 @@ export const TAB_LABELS = {
   leaderboard: 'group.leaderboard',
   games: 'group.games',
   players: 'group.members',
+  tournaments: 'group.tournaments',
 } as const;
 
 /**

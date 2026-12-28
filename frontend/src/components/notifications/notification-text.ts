@@ -17,7 +17,7 @@ export interface Described {
 
 interface Kind {
   icon: IconName;
-  about: 'gameId' | 'matchId';
+  about: 'gameId' | 'matchId' | 'tournamentId';
   /** The sentence with {name} in it. */
   named?: MessageKey;
   unnamed: MessageKey;
@@ -84,9 +84,19 @@ const KINDS = new Map<string, Kind>([
     },
   ],
   ['MATCH_VOIDED', { icon: 'flag', about: 'matchId', unnamed: 'notifications.voided' }],
+  ['TOURNAMENT_DRAWN', { icon: 'calendar', about: 'tournamentId', unnamed: 'notifications.drawn' }],
+  [
+    'TOURNAMENT_MATCH',
+    {
+      icon: 'court',
+      about: 'tournamentId',
+      named: 'notifications.nextMatch',
+      unnamed: 'notifications.nextMatchSet',
+    },
+  ],
 ]);
 
-const PATHS = { gameId: '/games', matchId: '/matches' };
+const PATHS = { gameId: '/games', matchId: '/matches', tournamentId: '/tournaments' };
 
 function sentence(kind: Kind, { payload, actorName }: Notification) {
   const alone = (key: MessageKey) => ({ name: null, before: t(key), after: '' });

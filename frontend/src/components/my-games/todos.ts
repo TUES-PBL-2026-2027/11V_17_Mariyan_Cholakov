@@ -20,11 +20,18 @@ const lineOf = (names: string, startsAt: string): string =>
 
 type Answer = 'confirm' | 'settle';
 
+function answerTitle({ source }: MatchDetails, answer: Answer) {
+  if (source !== 'TOURNAMENT') {
+    return answer === 'confirm' ? 'myGames.toConfirm' : 'myGames.toSettle';
+  }
+  return answer === 'confirm' ? 'myGames.toConfirmTournament' : 'myGames.toSettleTournament';
+}
+
 function answerTodo(match: MatchDetails, viewerId: number, answer: Answer): Todo {
   const opponents = orient(match, viewerId).sides[1].map((player) => player.displayName);
   return {
     id: `match-${match.id}`,
-    title: t(answer === 'confirm' ? 'myGames.toConfirm' : 'myGames.toSettle'),
+    title: t(answerTitle(match, answer)),
     line: lineOf(t('myGames.vs', { names: team(opponents).name }), match.playedAt),
     action: t(answer === 'confirm' ? 'myGames.confirm' : 'myGames.answer'),
     href: `/matches/${match.id}`,

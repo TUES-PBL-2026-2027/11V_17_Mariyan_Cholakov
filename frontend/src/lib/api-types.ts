@@ -46,6 +46,8 @@ export interface ClubSummary {
   name: string;
   address: string;
   clickplayUrl: string | null;
+  /** The club's own site. */
+  websiteUrl: string | null;
   districtId: number | null;
 }
 
@@ -414,12 +416,16 @@ export type NotificationKind =
   | 'SCORE_TO_CONFIRM'
   | 'SCORE_DISPUTED'
   | 'DISPUTE_SETTLED'
-  | 'MATCH_VOIDED';
+  | 'MATCH_VOIDED'
+  | 'TOURNAMENT_DRAWN'
+  | 'TOURNAMENT_MATCH';
 
 /** What a notification is about, by id. A kind carries only the ids that belong to it. */
 export interface NotificationPayload {
   gameId?: number;
   matchId?: number;
+  tournamentId?: number;
+  opponentId?: number;
   /** Missing when the game was cancelled because its group was deleted. */
   cancelledById?: number;
   /** Missing when a proposed score counted because nobody answered it in time. */
@@ -450,4 +456,131 @@ export interface NotificationPage {
   size: number;
   hasNext: boolean;
   unreadCount: number;
+}
+
+export type TournamentFormat = 'SINGLE_ELIMINATION' | 'ROUND_ROBIN';
+
+export type TournamentStatus = 'OPEN' | 'RUNNING' | 'FINISHED';
+
+/** A tournament in a group's list. The winner is null until it is finished. */
+export interface TournamentSummary {
+  id: number;
+  name: string;
+  format: TournamentFormat;
+  status: TournamentStatus;
+  /** A day such as "2026-11-24", with no time. */
+  startsOn: string;
+  entrantCount: number;
+  entered: boolean;
+  winner: PlayerName | null;
+}
+
+/** An entrant with their current rating; the seed is null until the draw is made. */
+export interface Entrant {
+  userId: number;
+  displayName: string;
+  rating: number;
+  provisional: boolean;
+  seed: number | null;
+}
+
+/** A tournament as one viewer sees it. */
+export interface TournamentDetails extends TournamentSummary {
+  groupId: number;
+  canManage: boolean;
+  canEnter: boolean;
+  canDelete: boolean;
+  /** No more players can enter. */
+  full: boolean;
+  /** In seed order once drawn; until then in the order they entered. */
+  entrants: Entrant[];
+}
+
+export interface TournamentLink {
+  id: number;
+  name: string;
+}
+
+export interface BracketPlayer {
+  userId: number;
+  displayName: string;
+  seed: number;
+}
+
+export interface BracketMatch {
+  id: number;
+  round: number;
+  /** From 1; a bye leaves a gap. */
+  position: number;
+  /** Null until known. */
+  player1: BracketPlayer | null;
+  player2: BracketPlayer | null;
+  /** The matches that decide the players. */
+  feeders: number[];
+  courtLabel: string;
+  startsAt: string;
+  endsAt: string;
+  /** The entered score, if any. */
+  matchId: number | null;
+  matchStatus: MatchStatus | null;
+  /** From the first player's side. */
+  sets: SetScore[];
+  winnerId: number | null;
+  walkover: boolean;
+  /** Its time is now and it has no score. */
+  live: boolean;
+  canEnterResult: boolean;
+  canConfirm: boolean;
+  canGiveWalkover: boolean;
+  canMove: boolean;
+  /** Whether the viewer may read the match behind `matchId`. */
+  canOpenScore: boolean;
+}
+
+export type RoundName = 'FINAL' | 'SEMIFINALS' | 'QUARTERFINALS' | 'ROUND';
+
+export interface BracketRound {
+  number: number;
+  name: RoundName;
+  matches: BracketMatch[];
+}
+
+/** A line of a round-robin table. */
+export interface TableRow {
+  position: number;
+  userId: number;
+  displayName: string;
+  seed: number;
+  played: number;
+  wins: number;
+  losses: number;
+  setsWon: number;
+  setsLost: number;
+  gamesWon: number;
+  gamesLost: number;
+}
+
+/** `standings` is null for elimination; `myNextMatchId` when the viewer has no undecided match. */
+export interface Bracket {
+  rounds: BracketRound[];
+  standings: TableRow[] | null;
+  myNextMatchId: number | null;
+}
+
+export interface CreateTournamentRequest {
+  name: string;
+  format: TournamentFormat;
+  startsOn: string;
+}
+
+/** `firstMatchAt` is Sofia's time of day, "HH:mm". */
+export interface DrawRequest {
+  courts: number;
+  firstMatchAt: string;
+  matchMinutes: number;
+}
+
+export interface SlotRequest {
+  courtLabel: string;
+  startsAt: string;
 }

@@ -10,7 +10,7 @@ export interface Oriented {
   isPlayer: boolean;
 }
 
-const swapped = (set: SetScore): SetScore => ({
+export const swapped = (set: SetScore): SetScore => ({
   games1: set.games2,
   games2: set.games1,
   tiebreak1: set.tiebreak2,

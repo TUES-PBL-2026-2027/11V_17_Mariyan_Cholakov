@@ -1,7 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayerProvider } from '@/components/account/AccountContext';
-import { ApiError, getGame, getMatch, type GameDetails, type MatchDetails } from '@/lib/api';
+import {
+  ApiError,
+  getGame,
+  getMatch,
+  getMatchTournament,
+  type GameDetails,
+  type MatchDetails,
+} from '@/lib/api';
 import { MatchScreen } from './MatchScreen';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({}) }));
@@ -9,6 +16,7 @@ vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
   getGame: vi.fn(),
   getMatch: vi.fn(),
+  getMatchTournament: vi.fn(),
   getRatingHistory: vi.fn(() => new Promise(() => {})),
 }));
 
@@ -48,6 +56,7 @@ const match = (more: Partial<MatchDetails> = {}): MatchDetails => ({
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(getGame).mockResolvedValue({ clubName: 'Borovo' } as GameDetails);
+  vi.mocked(getMatchTournament).mockRejectedValue(new ApiError(404, {}));
 });
 
 function show(shown: MatchDetails, viewer = SENDER, id = '9') {
@@ -151,5 +160,36 @@ describe('MatchScreen', () => {
     );
 
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+});
+
+describe('a tournament match', () => {
+  const played = { source: 'TOURNAMENT', gamePostId: null, groupId: 3 } as const;
+
+  it('says so under the title', async () => {
+    show(match(played));
+
+    expect(await screen.findByText('Tournament · Tue 17 Nov')).toBeInTheDocument();
+  });
+
+  it('leads back to its own tournament once it counts, not to a rematch', async () => {
+    vi.mocked(getMatchTournament).mockResolvedValue({ id: 8, name: 'Winter Cup' });
+    show(match({ ...played, status: 'CONFIRMED' }));
+
+    expect(await screen.findByRole('link', { name: 'Go to Winter Cup' })).toHaveAttribute(
+      'href',
+      '/tournaments/8',
+    );
+    expect(getMatchTournament).toHaveBeenCalledWith(9);
+    expect(screen.queryByRole('link', { name: 'Post a rematch' })).not.toBeInTheDocument();
+  });
+
+  it('has no link without an answer', async () => {
+    vi.mocked(getMatchTournament).mockRejectedValue(new ApiError(404, {}));
+    show(match({ ...played, status: 'CONFIRMED' }));
+
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /tournament|Winter Cup/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Post a rematch' })).not.toBeInTheDocument();
   });
 });

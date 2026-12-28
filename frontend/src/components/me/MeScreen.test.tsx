@@ -308,3 +308,15 @@ describe('a request that fails', () => {
     expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
   });
 });
+
+describe('a tournament match among the recent ones', () => {
+  it('is marked as one', async () => {
+    has(match(1), match(2, { source: 'TOURNAMENT' }));
+
+    await show();
+
+    const [newer, older] = rows();
+    expect(newer).toHaveTextContent('Tournament');
+    expect(older).not.toHaveTextContent('Tournament');
+  });
+});

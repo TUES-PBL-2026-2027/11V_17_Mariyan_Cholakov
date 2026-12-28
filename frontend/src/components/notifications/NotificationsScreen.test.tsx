@@ -9,6 +9,7 @@ import {
   type Notification,
 } from '@/lib/api';
 import { NotificationsBell } from './NotificationsBell';
+import { describeNotification } from './notification-text';
 import { NotificationsScreen } from './NotificationsScreen';
 import { UnreadProvider } from './UnreadProvider';
 
@@ -319,5 +320,36 @@ describe('the bell', () => {
     await act(async () => answer());
 
     expect(bell()).toHaveAccessibleName('Notifications');
+  });
+});
+
+describe('tournament notifications', () => {
+  const about = (kind: string, actorName: string | null) =>
+    describeNotification({
+      id: 1,
+      kind,
+      payload: { tournamentId: 8, opponentId: 2 },
+      actorName,
+      readAt: null,
+      createdAt: '2026-12-28T10:00:00Z',
+    });
+
+  it('leads to the tournament whose draw was made', () => {
+    const described = about('TOURNAMENT_DRAWN', null);
+
+    expect(described).toMatchObject({
+      href: '/tournaments/8',
+      before: 'A tournament draw is made. See your matches.',
+    });
+  });
+
+  it('names the next opponent', () => {
+    const described = about('TOURNAMENT_MATCH', 'Boris');
+
+    expect(described).toMatchObject({
+      href: '/tournaments/8',
+      name: 'Boris',
+      before: 'Your next tournament match is against ',
+    });
   });
 });

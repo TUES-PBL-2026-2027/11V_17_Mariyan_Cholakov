@@ -25,19 +25,26 @@ function LevelFact({ game }: { game: GameDetails }) {
   );
 }
 
+/** The booking page where the club has one, otherwise its own site. */
+function bookingLink({ clickplayUrl, websiteUrl }: ClubSummary) {
+  const url = clickplayUrl || websiteUrl;
+  if (!url || !WEB_ADDRESS.test(url)) return null;
+  return { url, label: clickplayUrl ? ('game.book' as const) : ('game.website' as const) };
+}
+
 function ClubFact({ club }: { club: ClubSummary }) {
-  const url = club.clickplayUrl;
+  const link = bookingLink(club);
   return (
     <Fact icon="pin">
       {club.address}
-      {url && WEB_ADDRESS.test(url) && (
+      {link && (
         <a
-          href={url}
+          href={link.url}
           target="_blank"
           rel="noopener"
           className="flex min-h-11 items-center text-secondary font-semibold text-green underline"
         >
-          {t('game.book')}
+          {t(link.label)}
         </a>
       )}
     </Fact>

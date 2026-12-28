@@ -1,10 +1,13 @@
 import type {
   Account,
+  Bracket,
   ClubSummary,
   CreateGameRequest,
   CreateGroupRequest,
+  CreateTournamentRequest,
   DisputeRequest,
   DistrictSummary,
+  DrawRequest,
   FeedFilter,
   FeedPage,
   FieldProblem,
@@ -37,7 +40,12 @@ import type {
   RatingHistory,
   RegisterRequest,
   RenameRequest,
+  SetScore,
+  SlotRequest,
   TokenResponse,
+  TournamentDetails,
+  TournamentLink,
+  TournamentSummary,
 } from './api-types';
 
 export type * from './api-types';
@@ -335,4 +343,72 @@ export function markNotificationRead(id: number): Promise<Notification> {
 
 export function markAllNotificationsRead(): Promise<void> {
   return request('/api/notifications/read-all', { method: 'POST' });
+}
+
+export function listTournaments(groupId: number): Promise<TournamentSummary[]> {
+  return request(`/api/groups/${groupId}/tournaments`, { method: 'GET' });
+}
+
+export function createTournament(
+  groupId: number,
+  body: CreateTournamentRequest,
+): Promise<TournamentDetails> {
+  return request(`/api/groups/${groupId}/tournaments`, { method: 'POST', body });
+}
+
+export function getTournament(id: number): Promise<TournamentDetails> {
+  return request(`/api/tournaments/${id}`, { method: 'GET' });
+}
+
+/** The tournament a match was played in. Not found for a voided match. */
+export function getMatchTournament(matchId: number): Promise<TournamentLink> {
+  return request(`/api/matches/${matchId}/tournament`, { method: 'GET' });
+}
+
+export function deleteTournament(id: number): Promise<void> {
+  return request(`/api/tournaments/${id}`, { method: 'DELETE' });
+}
+
+export function enterTournament(id: number): Promise<TournamentDetails> {
+  return request(`/api/tournaments/${id}/entries`, { method: 'POST' });
+}
+
+export function withdrawFromTournament(id: number): Promise<TournamentDetails> {
+  return request(`/api/tournaments/${id}/entries`, { method: 'DELETE' });
+}
+
+export function makeDraw(id: number, body: DrawRequest): Promise<Bracket> {
+  return request(`/api/tournaments/${id}/draw`, { method: 'POST', body });
+}
+
+export function getBracket(id: number): Promise<Bracket> {
+  return request(`/api/tournaments/${id}/bracket`, { method: 'GET' });
+}
+
+const matchPath = (id: number, matchId: number) => `/api/tournaments/${id}/matches/${matchId}`;
+
+export function moveTournamentMatch(
+  id: number,
+  matchId: number,
+  body: SlotRequest,
+): Promise<Bracket> {
+  return request(`${matchPath(id, matchId)}/slot`, { method: 'PUT', body });
+}
+
+export function giveWalkover(id: number, matchId: number, winnerId: number): Promise<Bracket> {
+  return request(`${matchPath(id, matchId)}/walkover`, { method: 'POST', body: { winnerId } });
+}
+
+/** For an admin, when the opponent has not answered. */
+export function confirmTournamentMatch(id: number, matchId: number): Promise<Bracket> {
+  return request(`${matchPath(id, matchId)}/confirm`, { method: 'POST' });
+}
+
+/** The caller's side is the first side of every set. */
+export function enterTournamentResult(
+  id: number,
+  matchId: number,
+  sets: SetScore[],
+): Promise<MatchDetails> {
+  return request(`${matchPath(id, matchId)}/result`, { method: 'POST', body: { sets } });
 }

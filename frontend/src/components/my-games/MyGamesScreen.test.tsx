@@ -281,3 +281,22 @@ describe('what waits for the player', () => {
     expect(todoLinks()).toHaveLength(1);
   });
 });
+
+describe('tournament scores that wait', () => {
+  it('are named as such, to confirm and to settle', async () => {
+    hasMatches(
+      match(1, { source: 'TOURNAMENT' }),
+      match(2, {
+        source: 'TOURNAMENT',
+        status: 'DISPUTED',
+        canAnswer: false,
+        canAnswerDispute: true,
+      }),
+    );
+
+    await show();
+
+    expect(screen.getByText('Tournament score to confirm')).toBeInTheDocument();
+    expect(screen.getByText('Tournament score to settle')).toBeInTheDocument();
+  });
+});

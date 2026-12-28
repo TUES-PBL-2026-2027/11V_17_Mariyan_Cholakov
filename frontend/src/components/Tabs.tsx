@@ -38,11 +38,12 @@ interface TabProps {
   id: string;
   tab: TabOption<string>;
   isChosen: boolean;
+  isTight: boolean;
   onClick: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }
 
-function Tab({ id, tab, isChosen, onClick, onKeyDown }: TabProps) {
+function Tab({ id, tab, isChosen, isTight, onClick, onKeyDown }: TabProps) {
   return (
     <button
       type="button"
@@ -54,7 +55,9 @@ function Tab({ id, tab, isChosen, onClick, onKeyDown }: TabProps) {
       onClick={onClick}
       onKeyDown={onKeyDown}
       className={cx(
-        'min-h-11 min-w-11 border-b-[3px] px-3 text-secondary',
+        'min-h-11 min-w-11 border-b-[3px] text-secondary',
+        // Four names share a phone's width only with less around each.
+        isTight ? 'px-2' : 'px-3',
         isChosen ? 'border-btn font-bold' : 'border-transparent font-medium',
       )}
     >
@@ -86,6 +89,7 @@ export function Tabs<Value extends string>(props: TabsProps<Value>) {
           id={id}
           tab={tab}
           isChosen={tab.value === value}
+          isTight={tabs.length > 3}
           onClick={() => onChange(tab.value)}
           onKeyDown={(event) => move(event, index)}
         />
