@@ -30,9 +30,11 @@ public class Notification extends BaseEntity {
   static final String SETTLED_BY_ID = "settledById";
   static final String LEAVER_ID = "leaverId";
   static final String CANCELLED_BY_ID = "cancelledById";
+  static final String OPPONENT_ID = "opponentId";
 
   private static final String GAME_ID = "gameId";
   private static final String MATCH_ID = "matchId";
+  private static final String TOURNAMENT_ID = "tournamentId";
 
   @Column(name = "user_id", nullable = false, updatable = false)
   private Long userId;
@@ -100,6 +102,17 @@ public class Notification extends BaseEntity {
 
   public static Notification matchVoided(Long userId, Long matchId) {
     return of(userId, NotificationKind.MATCH_VOIDED, Map.of(MATCH_ID, matchId));
+  }
+
+  public static Notification tournamentDrawn(Long userId, Long tournamentId) {
+    return of(userId, NotificationKind.TOURNAMENT_DRAWN, Map.of(TOURNAMENT_ID, tournamentId));
+  }
+
+  public static Notification tournamentMatch(Long userId, Long tournamentId, Long opponentId) {
+    return of(
+        userId,
+        NotificationKind.TOURNAMENT_MATCH,
+        Map.of(TOURNAMENT_ID, tournamentId, OPPONENT_ID, opponentId));
   }
 
   /**

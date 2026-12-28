@@ -97,8 +97,8 @@ Each pattern solves a real problem in Deuce. The README explains each one: **pro
 ### Observer: what happens after a match is confirmed
 
 - **Problem:** a confirmed match must update both ratings, and players are told about joins, scores and disputes. If the match code called these directly it would depend on both features and grow with each new reaction.
-- **Pattern:** `ConfirmationService` (and the accept and auto-confirm paths) publish a `MatchConfirmedEvent`. Listeners react on their own, after the transaction commits (`@TransactionalEventListener`).
-- **Where:** `common.MatchConfirmedEvent`, which lives in `common` and carries ids and the format name so `rating` never has to import `match` (that would make a cycle through `user`); its listener is `rating.service.RatingUpdater`. Notifications use the same pattern with their own events (`GameJoinedEvent`, `GameLeftEvent`, `GameCancelledEvent`, `GroupGameCancelledEvent`, `ScoreEnteredEvent`, `ScoreDisputedEvent`, `DisputeSettledEvent`, `MatchVoidedEvent`) in `notification.service.GameNotifier` and `MatchNotifier`.
+- **Pattern:** `ConfirmationService` (and the accept and auto-confirm paths) publish a `MatchConfirmedEvent`. Listeners react on their own, after the transaction commits (`@TransactionalEventListener`). One does not wait: `tournament.service.TournamentProgress` is a plain `@EventListener` in the same transaction, so a match never counts without its tournament moving on (it follows `MatchVoidedEvent` the same way).
+- **Where:** `common.MatchConfirmedEvent`, which lives in `common` and carries ids and the format name so `rating` never has to import `match` (that would make a cycle through `user`); its listener is `rating.service.RatingUpdater`. Notifications use the same pattern with their own events (`GameJoinedEvent`, `GameLeftEvent`, `GameCancelledEvent`, `GroupGameCancelledEvent`, `ScoreEnteredEvent`, `ScoreDisputedEvent`, `DisputeSettledEvent`, `MatchVoidedEvent`) in `notification.service.GameNotifier` and `MatchNotifier`; `TournamentNotifier` does the same for `TournamentDrawnEvent` and `TournamentMatchReadyEvent`.
 
 ### Not claimed as patterns
 

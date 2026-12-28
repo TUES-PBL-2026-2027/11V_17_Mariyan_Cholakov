@@ -14,7 +14,10 @@ public enum NotificationKind {
   DISPUTE_SETTLED(Notification.SETTLED_BY_ID),
   MATCH_VOIDED(null),
   PLAYER_LEFT(Notification.LEAVER_ID),
-  GAME_CANCELLED(Notification.CANCELLED_BY_ID);
+  GAME_CANCELLED(Notification.CANCELLED_BY_ID),
+  TOURNAMENT_DRAWN(null),
+  // Nobody did it, but the name of who is waiting is what the message says.
+  TOURNAMENT_MATCH(Notification.OPPONENT_ID);
 
   private final String actorKey;
 
