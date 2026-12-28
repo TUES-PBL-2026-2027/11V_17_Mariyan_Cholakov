@@ -25,11 +25,18 @@ interface ActionProps {
   match: BracketMatch;
   tournamentId: number;
   /** Reads the tournament again, after a change and after a refusal. */
-  act: (change: () => Promise<unknown>) => Promise<void>;
+  act: (control: string, change: () => Promise<unknown>) => Promise<void>;
 }
 
+/** What tells one control from another; a moved match gets a new form, so a new name. */
+const CONTROLS = {
+  confirm: () => 'confirm',
+  walkover: () => 'walkover',
+  move: ({ courtLabel, startsAt }: BracketMatch) => `move ${courtLabel} ${startsAt}`,
+};
+
 function Confirm({ match, tournamentId, act }: ActionProps) {
-  const send = () => act(() => confirmTournamentMatch(tournamentId, match.id));
+  const send = () => act(CONTROLS.confirm(), () => confirmTournamentMatch(tournamentId, match.id));
   const { ask, isPending, refusal } = useAsk({ askId: match.id, send });
   return (
     <>
@@ -45,7 +52,7 @@ function Walkover({ match, tournamentId, act }: ActionProps) {
   const sheet = useSheet();
   const [chosen, setChosen] = useState<number | null>(null);
   const players = [match.player1, match.player2].filter((one): one is BracketPlayer => !!one);
-  const send = () => act(() => giveWalkover(tournamentId, match.id, chosen!));
+  const send = () => act(CONTROLS.walkover(), () => giveWalkover(tournamentId, match.id, chosen!));
   return (
     <>
       <Button size="large" variant="secondary" onClick={sheet.open}>
@@ -95,7 +102,7 @@ function Move({ match, tournamentId, act }: ActionProps) {
   const [day, setDay] = useState(() => dayOf(match.startsAt));
   const [time, setTime] = useState(() => timeText(match.startsAt));
   const send = () =>
-    act(() =>
+    act(CONTROLS.move(match), () =>
       moveTournamentMatch(tournamentId, match.id, {
         courtLabel: court,
         startsAt: startOf(day, time),
@@ -137,35 +144,54 @@ function Move({ match, tournamentId, act }: ActionProps) {
   );
 }
 
+export interface Refusal {
+  control: string;
+  text: string;
+}
+
 interface AdminProps extends Loaded {
   match: BracketMatch;
-  /** Why the last action was turned down. Kept by the screen, which outlives the controls. */
-  refused: string | null;
-  onRefused: (text: string | null) => void;
+  /** The last refusal. Kept by the screen, which outlives the controls. */
+  refused: Refusal | null;
+  onRefused: (refusal: Refusal | null) => void;
+}
+
+/** The controls the server allows just now. */
+function offered(match: BracketMatch): string[] {
+  return [
+    match.canConfirm && CONTROLS.confirm(),
+    match.canGiveWalkover && CONTROLS.walkover(),
+    match.canMove && CONTROLS.move(match),
+  ].filter((control) => control !== false);
 }
 
 /** What an admin may do with the match, each only where the server says so. */
 export function MatchAdmin({ match, tournament, reload, refused, onRefused }: AdminProps) {
-  const act = async (change: () => Promise<unknown>) => {
+  const act = async (control: string, change: () => Promise<unknown>) => {
     onRefused(null);
     try {
       await change();
     } catch (error) {
-      if (!(error instanceof ApiError) || error.status !== CONFLICT_STATUS) throw error;
-      // The read that follows may take the control away, and its sheet with it.
-      onRefused(errorText(error));
+      if (error instanceof ApiError && error.status === CONFLICT_STATUS) {
+        onRefused({ control, text: errorText(error) });
+      }
+      // The control shows the refusal itself, for as long as it is there.
+      throw error;
     } finally {
       await reload();
     }
   };
   const action = { match, tournamentId: tournament.id, act };
-  if (!refused && !match.canConfirm && !match.canGiveWalkover && !match.canMove) return null;
+  const controls = offered(match);
+  // The read that follows a refusal may take the control away, and its sheet with it.
+  const orphaned = refused && !controls.includes(refused.control) ? refused.text : null;
+  if (!orphaned && controls.length === 0) return null;
   return (
     <div className="grid gap-3 px-4 pt-6 pb-6">
-      {refused && <ErrorMessage>{refused}</ErrorMessage>}
+      {orphaned && <ErrorMessage>{orphaned}</ErrorMessage>}
       {match.canConfirm && <Confirm {...action} />}
       {match.canGiveWalkover && <Walkover {...action} />}
-      {match.canMove && <Move key={`${match.courtLabel}${match.startsAt}`} {...action} />}
+      {match.canMove && <Move key={CONTROLS.move(match)} {...action} />}
     </div>
   );
 }

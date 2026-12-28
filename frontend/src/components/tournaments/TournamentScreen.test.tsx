@@ -5,6 +5,7 @@ import { PlayerProvider } from '@/components/account/AccountContext';
 import {
   ApiError,
   confirmTournamentMatch,
+  deleteTournament,
   enterTournament,
   enterTournamentResult,
   getBracket,
@@ -34,6 +35,7 @@ vi.mock('@/lib/api', async (original) => ({
   enterTournament: vi.fn(),
   enterTournamentResult: vi.fn(),
   confirmTournamentMatch: vi.fn(),
+  deleteTournament: vi.fn(),
   giveWalkover: vi.fn(),
   makeDraw: vi.fn(),
   moveTournamentMatch: vi.fn(),
@@ -404,4 +406,71 @@ describe("an admin's actions on a match", () => {
 
     expect(await screen.findByText('Name the court.')).toBeInTheDocument();
   });
+});
+
+describe('a refused action', () => {
+  const taken = () => new ApiError(409, { detail: 'That court is taken at that time' });
+  const movable = () => {
+    const bracket = fivePlayers();
+    Object.assign(bracket.rounds[0]!.matches[0]!, { canMove: true });
+    return bracket;
+  };
+
+  it('says why a move was refused once, in its sheet, and no longer after Cancel', async () => {
+    vi.mocked(moveTournamentMatch).mockRejectedValue(taken());
+    show(tournament(), movable(), 1, '4');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Change court or time' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    const said = await screen.findByText('That court is taken at that time.');
+    expect(said.closest('dialog')).toBe(screen.getByRole('dialog'));
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    // jsdom keeps what a closed dialog holds; only what is outside one is still on the screen.
+    const onPage = screen
+      .queryAllByText('That court is taken at that time.')
+      .filter((one) => !one.closest('dialog'));
+    expect(onPage).toEqual([]);
+  });
+
+  it('moves focus to the title when the last place went', async () => {
+    vi.mocked(enterTournament).mockRejectedValue(
+      new ApiError(409, { detail: 'The tournament is full' }),
+    );
+    show(tournament({ ...OPEN, canEnter: true }), EMPTY);
+    const user = userEvent.setup();
+    const enter = await screen.findByRole('button', { name: 'Enter' });
+    vi.mocked(getTournament).mockResolvedValue(tournament({ ...OPEN, full: true }));
+
+    await user.click(enter);
+
+    expect(await screen.findByText('The tournament is full.')).toBeInTheDocument();
+    expect(enter).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
+  });
+
+  it.each(['OPEN', 'RUNNING'] as const)(
+    'reads again after a refused delete, and keeps why, from %s',
+    async (status) => {
+      vi.mocked(deleteTournament).mockRejectedValue(
+        new ApiError(409, { detail: 'A match has been played' }),
+      );
+      show(tournament({ ...OPEN, canDelete: true }), EMPTY);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Delete tournament' }));
+      vi.mocked(getTournament).mockResolvedValue(tournament({ status, canDelete: false }));
+
+      await user.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete tournament' }),
+      );
+
+      expect(await screen.findByText('A match has been played.')).toBeInTheDocument();
+      expect(screen.getAllByRole('alert')).toHaveLength(1);
+      expect(button('Delete tournament')).not.toBeInTheDocument();
+      expect(getTournament).toHaveBeenCalledTimes(2);
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
+    },
+  );
 });

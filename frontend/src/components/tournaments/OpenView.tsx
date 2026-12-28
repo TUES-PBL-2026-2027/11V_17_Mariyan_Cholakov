@@ -18,7 +18,7 @@ import { DeleteTournament } from './DeleteTournament';
 import { DrawSheet } from './DrawSheet';
 import { EntrantList } from './EntrantList';
 import { metaText } from './tournament-text';
-import type { Loaded, TitleProps } from './TournamentLoader';
+import type { DeleteRefusal, Loaded, TitleProps } from './TournamentLoader';
 import { useSheet } from './useSheet';
 
 function Entered({ tournament }: { tournament: TournamentDetails }) {
@@ -82,7 +82,8 @@ function Bar(props: Loaded & { onDraw: () => void }) {
 }
 
 /** While entries are open. */
-export function OpenView({ titleRef, ...props }: Loaded & TitleProps) {
+export function OpenView(all: Loaded & TitleProps & DeleteRefusal) {
+  const { titleRef, deleteRefused, onDeleteRefused, ...props } = all;
   const { tournament, reload } = props;
   const sheet = useSheet();
   const draw = async (request: DrawRequest) => {
@@ -103,7 +104,11 @@ export function OpenView({ titleRef, ...props }: Loaded & TitleProps) {
       />
       <main className="pb-9">
         <Entered tournament={tournament} />
-        {tournament.canDelete && <DeleteTournament tournament={tournament} />}
+        <DeleteTournament
+          {...{ tournament, reload }}
+          refused={deleteRefused}
+          onRefused={onDeleteRefused}
+        />
       </main>
       <Bar {...props} onDraw={sheet.open} />
       {tournament.canManage && (

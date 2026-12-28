@@ -18,6 +18,11 @@ export interface Loaded extends LoadedTournament {
   reload: () => Promise<void>;
 }
 
+export interface DeleteRefusal {
+  deleteRefused: string | null;
+  onDeleteRefused: (text: string | null) => void;
+}
+
 export interface TitleProps {
   /** For moving focus to the page's title. */
   titleRef: Ref<HTMLHeadingElement>;

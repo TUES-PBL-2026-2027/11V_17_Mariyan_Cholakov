@@ -16,7 +16,7 @@ import { NextMatch } from './NextMatch';
 import { RoundRobinDraw } from './RoundRobinDraw';
 import { Schedule } from './Schedule';
 import { isOverDays, metaText } from './tournament-text';
-import type { Loaded, TitleProps } from './TournamentLoader';
+import type { DeleteRefusal, Loaded, TitleProps } from './TournamentLoader';
 import { YouTag } from './YouTag';
 
 const TABS = ['draw', 'schedule', 'players'] as const;
@@ -78,7 +78,8 @@ function LiveMark() {
 }
 
 /** Once the draw is made. */
-export function DrawnView({ tournament, bracket, titleRef }: Loaded & TitleProps) {
+export function DrawnView(props: Loaded & TitleProps & DeleteRefusal) {
+  const { tournament, bracket, titleRef, reload, deleteRefused, onDeleteRefused } = props;
   const { id: viewerId } = useAccount();
   const { tab, setTab } = useTab();
   const context: CardContext = {
@@ -111,7 +112,11 @@ export function DrawnView({ tournament, bracket, titleRef }: Loaded & TitleProps
         <div {...tabPanelProps(TABS_ID, tab)}>
           <Panel {...{ tab, context, tournament }} />
         </div>
-        {tournament.canDelete && <DeleteTournament tournament={tournament} />}
+        <DeleteTournament
+          {...{ tournament, reload }}
+          refused={deleteRefused}
+          onRefused={onDeleteRefused}
+        />
       </main>
     </>
   );

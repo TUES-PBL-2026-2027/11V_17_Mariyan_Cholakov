@@ -193,3 +193,20 @@ describe('a tournament match', () => {
     expect(screen.queryByRole('link', { name: 'Post a rematch' })).not.toBeInTheDocument();
   });
 });
+
+describe('the link to a tournament', () => {
+  it('lets a fault that is not the server saying no through', async () => {
+    vi.mocked(getMatchTournament).mockRejectedValue(new TypeError('broken'));
+
+    show(match({ source: 'TOURNAMENT', gamePostId: null }));
+
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('is left out when the server refuses it', async () => {
+    show(match({ source: 'TOURNAMENT', gamePostId: null }));
+
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+});

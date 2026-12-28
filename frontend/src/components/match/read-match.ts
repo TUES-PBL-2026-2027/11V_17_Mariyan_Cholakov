@@ -15,7 +15,10 @@ async function readClub(gameId: number | null): Promise<string | null> {
 async function readTournamentLink({ id, source }: MatchDetails) {
   if (source !== 'TOURNAMENT') return null;
   // Only a link: without an answer the screen goes without it.
-  return getMatchTournament(id).catch(() => null);
+  return getMatchTournament(id).catch((error: unknown) => {
+    if (error instanceof ApiError) return null;
+    throw error;
+  });
 }
 
 export async function readMatch(id: number): Promise<LoadedMatch> {

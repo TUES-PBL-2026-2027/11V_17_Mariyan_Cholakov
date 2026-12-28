@@ -16,7 +16,7 @@ import { t } from '@/lib/messages';
 import { toId } from '@/lib/route-id';
 import { dayOf, timeText } from '@/lib/sofia-time';
 import { findMatch, placesOf, sidesFor, type Placed } from './draw';
-import { MatchAdmin } from './MatchAdmin';
+import { MatchAdmin, type Refusal } from './MatchAdmin';
 import { MatchResultForm } from './MatchResultForm';
 import { dayText, matchTitle, placeName } from './tournament-text';
 import { TournamentLoader, type Loaded } from './TournamentLoader';
@@ -99,7 +99,7 @@ function View({ placed, loaded }: SummaryProps) {
   const { match } = placed;
   const { tournament, bracket } = loaded;
   const [mine, opponent] = sidesFor(match, id).players;
-  const [refused, setRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<Refusal | null>(null);
   // Sending a score or an admin's action takes its own control away.
   const titleRef = useTitleFocus(
     [
