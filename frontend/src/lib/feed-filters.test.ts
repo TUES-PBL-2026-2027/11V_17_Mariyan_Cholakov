@@ -10,7 +10,6 @@ describe('filters in the address', () => {
       levelMax: 4.5,
       date: 'weekend',
       distance: 10,
-      reliability: 80,
     } as const;
 
     expect(read(filterQuery(filters))).toEqual(filters);
@@ -19,7 +18,9 @@ describe('filters in the address', () => {
   it.each([
     'level=4',
     'levelMin=1&levelMax=9',
-    'date=someday&reliability=85',
+    'date=someday',
+    // An address from before the filter was dropped.
+    'reliability=90',
     'levelMin=abc',
     'distance=7',
   ])('ignores %s', (query) => {
@@ -40,10 +41,10 @@ describe('the request for the filters', () => {
     expect(toFeedFilter(NO_FILTERS, FRIDAY)).toEqual({});
   });
 
-  it('sends the distance and the reliability', () => {
-    const filters = { ...NO_FILTERS, distance: 10, reliability: 80 };
+  it('sends the distance', () => {
+    const filters = { ...NO_FILTERS, distance: 10 };
 
-    expect(toFeedFilter(filters, FRIDAY)).toEqual({ maxDistanceKm: 10, minReliability: 80 });
+    expect(toFeedFilter(filters, FRIDAY)).toEqual({ maxDistanceKm: 10 });
   });
 
   it.each([

@@ -45,7 +45,6 @@ const PROFILE = {
   birthYear: 1990,
   districtId: 3,
   districtName: 'Lozenets',
-  reliability: 100,
 };
 const DISTRICTS = [
   { id: 3, name: 'Lozenets' },

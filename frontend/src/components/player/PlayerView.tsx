@@ -1,7 +1,7 @@
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
-import { unagreedText } from '@/components/me/Reliability';
+import { UnagreedLine } from '@/components/me/UnagreedLine';
 import { PinnedBar } from '@/components/PinnedBar';
 import type { PlayerPage, RatingHistory } from '@/lib/api';
 import { backTarget } from '@/lib/back-target';
@@ -24,9 +24,7 @@ function PlayerHeader({ player }: { player: PlayerPage }) {
     >
       <div className="pb-5">
         <PlayerStats player={player} />
-        {unagreedMatches !== 0 && (
-          <p className="mt-3 text-secondary text-ink-2">{unagreedText(unagreedMatches)}</p>
-        )}
+        <UnagreedLine count={unagreedMatches} className="mt-3" />
       </div>
     </Header>
   );

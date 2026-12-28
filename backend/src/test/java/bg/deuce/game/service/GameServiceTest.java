@@ -109,7 +109,7 @@ class GameServiceTest {
   }
 
   @Test
-  void leave_publishesWhoLeftWhichGameAndWhen() {
+  void leave_publishesWhoLeftWhichGame() {
     GamePost game = GamePost.open(7L, "CODE000000", GAME);
     when(games.findByIdForUpdate(5L)).thenReturn(Optional.of(game));
     when(participants.findByGamePostIdAndUserId(5L, 8L))
@@ -117,7 +117,7 @@ class GameServiceTest {
 
     service.leave(8L, 5L);
 
-    verify(events).publishEvent(new GameLeftEvent(8L, 5L, 7L, GAME.startsAt(), NOW));
+    verify(events).publishEvent(new GameLeftEvent(8L, 5L, 7L));
   }
 
   @Test
@@ -138,7 +138,7 @@ class GameServiceTest {
 
     service.cancel(7L, 5L);
 
-    verify(events).publishEvent(new GameCancelledEvent(7L, 5L, GAME.startsAt(), NOW, List.of(8L)));
+    verify(events).publishEvent(new GameCancelledEvent(7L, 5L, List.of(8L)));
   }
 
   @Test

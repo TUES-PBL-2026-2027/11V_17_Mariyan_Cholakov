@@ -49,11 +49,9 @@ class GameByCodeControllerTest extends GameApiTestBase {
   }
 
   @Test
-  void game_listsEachPlayersLevelRatingAndReliability() {
+  void game_listsEachPlayersLevelAndRating() {
     long game = postGame(ivan, null);
     fixture.send("POST", maria, "/api/games/" + game + "/join", null);
-    jdbc.update(
-        "UPDATE player_profiles SET reliability = 80 WHERE user_id = ?", fixture.userId(maria));
     BigDecimal mariaRating =
         jdbc.queryForObject(
             "SELECT rating FROM ratings WHERE user_id = ?",
@@ -71,8 +69,6 @@ class GameByCodeControllerTest extends GameApiTestBase {
         .bodyJson()
         .extractingPath("$.participants[1].rating")
         .isEqualTo(mariaRating.doubleValue());
-    assertThat(response).bodyJson().extractingPath("$.participants[1].reliability").isEqualTo(80);
-    assertThat(response).bodyJson().extractingPath("$.participants[0].reliability").isEqualTo(100);
   }
 
   @Test

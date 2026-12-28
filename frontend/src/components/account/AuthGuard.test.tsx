@@ -11,7 +11,7 @@ const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
 const ACCOUNT = { id: 1, email: 'ana@example.com', displayName: 'Ana' };
-const PROFILE = { ntrp: 3.5, birthYear: 1990, districtId: 2, districtName: 'x', reliability: 100 };
+const PROFILE = { ntrp: 3.5, birthYear: 1990, districtId: 2, districtName: 'x' };
 
 function Name() {
   return <p>{useAccount().displayName}</p>;

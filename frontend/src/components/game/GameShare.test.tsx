@@ -24,7 +24,6 @@ const player = (userId: number): Player => ({
   ntrp: 4,
   rating: null,
   provisional: false,
-  reliability: null,
 });
 
 function game(more: Partial<GameDetails> = {}): GameDetails {

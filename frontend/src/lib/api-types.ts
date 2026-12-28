@@ -60,7 +60,6 @@ export interface Profile {
   birthYear: number;
   districtId: number;
   districtName: string;
-  reliability: number;
 }
 
 export interface DistrictSummary {
@@ -79,7 +78,6 @@ export interface FeedFilter {
   from?: string;
   to?: string;
   groupId?: number;
-  minReliability?: number;
   maxDistanceKm?: number;
   page?: number;
   size?: number;
@@ -115,7 +113,6 @@ export interface Player {
   ntrp: number | null;
   rating: number | null;
   provisional: boolean;
-  reliability: number | null;
 }
 
 export interface GameDetails {
@@ -347,7 +344,6 @@ export interface PlayerPage {
   /** The level the player picked; `levelProgress` has the one their rating has reached. */
   ntrp: number;
   districtName: string;
-  reliability: number;
   rating: number;
   provisional: boolean;
   ratedMatches: number;

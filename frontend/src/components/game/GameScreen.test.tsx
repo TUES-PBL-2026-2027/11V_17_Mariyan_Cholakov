@@ -36,7 +36,6 @@ const PROFILE = {
   birthYear: 1990,
   districtId: 2,
   districtName: 'Лозенец',
-  reliability: 100,
 };
 const CLUB = { id: 7, name: 'Borovo', address: 'Borovo 1', clickplayUrl: null, districtId: 2 };
 
@@ -47,7 +46,6 @@ function player(userId: number, more: Partial<Player> = {}): Player {
     ntrp: 4,
     rating: 1655.4,
     provisional: false,
-    reliability: 96,
     ...more,
   };
 }
@@ -81,7 +79,6 @@ function game(more: Partial<GameDetails> = {}): GameDetails {
 
 const JOINED: Partial<GameDetails> = { participants: [HOST, player(ME)], status: 'FULL' };
 const MINE: Partial<GameDetails> = { authorId: ME, participants: [player(ME)] };
-const MINE_AND_JOINED: Partial<GameDetails> = { authorId: ME, participants: [player(ME), HOST] };
 
 beforeAll(() => {
   // jsdom has no modal dialogs.
@@ -147,42 +144,31 @@ describe('GameScreen', () => {
     expect(screen.queryByRole('button', { name: /Join|Leave|Cancel/ })).not.toBeInTheDocument();
   });
 
-  it.each<[string, Partial<GameDetails>, number, string, boolean]>([
-    ['leaving early', JOINED, 72, 'Leave', false],
-    ['leaving late', JOINED, 23, 'Leave', true],
-    ['cancelling late alone', MINE, 23, 'Cancel game', false],
-    ['cancelling late with a player in', MINE_AND_JOINED, 23, 'Cancel game', true],
-  ])('warns of the cost only when it applies: %s', async (_, more, hours, name, costs) => {
-    renderGame(game({ ...more, startsAt: inHours(hours) }));
-    await loaded();
-
-    await press(name);
-
-    const warning = within(dialog()).queryByText(/costs you 10 reliability points/);
-    expect(Boolean(warning)).toBe(costs);
-  });
-
-  it('warns a host when somebody joined after the page was loaded', async () => {
-    renderGame(game({ ...MINE, startsAt: inHours(23) }));
-    await loaded();
-    vi.mocked(getGame).mockResolvedValue(game({ ...MINE_AND_JOINED, startsAt: inHours(23) }));
-
-    await press('Cancel game');
-
-    expect(await within(dialog()).findByText(/costs you 10 reliability points/)).toBeVisible();
-  });
-
   it('leaves once on a double press, then offers to join again', async () => {
     vi.mocked(leaveGame).mockResolvedValue(game());
     renderGame(game(JOINED));
     await loaded();
     await press('Leave');
+    expect(leaveGame).not.toHaveBeenCalled();
 
     await userEvent.dblClick(within(dialog()).getByRole('button', { name: 'Leave game' }));
 
     expect(leaveGame).toHaveBeenCalledExactlyOnceWith(5);
     expect(button('Join this game')).toHaveFocus();
     expect(screen.getByText('You left the game.')).toBeInTheDocument();
+  });
+
+  it('cancels only once the author has confirmed', async () => {
+    vi.mocked(cancelGame).mockResolvedValue(game({ ...MINE, status: 'CANCELLED' }));
+    renderGame(game(MINE));
+    await loaded();
+    await press('Cancel game');
+    expect(cancelGame).not.toHaveBeenCalled();
+
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Cancel game' }));
+
+    expect(cancelGame).toHaveBeenCalledExactlyOnceWith(5);
+    expect(screen.getByText('The game was cancelled.')).toBeInTheDocument();
   });
 
   it('says why a cancel was refused and shows the game as it now is', async () => {
@@ -239,7 +225,7 @@ describe('GameScreen', () => {
   });
 
   it('leaves out what is not known about a player', async () => {
-    const unknown = player(2, { ntrp: null, rating: null, reliability: null, provisional: true });
+    const unknown = player(2, { ntrp: null, rating: null, provisional: true });
     renderGame(game({ participants: [unknown] }));
     await loaded();
 

@@ -9,25 +9,17 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
-import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /** What a player tells about themselves: self-rated level, birth year and home district. */
-// Only changed columns are written. Saving the profile form must not write back a reliability score
-// read before a penalty landed in another transaction.
 @Entity
-@DynamicUpdate
 @Table(name = "player_profiles")
 public class PlayerProfile extends BaseEntity {
 
   // Same bounds as the CHECK constraint on player_profiles.birth_year.
   public static final int MIN_BIRTH_YEAR = 1930;
   public static final int MAX_BIRTH_YEAR = 2020;
-
-  // Same bounds as the CHECK constraint on player_profiles.reliability.
-  public static final int MIN_RELIABILITY = 0;
-  public static final int MAX_RELIABILITY = 100;
 
   @Column(name = "user_id", nullable = false, updatable = false)
   private Long userId;
@@ -43,11 +35,6 @@ public class PlayerProfile extends BaseEntity {
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "district_id", nullable = false)
   private District district;
-
-  // The score starts at the top, as the column default does; only adjustReliability changes it.
-  @JdbcTypeCode(SqlTypes.SMALLINT)
-  @Column(nullable = false)
-  private int reliability = MAX_RELIABILITY;
 
   protected PlayerProfile() {
     // Required by JPA.
@@ -68,11 +55,6 @@ public class PlayerProfile extends BaseEntity {
     this.district = district;
   }
 
-  /** Moves the score by the change, which may be negative, and keeps it between 0 and 100. */
-  public void adjustReliability(int change) {
-    this.reliability = Math.clamp((long) reliability + change, MIN_RELIABILITY, MAX_RELIABILITY);
-  }
-
   public Long getUserId() {
     return userId;
   }
@@ -83,10 +65,6 @@ public class PlayerProfile extends BaseEntity {
 
   public int getBirthYear() {
     return birthYear;
-  }
-
-  public int getReliability() {
-    return reliability;
   }
 
   public District getDistrict() {

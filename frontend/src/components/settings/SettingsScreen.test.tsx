@@ -19,7 +19,6 @@ const PROFILE = {
   birthYear: 1990,
   districtId: 2,
   districtName: 'Лозенец',
-  reliability: 100,
 };
 const DISTRICTS = [
   { id: 1, name: 'Средец' },

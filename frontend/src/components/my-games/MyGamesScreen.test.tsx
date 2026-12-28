@@ -113,7 +113,6 @@ const show = () =>
       birthYear: 1990,
       districtId: 1,
       districtName: 'Lozenets',
-      reliability: 100,
     };
     render(
       <PlayerProvider player={{ account, profile }}>
@@ -204,26 +203,12 @@ describe('a row', () => {
   });
 });
 
-describe('the hint about leaving', () => {
-  it('stands under upcoming games only', async () => {
-    hasGames([game(1)], [game(2)]);
-    await show();
-
-    expect(screen.getByText(/lowers your reliability/)).toBeInTheDocument();
-
-    await tab('Played');
-
-    expect(screen.queryByText(/lowers your reliability/)).not.toBeInTheDocument();
-  });
-});
-
 describe('an empty list', () => {
   it('offers a game to find, and only says so for the played', async () => {
     await show();
 
     expect(screen.getByRole('heading', { name: 'No upcoming games' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Find a game' })).toHaveAttribute('href', '/games');
-    expect(screen.queryByText(/lowers your reliability/)).not.toBeInTheDocument();
 
     await tab('Played');
 

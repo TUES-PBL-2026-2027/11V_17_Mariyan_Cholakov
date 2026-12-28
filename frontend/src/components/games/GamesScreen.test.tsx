@@ -237,7 +237,7 @@ describe('GamesScreen', () => {
   });
 
   it('offers to clear the filters when nothing matches them', async () => {
-    address.query = 'reliability=90';
+    address.query = 'distance=10';
     vi.mocked(listGames).mockResolvedValue(page([]));
     renderScreen();
     await screen.findByRole('heading', { name: 'No games match' });

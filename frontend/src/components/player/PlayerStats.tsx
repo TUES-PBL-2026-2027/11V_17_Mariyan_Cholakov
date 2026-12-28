@@ -18,7 +18,6 @@ export function PlayerStats({ player }: { player: PlayerPage }) {
     <dl className="flex flex-wrap gap-x-2 gap-y-3">
       <Stat label={t('player.rating')} value={Math.round(player.rating)} />
       <Stat label={t('player.ntrp')} value={level.toFixed(1)} />
-      <Stat label={t('player.reliable')} value={t('me.percent', { percent: player.reliability })} />
     </dl>
   );
 }

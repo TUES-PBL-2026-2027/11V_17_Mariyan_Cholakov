@@ -10,12 +10,12 @@ interface RatingSummaryProps {
 }
 
 function Level({ player, progress }: { player: PlayerPage; progress: LevelProgress }) {
-  const { reliability, ratedMatches: count } = player;
+  const { ratedMatches: count } = player;
   const basis = count === 1 ? 'me.basisOne' : 'me.basis';
   return (
     <div className="mt-1.5 text-[0.8125rem] leading-[1.35] text-ink-2">
       <p>{t('me.level', { level: progress.level.toFixed(1) })}</p>
-      <p className="mt-1.5">{t(basis, { reliability, count })}</p>
+      <p className="mt-1.5">{t(basis, { count })}</p>
     </div>
   );
 }

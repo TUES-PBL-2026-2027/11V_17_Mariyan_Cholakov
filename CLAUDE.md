@@ -18,7 +18,7 @@ Solo project. Due around 2026-12-23 (one month from 2026-11-23).
 ## Core loop
 1. Post a game: time, area, level range, singles.
 2. Share the link into the group chat. The preview shows the time, area, level and free spots.
-3. Someone joins. You see their level, reliability and your head-to-head record.
+3. Someone joins. You see their level and your head-to-head record.
 4. Find or book a court.
 5. After the match, both players enter the score and confirm it.
 6. Ratings update and the leaderboards change.
@@ -33,7 +33,7 @@ Core (must have):
 6. **Rankings:** Sofia-wide, by district, by age group (35+, 45+, 55+), and by group.
 
 Product (should have):
-7. **Reliability:** late cancellations lower a player's score, and others can filter by it. Players don't report each other for not turning up: whoever can't come cancels, and the rest is trust.
+7. **Trust:** no reliability score, no penalties and no reports. Whoever can't come cancels, whatever the reason, and the others get a notification.
 8. **Clubs:** Sofia clubs from Click&Play (name, link, location, district; no surface or prices) with a link to book there. No bookings or payments of our own.
 9. **Doubles games:** doubles can be posted and joined (four players), but they are friendly and never touch the rating. Ratings, rankings and tournaments are singles only.
 10. **Notifications:** someone joined your game, a score is waiting for your confirmation, you moved up in the ranking. In the app only (no email, no web push) for now.
@@ -65,7 +65,7 @@ docs/       spec, schema notes, presentation material
 ```
 
 ## Database
-19 tables (full schema in `docs/schema.sql`, the E/R model in `docs/phase1-plan/`):
+18 tables (full schema in `docs/schema.sql`, the E/R model in `docs/phase1-plan/`):
 ```
 users, player_profiles, districts
 groups, group_members
@@ -74,7 +74,7 @@ game_posts, game_participants
 matches, match_players, match_sets, disputes
 ratings, rating_history
 tournaments, tournament_entries, tournament_matches
-reliability_events, notifications
+notifications
 ```
 
 PostgreSQL features to use on purpose:
@@ -86,7 +86,7 @@ PostgreSQL features to use on purpose:
 ## Plan (4 weeks)
 - **Week 1:** project setup, the full schema, auth, profiles, groups, game posts, and the Next.js skeleton (login, feed of game posts, the post-a-game form). Dockerfiles, `docker-compose.yml`, and the CI build/test/push jobs.
 - **Week 2:** matches and score confirmation, Glicko-2 with unit tests, leaderboards, share-link previews. Minikube + `k8s/` manifests, then the self-hosted runner and the automatic deploy job. Deploy, then **launch the pilot group**.
-- **Week 3:** clubs, reliability, district and age leaderboards, notifications.
+- **Week 3:** clubs, district and age leaderboards, notifications.
 - **Week 4:** tournaments (bonus), PWA polish, seed data for the demo, integration tests, the presentation with real pilot numbers, and a rehearsal of the ВОТ live demo (`docs/INFRA.md` §4).
 
 ## Open questions

@@ -21,21 +21,15 @@ function Tags({ ntrp, isOwn }: { ntrp: number | null; isOwn: boolean }) {
   );
 }
 
-function lineParts({ rating, provisional, reliability }: Player, isHost: boolean) {
+function lineParts({ rating, provisional }: Player, isHost: boolean) {
   return [
     rating !== null && Math.round(rating),
     rating !== null && provisional && t('game.provisional'),
-    reliability !== null && (
-      <span className="inline-flex items-center gap-1">
-        <Icon name="shield" size="small" />
-        {t('game.reliable', { percent: reliability })}
-      </span>
-    ),
     isHost && t('game.host'),
   ].filter((part) => part !== false);
 }
 
-/** "1655 · 96% reliable · host", without whatever isn't known. */
+/** "1655 · provisional · host", without whatever isn't known. */
 function PlayerLine({ player, isHost }: { player: Player; isHost: boolean }) {
   return (
     <p className="flex flex-wrap items-center gap-x-1.5 text-[0.8125rem] text-ink-2">

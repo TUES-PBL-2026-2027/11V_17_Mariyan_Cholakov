@@ -39,7 +39,7 @@ vi.mock('@/lib/api', async (original) => ({
 }));
 
 const ACCOUNT = { id: 1, email: 'ana@example.com', displayName: 'Ana' };
-const PROFILE = { ntrp: 4, birthYear: 1990, districtId: 2, districtName: 'x', reliability: 100 };
+const PROFILE = { ntrp: 4, birthYear: 1990, districtId: 2, districtName: 'x' };
 const DISTRICTS = [
   { id: 1, name: 'Средец' },
   { id: 2, name: 'Лозенец' },

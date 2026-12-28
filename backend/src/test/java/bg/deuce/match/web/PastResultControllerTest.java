@@ -99,6 +99,20 @@ class PastResultControllerTest {
   }
 
   @Test
+  void confirm_aPastResult_makesItCount() {
+    Instant playedAt = Instant.now().minus(LONG_AGO);
+    long id =
+        ResultFixture.idOf(
+            fixture.enterPastResult(
+                admin, group, "SINGLES", playedAt, "[" + mariaId + "]", "[" + petarId + "]"));
+
+    MvcTestResult response = fixture.send("POST", petar, "/api/matches/" + id + "/confirm", null);
+
+    assertThat(response).hasStatusOk();
+    assertThat(response).bodyJson().extractingPath("$.status").isEqualTo("CONFIRMED");
+  }
+
+  @Test
   void enterPastResult_doubles_keepsBothSides() {
     var memberId = String.valueOf(fixture.userId(member));
     var adminId = String.valueOf(fixture.userId(admin));

@@ -120,8 +120,7 @@ public class GameService {
     Instant now = clock.instant();
     game.leave(userId, active.isPresent(), now);
     active.ifPresent(participant -> participant.leave(now));
-    events.publishEvent(
-        new GameLeftEvent(userId, gameId, game.getAuthorId(), game.getStartsAt(), now));
+    events.publishEvent(new GameLeftEvent(userId, gameId, game.getAuthorId()));
     return details(game);
   }
 
@@ -131,7 +130,7 @@ public class GameService {
     Instant now = clock.instant();
     game.cancel(userId, now);
     List<Long> others = participants.findOtherPlayerIds(gameId, userId);
-    events.publishEvent(new GameCancelledEvent(userId, gameId, game.getStartsAt(), now, others));
+    events.publishEvent(new GameCancelledEvent(userId, gameId, others));
     return details(game);
   }
 

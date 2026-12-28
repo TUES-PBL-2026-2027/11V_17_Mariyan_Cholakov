@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useJoin } from '@/components/games/useJoin';
 import { PinnedBar } from '@/components/PinnedBar';
 import type { GameDetails } from '@/lib/api';
-import { isLateNotice } from '@/lib/late-notice';
 import { t } from '@/lib/messages';
 import { BarContent, type BarJoin } from './BarContent';
 import type { BarState } from './bar-state';
@@ -53,20 +52,11 @@ function useBarJoin(
   return { join: () => void join(onAnswer), isPending, refusal };
 }
 
-function isCostly({ action, askedAt }: Question, game: GameDetails): boolean {
-  const isAlone = action === 'cancel' && game.participants.length === 1;
-  return !isAlone && isLateNotice(game.startsAt, askedAt);
-}
-
 // The question stays after the sheet closes, so its text doesn't change while it goes.
 function useQuestion() {
-  const [question, setQuestion] = useState<Question>(() => ({
-    action: 'leave',
-    isOpen: false,
-    askedAt: new Date(),
-  }));
+  const [question, setQuestion] = useState<Question>({ action: 'leave', isOpen: false, askId: 0 });
   const ask = (action: Question['action']) =>
-    setQuestion({ action, isOpen: true, askedAt: new Date() });
+    setQuestion((old) => ({ action, isOpen: true, askId: old.askId + 1 }));
   const close = () => setQuestion((old) => ({ ...old, isOpen: false }));
   return { question, ask, close };
 }
@@ -93,11 +83,7 @@ export function GameBar(props: GameBarProps) {
   const [announcement, announce] = useState('');
   const join = useBarJoin(props, keepFocus, announce);
   const { question, ask, finish, dismiss } = useSheet(props, focusBar, announce);
-  const onAsk = () => {
-    ask(state === 'author' ? 'cancel' : 'leave');
-    // Somebody may have joined since the page was loaded, and then cancelling has a cost.
-    reload();
-  };
+  const onAsk = () => ask(state === 'author' ? 'cancel' : 'leave');
   return (
     <PinnedBar>
       <div ref={ref} className="grid gap-3">
@@ -109,7 +95,6 @@ export function GameBar(props: GameBarProps) {
       <ConfirmSheet
         gameId={game.id}
         question={question}
-        isCostly={isCostly(question, game)}
         isAllowed={state === (question.action === 'leave' ? 'joined' : 'author')}
         onDone={finish}
         onRefused={reload}

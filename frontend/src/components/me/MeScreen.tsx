@@ -16,7 +16,7 @@ import { FormStrip } from './FormStrip';
 import { MyGamesLink } from './MyGamesLink';
 import { RatingSummary } from './RatingSummary';
 import { RecentMatches } from './RecentMatches';
-import { Reliability } from './Reliability';
+import { UnagreedLine } from './UnagreedLine';
 import { useProfilePage } from './useProfilePage';
 
 function SettingsLink() {
@@ -90,7 +90,7 @@ function ProfileSections({ playerId, player, matches, history }: PartProps) {
   const loaded = valueOf(player.result);
   return (
     <main className="pb-6">
-      {/* The rating above and the reliability below come from one request, with one retry. */}
+      {/* The rating above and the unagreed matches below come from one request, with one retry. */}
       {!loaded && (
         <Section load={player} loading={t('me.loading')}>
           {() => null}
@@ -99,7 +99,7 @@ function ProfileSections({ playerId, player, matches, history }: PartProps) {
       <Section load={history} loading={t('me.loadingHistory')}>
         {(value) => <RatingChart history={value} />}
       </Section>
-      {loaded && <Reliability player={loaded} />}
+      {loaded && <UnagreedLine count={loaded.unagreedMatches} className="px-4 pt-5" />}
       <MyGamesLink />
       <Section load={matches} loading={t('me.loadingMatches')}>
         {(value) => (

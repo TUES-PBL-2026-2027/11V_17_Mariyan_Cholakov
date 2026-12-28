@@ -45,7 +45,6 @@ const player = (more: Partial<PlayerPage> = {}): PlayerPage => ({
   displayName: 'Nikolay',
   ntrp: 3.5,
   districtName: 'Lozenets',
-  reliability: 98,
   rating: 1711.6,
   provisional: false,
   ratedMatches: 12,
@@ -84,7 +83,6 @@ const show = (id = String(RIVAL)) =>
       birthYear: 1990,
       districtId: 1,
       districtName: 'Lozenets',
-      reliability: 100,
     };
     render(
       <PlayerProvider player={{ account, profile }}>
@@ -99,13 +97,13 @@ const stats = () =>
   screen.getAllByRole('term').map((term) => `${term.textContent} ${term.nextSibling!.textContent}`);
 
 describe('another player', () => {
-  it('is named, with their district, rating, level and reliability', async () => {
+  it('is named, with their district, rating and level', async () => {
     await show();
 
     expect(getPlayer).toHaveBeenCalledWith(RIVAL);
     expect(screen.getByRole('heading', { level: 1, name: 'Nikolay' })).toBeInTheDocument();
     expect(screen.getByText('Lozenets')).toBeInTheDocument();
-    expect(stats()).toEqual(['Rating 1712', 'NTRP 4.0', 'Reliable 98%']);
+    expect(stats()).toEqual(['Rating 1712', 'NTRP 4.0']);
   });
 
   it('who is provisional says so, and has the level they picked', async () => {

@@ -5,7 +5,6 @@ import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
 import type { LevelProgress, PlayerPage } from '@/lib/api';
-import { LATE_NOTICE_HOURS } from '@/lib/late-notice';
 import { AUTO_CONFIRM_HOURS, NTRP_MAX, NTRP_MIN, PROVISIONAL_MATCHES } from '@/lib/limits';
 import { t } from '@/lib/messages';
 
@@ -27,7 +26,7 @@ function levelText({ nextLevel, percent }: LevelProgress): string {
 
 /** The reader's own numbers, leaving out those they don't have yet. */
 function OwnNumbers({ player, rank }: { player: PlayerPage; rank: number | null }) {
-  const { rating, levelProgress, reliability } = player;
+  const { rating, levelProgress } = player;
   return (
     <>
       <Block title={t('ratingHelp.rating', { rating: Math.round(rating) })}>
@@ -41,9 +40,6 @@ function OwnNumbers({ player, rank }: { player: PlayerPage; rank: number | null 
       {rank !== null && (
         <Block title={t('ratingHelp.rank', { position: rank })}>{t('ratingHelp.rankText')}</Block>
       )}
-      <Block title={t('ratingHelp.reliability', { percent: reliability })}>
-        {t('ratingHelp.reliabilityText', { hours: LATE_NOTICE_HOURS })}
-      </Block>
     </>
   );
 }

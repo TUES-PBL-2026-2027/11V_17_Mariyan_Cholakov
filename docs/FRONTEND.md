@@ -62,8 +62,8 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 
 ## Part 3 – Games feed and game page
 
-- Feed grouped by day, with filters for level, date, distance and minimum reliability (the whole city until narrowed), and more games loading on scroll.
-- Game page: players, free spots, level, club with its Click&Play link; join, leave and cancel. Leaving or cancelling asks first and says when it is late (under 24 hours).
+- Feed grouped by day, with filters for level, date and distance (the whole city until narrowed), and more games loading on scroll.
+- Game page: players, free spots, level, club with its Click&Play link; join, leave and cancel. Leaving or cancelling asks first.
 - States: open, full, you're in, cancelled; an empty feed offers to post a game.
 
 **Tests:** joining updates the spots; a full game cannot be joined; the API's refusal (overlapping game) is shown as a sentence.
@@ -111,7 +111,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 ## Part 9 – Rankings and profile
 
 - Rankings by city, district, age group and group; your own row stays visible when you are on another page.
-- Profile: rating, level ring, reliability, rating chart, recent matches; the provisional version for the first 3 matches; the "How ratings work" sheet.
+- Profile: rating, level ring, rating chart, recent matches; the provisional version for the first 3 matches; the "How ratings work" sheet.
 - From `unagreedMatches`, shown only when it isn't 0: "{n} matches without an agreed score".
 
 **Tests:** switching scope keeps the filter in the URL; a provisional player sees their progress and no rank.
@@ -119,7 +119,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 ## Part 10 – My games and player page
 
 - Upcoming and played games, with "score to enter" and "score to confirm" on top.
-- Another player's page: rating, reliability, head-to-head with you, shared history.
+- Another player's page: rating, head-to-head with you, shared history.
 - From `unagreedMatches`, shown only when it isn't 0: "{n} matches without an agreed score".
 
 **Tests:** a game moves from upcoming to played; the head-to-head matches the confirmed results.
@@ -179,11 +179,11 @@ These are in the mocks and are not built:
 | My groups | your rank and new games on each row | the list does not give them, and a request per group is too much |
 | Group invite | who invited you, levels, activity, districts and top players | anyone with the link sees it, and the public preview is only the name and size |
 | Profile | the win–loss record and the head-to-head list | the API has neither for the player's own page |
-| Profile | the no-show count | players do not report each other for not turning up |
+| Games, game page, profile, player | the reliability score, its filter and the no-show count | the app relies on trust: whoever can't come cancels, and nobody is penalised or reported |
 | Profile | the chart's 12-week window | the chart shows every rated match since the first |
 | Provisional profile | 5 games | the rule is 3 rated matches |
 | Profile | how many games are upcoming on the My games row | it would take more requests, and My games says it itself |
-| My games | 12 hours in the note about leaving | the backend's rule is 24 hours |
+| My games | the note about leaving late | leaving costs nothing, however late |
 | Player | their place in the city, win–loss record and groups | the API does not give them for another player |
 | Player | "Invite to a game" | the post form takes no player, so the button posts a game |
 | Notifications | the score, the time left to confirm it and when the game is | a notification carries only ids, and opening it shows them |

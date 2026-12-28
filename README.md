@@ -9,12 +9,12 @@ Deuce is a community for hobby tennis players in Sofia. Amateur players organise
 ## Features
 
 - **Profiles:** sign in with Google or email and password. Your self-rated NTRP level (2.5–5.0) seeds your rating.
-- **Game posts:** post a game at a club with a level range, share the link with a preview card, and let others join. The feed shows the open games in the city and can be narrowed by distance, level, date and reliability.
+- **Game posts:** post a game at a club with a level range, share the link with a preview card, and let others join. The feed shows the open games in the city and can be narrowed by distance, level and date.
 - **Groups:** invite links, members and admins, a leaderboard per group, and past results entered by an admin.
 - **Matches:** the score is entered set by set and the opponent confirms it. If they disagree they settle it between themselves or the match does not count, and a score nobody answers is accepted after 48 hours.
 - **Rating:** Glicko-2 with the margin of victory taken into account, a provisional period for new players, and the full rating history.
 - **Rankings:** Sofia-wide, by district, by age group (35+, 45+, 55+) and by group.
-- **Reliability and notifications:** late cancellations lower a player's score, and in-app notifications tell you when something needs you.
+- **Notifications:** the app tells you when something needs you.
 - **Doubles:** friendly games for four players that never touch the rating.
 - **Tournaments (bonus):** seeding from ratings, single elimination or round robin, and court scheduling without clashes.
 
@@ -54,7 +54,6 @@ The code is packaged by feature, and each feature has these layers inside. A fea
 ```mermaid
 flowchart TB
     player --> match & game
-    reliability --> match & game
     ranking --> group & club & rating
     match --> game & group
     game --> group & club & rating
@@ -98,10 +97,10 @@ stateDiagram-v2
 
 ### Observer: what follows a confirmed match
 
-- **Problem:** a confirmed match changes both ratings and both reliability scores. If the match code called those features directly, it would depend on all of them and change with every new reaction.
-- **Pattern:** the match code publishes a `MatchConfirmedEvent` and doesn't know who listens. Each listener reacts on its own, after the match is saved.
+- **Problem:** a confirmed match changes both ratings, and players are told about joins, scores and disputes. If the match code called those features directly, it would depend on all of them and change with every new reaction.
+- **Pattern:** the match code publishes a `MatchConfirmedEvent` and doesn't know who listens. The listener reacts on its own, after the match is saved.
 - **Why it fits:** a new reaction is a new listener, and the match code stays the same. If a listener fails, the match is still confirmed. The price is that the failed reaction isn't repeated.
-- **Where:** [`MatchConfirmedPublisher`](backend/src/main/java/bg/deuce/match/service/MatchConfirmedPublisher.java) publishes; [`RatingUpdater`](backend/src/main/java/bg/deuce/rating/service/RatingUpdater.java) and [`ReliabilityUpdater`](backend/src/main/java/bg/deuce/reliability/service/ReliabilityUpdater.java) listen. Notifications work the same way with their own events, in [`GameNotifier`](backend/src/main/java/bg/deuce/notification/service/GameNotifier.java) and [`MatchNotifier`](backend/src/main/java/bg/deuce/notification/service/MatchNotifier.java).
+- **Where:** [`MatchConfirmedPublisher`](backend/src/main/java/bg/deuce/match/service/MatchConfirmedPublisher.java) publishes; [`RatingUpdater`](backend/src/main/java/bg/deuce/rating/service/RatingUpdater.java) listens. Notifications work the same way with their own events, in [`GameNotifier`](backend/src/main/java/bg/deuce/notification/service/GameNotifier.java) and [`MatchNotifier`](backend/src/main/java/bg/deuce/notification/service/MatchNotifier.java).
 
 All the code rules are in [`docs/CODING.md`](docs/CODING.md).
 
@@ -118,7 +117,7 @@ docs/       plans, code rules, database schema, design
 | [`docs/BACKEND.md`](docs/BACKEND.md) | Phase 2 plan: the backend split into parts, with progress |
 | [`docs/FRONTEND.md`](docs/FRONTEND.md) | The plan for the frontend, split into parts |
 | [`docs/CODING.md`](docs/CODING.md) | Code rules: architecture, SOLID, patterns, clean code, testing |
-| [`docs/schema.sql`](docs/schema.sql) | The full database schema (19 tables, 3 of them for the tournaments bonus) |
+| [`docs/schema.sql`](docs/schema.sql) | The full database schema (18 tables, 3 of them for the tournaments bonus) |
 | [`docs/INFRA.md`](docs/INFRA.md) | Docker, Kubernetes and CI/CD plan |
 | [`DESIGN.md`](DESIGN.md) | Colours, type and components of the interface |
 

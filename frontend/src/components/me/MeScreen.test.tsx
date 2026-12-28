@@ -32,7 +32,6 @@ const player = (more: Partial<PlayerPage> = {}): PlayerPage => ({
   displayName: 'Mariyan',
   ntrp: 3.5,
   districtName: 'Lozenets',
-  reliability: 96,
   rating: 1641.6,
   provisional: false,
   ratedMatches: 22,
@@ -125,7 +124,6 @@ const show = () =>
       birthYear: 1990,
       districtId: 1,
       districtName: 'Lozenets',
-      reliability: 100,
     };
     render(
       <PlayerProvider player={{ account, profile }}>
@@ -147,11 +145,10 @@ describe('a ranked player', () => {
     expect(screen.getByText('Lozenets · #37 in Sofia')).toBeInTheDocument();
     expect(screen.getByText('1642')).toBeInTheDocument();
     expect(screen.getByText('NTRP 4.0')).toBeInTheDocument();
-    expect(screen.getByText('96% reliable · 22 rated matches')).toBeInTheDocument();
+    expect(screen.getByText('22 rated matches')).toBeInTheDocument();
     expect(
       screen.getByRole('img', { name: '70 percent of the way to NTRP 4.5' }),
     ).toHaveTextContent('to 4.5');
-    expect(screen.getByRole('img', { name: '96 percent reliable' })).toBeInTheDocument();
   });
 
   it('has a full ring at the top level', async () => {
@@ -161,7 +158,7 @@ describe('a ranked player', () => {
     await show();
 
     expect(screen.getByRole('img', { name: 'Top level, NTRP 5.0' })).toHaveTextContent('top level');
-    expect(screen.getByText('96% reliable · 1 rated match')).toBeInTheDocument();
+    expect(screen.getByText('1 rated match')).toBeInTheDocument();
   });
 
   it.each([
@@ -270,7 +267,7 @@ describe('a request that fails', () => {
     expect(getRatingHistory).toHaveBeenCalledTimes(2);
   });
 
-  it('costs only the rating and reliability when it is the player', async () => {
+  it('costs only the rating when it is the player', async () => {
     has(match(1));
     vi.mocked(getPlayer).mockRejectedValueOnce(failure);
 
@@ -278,7 +275,7 @@ describe('a request that fails', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Mariyan' })).toBeInTheDocument();
     expect(screen.getByText('Lozenets')).toBeInTheDocument();
-    expect(screen.queryByRole('img', { name: /reliable/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('1642')).not.toBeInTheDocument();
     expect(rows()).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
   });

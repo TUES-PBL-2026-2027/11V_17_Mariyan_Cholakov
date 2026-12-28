@@ -63,7 +63,7 @@ test('the games and the filter sheets do not overflow sideways at 320px', async 
   await expect(row.getByText("You're in")).toBeVisible();
   // The chips scroll inside their own strip, so the document is what must not.
   await expectNoOverflow(page);
-  for (const chip of ['Level', 'Any time', 'Distance', 'Reliability']) {
+  for (const chip of ['Level', 'Any time', 'Distance']) {
     await page.getByRole('button', { name: chip }).click();
     await expectNoOverflow(page);
     await page.keyboard.press('Escape');

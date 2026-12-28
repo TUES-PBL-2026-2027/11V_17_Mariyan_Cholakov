@@ -3,7 +3,6 @@ import { DISTRICT, expectNoOverflow, findRow, logIn, openFeed, postGame } from '
 import { createUser } from './users';
 
 const FILTERED = '/games?levelMin=3.5&levelMax=3.5';
-const LATE = /costs you 10 reliability points/;
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const dialog = (page: Page) => page.getByRole('dialog');
@@ -32,7 +31,7 @@ test('a player joins from the game page, leaves, and the feed follows', async ({
 
   await openFromFeed(page, id);
   await button(page, 'Leave').click();
-  await expect(dialog(page).getByText(LATE)).toBeVisible();
+  await expect(dialog(page).getByText('Your place opens up for someone else.')).toBeVisible();
   await dialog(page).getByRole('button', { name: 'Leave game' }).click();
   await expect(button(page, 'Join doubles')).toBeFocused();
   await page.getByRole('button', { name: 'Back' }).click();
@@ -50,9 +49,7 @@ test('the author cancels, and another player sees the game cancelled', async ({
   await logIn(page, author);
   await page.goto(`/games/${id}`);
   await button(page, 'Cancel game').click();
-  // Nobody else is in, so it costs nothing.
   await expect(dialog(page).getByRole('button', { name: 'Keep the game' })).toBeVisible();
-  await expect(dialog(page).getByText(LATE)).toHaveCount(0);
   await dialog(page).getByRole('button', { name: 'Cancel game' }).click();
   await expect(page.getByText('Nobody can join a cancelled game.')).toBeFocused();
 

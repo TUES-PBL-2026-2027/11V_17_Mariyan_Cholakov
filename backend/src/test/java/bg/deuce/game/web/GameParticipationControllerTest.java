@@ -176,6 +176,19 @@ class GameParticipationControllerTest {
   }
 
   @Test
+  void leaveAndCancel_shortlyBeforeTheStart_areAllowedAsOftenAsWanted() {
+    long id = createGame("DOUBLES", null);
+    join(maria, id);
+    jdbc.update("UPDATE game_posts SET starts_at = now() + interval '1 hour' WHERE id = ?", id);
+
+    assertThat(leave(maria, id)).hasStatusOk();
+    assertThat(join(maria, id)).hasStatusOk();
+    assertThat(leave(maria, id)).hasStatusOk();
+    assertThat(join(petar, id)).hasStatusOk();
+    assertThat(cancel(ivan, id)).hasStatusOk();
+  }
+
+  @Test
   void everyChange_onceStarted_returnsConflict() {
     long id = createGame("DOUBLES", null);
     join(maria, id);

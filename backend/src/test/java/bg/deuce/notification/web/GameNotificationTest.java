@@ -81,8 +81,7 @@ class GameNotificationTest extends NotificationTestBase {
   }
 
   @Test
-  void deleteGroup_tellsEveryoneInUpcomingGamesAndCostsNobodyReliability() {
-    // Close enough to the start that pulling out would count as late.
+  void deleteGroup_tellsEveryoneInUpcomingGames() {
     Duration soon = Duration.ofHours(5);
     long cancelledBefore = openGame(petar, group, soon);
     cancel(petar, cancelledBefore);
@@ -95,7 +94,5 @@ class GameNotificationTest extends NotificationTestBase {
     assertThat(kindsOf(maria)).containsExactly("GAME_CANCELLED");
     assertThat(kindsOf(dana)).containsExactly("GAME_CANCELLED");
     assertThat(kindsOf(petar)).isEmpty();
-    assertThat(jdbc.queryForObject("SELECT count(*) FROM reliability_events", Integer.class))
-        .isZero();
   }
 }

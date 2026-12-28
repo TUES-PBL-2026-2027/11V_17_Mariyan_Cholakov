@@ -34,37 +34,10 @@ class MatchConfirmedEventTest {
   void isSingles_onlyForTheSinglesFormat() {
     MatchConfirmedEvent doubles =
         new MatchConfirmedEvent(
-            1L, "DOUBLES", List.of(10L, 11L), List.of(20L, 21L), 1, 12, 5, CONFIRMED_AT, null);
+            1L, "DOUBLES", List.of(10L, 11L), List.of(20L, 21L), 1, 12, 5, CONFIRMED_AT);
 
     assertThat(singles(1).isSingles()).isTrue();
     assertThat(doubles.isSingles()).isFalse();
-  }
-
-  @Test
-  void isFromGame_onlyWhenAGamePostIsNamed() {
-    MatchConfirmedEvent fromGame =
-        new MatchConfirmedEvent(
-            1L,
-            MatchConfirmedEvent.SINGLES,
-            List.of(10L),
-            List.of(20L),
-            1,
-            12,
-            5,
-            CONFIRMED_AT,
-            7L);
-
-    assertThat(fromGame.isFromGame()).isTrue();
-    assertThat(singles(1).isFromGame()).isFalse();
-  }
-
-  @Test
-  void players_areBothSidesInOrder() {
-    MatchConfirmedEvent doubles =
-        new MatchConfirmedEvent(
-            1L, "DOUBLES", List.of(10L, 11L), List.of(20L, 21L), 1, 12, 5, CONFIRMED_AT, null);
-
-    assertThat(doubles.players()).containsExactly(10L, 11L, 20L, 21L);
   }
 
   private static MatchConfirmedEvent singles(int winnerSide) {
@@ -76,7 +49,6 @@ class MatchConfirmedEventTest {
         winnerSide,
         5,
         12,
-        CONFIRMED_AT,
-        null);
+        CONFIRMED_AT);
   }
 }

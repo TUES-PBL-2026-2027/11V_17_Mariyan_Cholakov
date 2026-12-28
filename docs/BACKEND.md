@@ -23,7 +23,7 @@ Phase 2 builds the business logic and the database: the Spring Boot API and the 
 | 7 | Results API and auto-confirm | – | `@Scheduled` 48 h, injected `Clock` |
 | 8 | Rating engine | `rating_history` | Glicko-2, **Observer** |
 | 9 | Rankings | – | **Strategy**, window functions |
-| 10 | Reliability and notifications | `reliability_events`, `notifications` | **Observer** listeners |
+| 10 | Notifications | `notifications` | **Observer** listeners |
 | 11 | Google sign-in, my games, player page, API gaps | – | what the UI needs |
 | 12 | Hardening and README | – | integration flows, patterns write-up |
 | B | Tournaments (bonus) | `tournaments`, `tournament_entries`, `tournament_matches` | **Strategy** formats, `EXCLUDE` |
@@ -93,7 +93,7 @@ Parts 0–10 are the core and are not dropped. If time runs short, the bonus goe
 
 No migration: the partial index on open games and the spatial index on clubs already exist.
 
-**Feed:** `GET /api/games?near=me&levelMin=&levelMax=&from=&to=&groupId=&minReliability=&maxDistanceKm=&page=&size=`
+**Feed:** `GET /api/games?near=me&levelMin=&levelMax=&from=&to=&groupId=&maxDistanceKm=&page=&size=`
 
 - Open games that have not started, in the whole city, sorted by start time, then id. One query returns a whole page.
 - Public games and the games of the caller's groups. `groupId` narrows to one group; a non-member gets the same 404 as for the group itself. A club without a location is never in the feed.
@@ -152,27 +152,26 @@ Pure domain and unit tests, no API yet.
 
 **Tests:** each scope filters the right players; ties share a position; an unknown scope → 400.
 
-## Part 10 – Reliability and notifications
+## Part 10 – Notifications
 
-- `V13__reliability_and_notifications.sql`.
-- Reliability: leaving a game less than N hours before the start adds a `reliability_event` and lowers the score (0–100). Others can filter the feed by it.
-- **Observer:** `ReliabilityUpdater` and `MatchNotifier` as further listeners; notifications also for "someone joined your game" and "a score waits for your confirmation".
+- `V13__reliability_and_notifications.sql`. The reliability score it added is gone (`V16`, `V17`): the app relies on trust, so nobody is penalised for leaving or cancelling.
+- **Observer:** `GameNotifier` and `MatchNotifier` as further listeners; notifications also for "someone joined your game" and "a score waits for your confirmation".
 - About a dispute, `MatchNotifier` writes: `SCORE_DISPUTED` (`matchId`, `disputedById`) to the players who have to answer; `DISPUTE_SETTLED` (`matchId`, `settledById`) when the proposal is accepted, to every player but the one who accepted, or to all of them with no `settledById` when nobody did in time; `MATCH_VOIDED` (`matchId`) to every player but the one who caused it.
 - `GET /api/notifications`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`.
 - `V14__game_notifications.sql` adds two kinds, both written by `GameNotifier`:
   - `PLAYER_LEFT` (`gameId`, `leaverId`): tells the author that a player left.
-  - `GAME_CANCELLED` (`gameId`, `cancelledById`): tells the others still in the game that the author cancelled it. When the game is cancelled because its group was deleted, every player is told, the author too, there is no `cancelledById`, and nobody loses reliability.
+  - `GAME_CANCELLED` (`gameId`, `cancelledById`): tells the others still in the game that the author cancelled it. When the game is cancelled because its group was deleted, every player is told, the author too, and there is no `cancelledById`.
 
-**Tests:** a late cancellation lowers the score, an early one does not; each step of a dispute notifies the right players exactly once.
+**Tests:** each step of a dispute notifies the right players exactly once.
 
 ## Part 11 – Google sign-in, my games, player page, API gaps
 
 - `POST /api/auth/google`: verify the Google ID token, create or link the user by `google_subject`.
-- `GET /api/me/games` (upcoming and past), `GET /api/players/{id}` (profile, rating, `levelProgress` (the NTRP level the rating has reached, the next one and the percent of the way there; null while provisional), reliability, head-to-head with the caller, and `unagreedMatches`: how many of the player's matches ended voided, on either side and in any format, so that someone it keeps happening to shows).
+- `GET /api/me/games` (upcoming and past), `GET /api/players/{id}` (profile, rating, `levelProgress` (the NTRP level the rating has reached, the next one and the percent of the way there; null while provisional), head-to-head with the caller, and `unagreedMatches`: how many of the player's matches ended voided, on either side and in any format, so that someone it keeps happening to shows).
 
 - What the screens need and no endpoint returns yet (see `docs/FRONTEND.md`):
   - the game behind a share code, for a signed-in player: its id, to open and join it;
-  - rating, level and reliability of the players on the game page;
+  - rating and level of the players on the game page;
   - whether the caller is already in a game, in the feed;
   - a group's name and size behind an invite code, before joining;
   - the author marks the court as booked after posting;
@@ -212,7 +211,7 @@ Pure domain and unit tests, no API yet.
 | 7 Results and auto-confirm | ☑ |
 | 8 Rating engine | ☑ |
 | 9 Rankings | ☑ |
-| 10 Reliability and notifications | ☑ |
+| 10 Notifications | ☑ |
 | 11 Google, my games, player page, API gaps | ☑ |
 | 12 Hardening and README | ☑ |
 | B Tournaments | ☐ |

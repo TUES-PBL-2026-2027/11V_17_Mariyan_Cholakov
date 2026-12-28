@@ -70,7 +70,6 @@ class ProfileControllerTest {
     assertThat(response).bodyJson().extractingPath("$.birthYear").isEqualTo(1990);
     assertThat(response).bodyJson().extractingPath("$.districtId").isEqualTo((int) districtId);
     assertThat(response).bodyJson().extractingPath("$.districtName").isEqualTo("Слатина");
-    assertThat(response).bodyJson().extractingPath("$.reliability").isEqualTo(100);
     Rating rating = ratings.findByUserId(currentUserId()).orElseThrow();
     assertThat(rating.getRating()).isEqualByComparingTo("1650");
     assertThat(rating.getDeviation()).isEqualByComparingTo("350");

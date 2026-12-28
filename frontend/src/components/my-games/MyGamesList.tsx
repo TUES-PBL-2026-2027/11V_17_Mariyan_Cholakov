@@ -2,11 +2,9 @@ import { useCallback } from 'react';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { FactsSkeleton } from '@/components/FactsSkeleton';
-import { Hint } from '@/components/Hint';
 import { LoadError } from '@/components/LoadError';
 import { MoreItems } from '@/components/MoreItems';
 import { listMyGames, type MyGame, type MyGamesQuery } from '@/lib/api';
-import { LATE_NOTICE_HOURS } from '@/lib/late-notice';
 import { t } from '@/lib/messages';
 import { usePagedList } from '@/lib/usePagedList';
 import { MyGameRow } from './MyGameRow';
@@ -48,11 +46,6 @@ export function MyGamesList({ when }: { when: When }) {
         ))}
       </ul>
       <MoreItems {...list} moreLabel={t('myGames.more')} endText={t('myGames.end')} />
-      {when === 'upcoming' && (
-        <div className="px-4 pt-5">
-          <Hint icon="shield">{t('myGames.leaveHint', { hours: LATE_NOTICE_HOURS })}</Hint>
-        </div>
-      )}
     </>
   );
 }

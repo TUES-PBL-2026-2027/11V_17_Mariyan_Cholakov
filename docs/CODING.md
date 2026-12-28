@@ -39,7 +39,6 @@ bg.deuce
 ├── match         scores, confirmation, disputes
 ├── rating        Glicko-2
 ├── ranking       leaderboards
-├── reliability
 ├── club
 ├── tournament
 ├── notification
@@ -97,9 +96,9 @@ Each pattern solves a real problem in Deuce. The README explains each one: **pro
 
 ### Observer: what happens after a match is confirmed
 
-- **Problem:** a confirmed match must update both ratings and both reliability scores. If the match code called these directly it would depend on both features and grow with each new reaction.
+- **Problem:** a confirmed match must update both ratings, and players are told about joins, scores and disputes. If the match code called these directly it would depend on both features and grow with each new reaction.
 - **Pattern:** `ConfirmationService` (and the accept and auto-confirm paths) publish a `MatchConfirmedEvent`. Listeners react on their own, after the transaction commits (`@TransactionalEventListener`).
-- **Where:** `common.MatchConfirmedEvent`, which lives in `common` and carries ids and the format name so `rating` never has to import `match` (that would make a cycle through `user`); listeners `rating.service.RatingUpdater` and `reliability.service.ReliabilityUpdater`. Notifications use the same pattern with their own events (`GameJoinedEvent`, `GameLeftEvent`, `GameCancelledEvent`, `GroupGameCancelledEvent`, `ScoreEnteredEvent`, `ScoreDisputedEvent`, `DisputeSettledEvent`, `MatchVoidedEvent`) in `notification.service.GameNotifier` and `MatchNotifier`.
+- **Where:** `common.MatchConfirmedEvent`, which lives in `common` and carries ids and the format name so `rating` never has to import `match` (that would make a cycle through `user`); its listener is `rating.service.RatingUpdater`. Notifications use the same pattern with their own events (`GameJoinedEvent`, `GameLeftEvent`, `GameCancelledEvent`, `GroupGameCancelledEvent`, `ScoreEnteredEvent`, `ScoreDisputedEvent`, `DisputeSettledEvent`, `MatchVoidedEvent`) in `notification.service.GameNotifier` and `MatchNotifier`.
 
 ### Not claimed as patterns
 

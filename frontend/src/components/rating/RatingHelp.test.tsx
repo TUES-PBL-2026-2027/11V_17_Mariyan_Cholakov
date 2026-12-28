@@ -19,7 +19,6 @@ const PLAYER: PlayerPage = {
   displayName: 'Elena V.',
   ntrp: 3.5,
   districtName: 'Lozenets',
-  reliability: 96,
   rating: 1642.4,
   provisional: false,
   ratedMatches: 12,
@@ -45,7 +44,6 @@ describe('RatingHelp', () => {
       'Rating · 1642',
       'Level · NTRP 4.0',
       'Rank · #38',
-      'Reliability · 96%',
       'New players',
       'Confirming scores',
     ]);
@@ -58,12 +56,7 @@ describe('RatingHelp', () => {
   it('leaves out the level and the rank a player does not have yet', () => {
     open({ ...PLAYER, provisional: true, levelProgress: null }, null);
 
-    expect(headings()).toEqual([
-      'Rating · 1642',
-      'Reliability · 96%',
-      'New players',
-      'Confirming scores',
-    ]);
+    expect(headings()).toEqual(['Rating · 1642', 'New players', 'Confirming scores']);
   });
 
   it('says nothing about a next level at the top one', () => {

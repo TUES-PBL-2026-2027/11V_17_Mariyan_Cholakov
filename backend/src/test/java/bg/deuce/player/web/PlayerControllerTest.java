@@ -32,7 +32,6 @@ class PlayerControllerTest extends PlayerApiTestBase {
             "displayName",
             "ntrp",
             "districtName",
-            "reliability",
             "rating",
             "provisional",
             "ratedMatches",
@@ -86,7 +85,6 @@ class PlayerControllerTest extends PlayerApiTestBase {
     assertThat(response).bodyJson().extractingPath("$.displayName").isEqualTo("Maria");
     assertThat(response).bodyJson().extractingPath("$.ntrp").isEqualTo(3.5);
     assertThat(response).bodyJson().extractingPath("$.districtName").isEqualTo(district);
-    assertThat(response).bodyJson().extractingPath("$.reliability").isEqualTo(100);
     assertThat(response).bodyJson().extractingPath("$.rating").isNotNull();
     assertThat(response).bodyJson().extractingPath("$.ratedMatches").isEqualTo(0);
   }
