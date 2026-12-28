@@ -33,3 +33,7 @@ export const MATCH_TIEBREAK_POINTS = 10;
 export const MIN_POINT_LEAD = 2;
 /** How long after a game starts its score can still be entered; only for saying so. */
 export const RESULT_ENTRY_DAYS = 7;
+/** How far back a past result can be dated: a day inside what the backend takes, at any hour. */
+export const PAST_RESULT_DAYS_BACK = 364;
+/** How long a score waits for an answer before it counts; only for saying so. */
+export const AUTO_CONFIRM_HOURS = 48;

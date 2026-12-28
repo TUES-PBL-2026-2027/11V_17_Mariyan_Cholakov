@@ -293,10 +293,28 @@ describe('the players, for a plain member', () => {
     expect(within(list).getByText('Admin')).toBeInTheDocument();
     const controls = within(list).getAllByRole('button');
     expect(controls.map((one) => one.textContent)).toEqual(['Leave group']);
+    expect(within(list).queryByRole('link', { name: 'Add a past result' })).not.toBeInTheDocument();
   });
 });
 
 describe('the players, for an admin', () => {
+  const addResult = () => screen.queryByRole('link', { name: 'Add a past result' });
+
+  it('offers a past result once there is a second player', async () => {
+    await openPlayers();
+
+    expect(addResult()).toHaveAttribute('href', '/groups/8/past-result');
+  });
+
+  it('offers no past result to an admin who is alone', async () => {
+    serve([ANA]);
+
+    renderScreen('tab=players');
+    await screen.findByText('You');
+
+    expect(addResult()).not.toBeInTheDocument();
+  });
+
   it('makes a member an admin and shows it in the list and the header', async () => {
     vi.mocked(changeRole).mockImplementation(async () => {
       server.members = [ANA, { ...BOBI, role: 'ADMIN' }, VERA];

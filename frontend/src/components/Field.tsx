@@ -13,6 +13,8 @@ export interface FieldProps {
   note?: string;
   hint?: string;
   error?: string;
+  /** For a field that a heading above already names for the eye. */
+  isLabelHidden?: boolean;
 }
 
 /** What the input or select of a field needs to be named, described and styled. */
@@ -29,6 +31,7 @@ interface LabelProps {
   noteId: string | undefined;
   label: string;
   note: string | undefined;
+  isHidden: boolean | undefined;
 }
 
 interface Props extends FieldProps {
@@ -50,9 +53,9 @@ function useFieldIds({ id, note, hint, error }: Props) {
   };
 }
 
-function Label({ controlId, labelId, noteId, label, note }: LabelProps) {
+function Label({ controlId, labelId, noteId, label, note, isHidden }: LabelProps) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+    <div className={isHidden ? 'sr-only' : 'flex flex-wrap items-baseline justify-between gap-x-3'}>
       <label id={labelId} htmlFor={controlId} className="text-secondary font-[650]">
         {label}
       </label>
@@ -66,7 +69,7 @@ function Label({ controlId, labelId, noteId, label, note }: LabelProps) {
 }
 
 export function Field(props: Props) {
-  const { label, note, hint, error, children } = props;
+  const { label, note, hint, error, isLabelHidden: isHidden, children } = props;
   const { controlId, labelId, noteId, hintId, errorId } = useFieldIds(props);
   const ring = error ? 'ring-[1.5px] ring-error' : 'ring-1 ring-line focus-visible:ring-green';
   const control: FieldControl = {
@@ -77,7 +80,7 @@ export function Field(props: Props) {
   };
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2 wrap-anywhere">
-      <Label {...{ controlId, labelId, noteId, label, note }} />
+      <Label {...{ controlId, labelId, noteId, label, note, isHidden }} />
       {children(control, labelId)}
       {hint && (
         <p id={hintId} className="text-secondary text-ink-2">

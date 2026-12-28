@@ -1,10 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
+  addPastResult,
   confirmMatch,
   enterGameResult,
   getMe,
   getRatingHistory,
-  login,
   type RatingHistory,
 } from '../src/lib/api';
 import { expectNoOverflow, logIn } from './feed';
@@ -144,24 +144,18 @@ const adminGroup = (baseUrl: string) =>
 
 type AdminGroup = Awaited<ReturnType<typeof adminGroup>>;
 
-// The app has no screen for this yet, so the client has no call for it.
-async function addPastResult(baseUrl: string, group: AdminGroup): Promise<number> {
-  const { token } = await login(group.admin);
+async function addResult(baseUrl: string, group: AdminGroup): Promise<number> {
+  await actAs(baseUrl, group.admin);
   const [first, second] = group.ids;
-  const body = {
+  const playedAt = new Date(Date.now() - DAY_MS).toISOString();
+  const sides = { side1: [first!], side2: [second!] };
+  const match = await addPastResult(group.id, {
     format: 'SINGLES',
-    playedAt: new Date(Date.now() - DAY_MS).toISOString(),
-    side1: [first],
-    side2: [second],
+    playedAt,
+    ...sides,
     sets: [SIX_FOUR],
-  };
-  const response = await fetch(`${baseUrl}/api/groups/${group.id}/past-results`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify(body),
   });
-  expect(response.status).toBe(201);
-  return ((await response.json()) as { id: number }).id;
+  return match.id;
 }
 
 test('a result the admin added is confirmed by a player, who is ranked after three', async ({
@@ -172,7 +166,7 @@ test('a result the admin added is confirmed by a player, who is ranked after thr
   const player = group.members[1]!;
   const matches: number[] = [];
   for (let count = 0; count < 3; count += 1) {
-    matches.push(await addPastResult(baseURL!, group));
+    matches.push(await addResult(baseURL!, group));
   }
   await actAs(baseURL!, player);
   await confirmMatch(matches[0]!);

@@ -253,6 +253,14 @@ export interface DisputeDetails {
   resolvedAt: string | null;
 }
 
+export interface PastResultRequest {
+  format: GameFormat;
+  playedAt: string;
+  side1: number[];
+  side2: number[];
+  sets: SetScore[];
+}
+
 export interface DisputeRequest {
   reason: DisputeReason;
   comment?: string;

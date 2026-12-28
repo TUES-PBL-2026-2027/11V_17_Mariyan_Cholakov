@@ -5,9 +5,10 @@ import { Field, type FieldProps } from './Field';
 
 type TextFieldProps = ComponentProps<'input'> & FieldProps;
 
-export function TextField({ label, note, hint, error, id, ...input }: TextFieldProps) {
+export function TextField(props: TextFieldProps) {
+  const { label, note, hint, error, isLabelHidden, id, ...input } = props;
   return (
-    <Field label={label} note={note} hint={hint} error={error} id={id}>
+    <Field {...{ label, note, hint, error, isLabelHidden, id }}>
       {(control) => <input {...input} {...control} />}
     </Field>
   );

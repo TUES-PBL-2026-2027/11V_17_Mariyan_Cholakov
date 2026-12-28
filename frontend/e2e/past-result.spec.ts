@@ -1,0 +1,223 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { getMatch, type SetScore } from '../src/lib/api';
+import { addDays, dayOf, instantAt } from '../src/lib/sofia-time';
+import { expectNoOverflow, logIn } from './feed';
+import { seedGroup } from './group';
+import { actAs, type Credentials } from './users';
+
+const NARROW = { width: 320, height: 568 };
+const DAYS_AGO = 40;
+const NOON = 12 * 60;
+
+const set = (games1: number, games2: number): SetScore => ({
+  games1,
+  games2,
+  tiebreak1: null,
+  tiebreak2: null,
+  matchTiebreak: false,
+});
+// Bobi is the first side. No set reads the same from both ends, so a swapped one would show.
+const ADDED = [set(6, 4), set(3, 6), set(7, 5)];
+const CORRECTED = [set(6, 4), set(2, 6), set(5, 7)];
+
+const title = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const rows = (page: Page) => page.getByRole('table').getByRole('row');
+/** A score as a page writes it, with the joiners that keep a set on one line. */
+const written = (sets: string) => sets.replaceAll('-', '\\u2060?–\\u2060?');
+// Both scores as the first side reads them, and as the second does.
+const ADDED_TEXT = written('6-4 3-6 7-5');
+const CORRECTED_TEXT = written('6-4 2-6 5-7');
+const ADDED_FROM_VERA = written('4-6 6-3 5-7');
+const CORRECTED_FROM_VERA = written('4-6 6-2 7-5');
+const player = (page: Page, number: number) =>
+  page.getByRole('combobox', { name: `Player ${number}` });
+
+const pastGroup = (baseUrl: string, names = ['Bobi', 'Vera']) =>
+  seedGroup(baseUrl, { name: 'E2E past results', admin: 'Ana Admin', members: names });
+
+async function signedIn(browser: Browser, baseUrl: string, credentials: Credentials) {
+  const context = await browser.newContext({ baseURL: baseUrl, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await logIn(page, credentials);
+  return page;
+}
+
+/** Taps a cell and then the number that goes in it. */
+async function enter(page: Page, cells: readonly (readonly [string, number])[]) {
+  for (const [cell, digit] of cells) {
+    await button(page, cell).click();
+    await button(page, String(digit)).click();
+  }
+}
+
+test('an admin adds a past result, a player corrects it and the admin settles it', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const group = await pastGroup(baseURL!);
+  const [bobi, vera] = group.members as [Credentials, Credentials];
+  const day = addDays(dayOf(new Date()), -DAYS_AGO);
+  await logIn(page, group.admin);
+  await page.goto(`/groups/${group.id}?tab=players`);
+  await page.getByRole('link', { name: 'Add a past result' }).click();
+  await expect(title(page, 'Add a past result')).toBeVisible();
+  await player(page, 1).selectOption({ label: 'Bobi' });
+  await player(page, 2).selectOption({ label: 'Vera' });
+  await page.getByLabel('Date').fill(day);
+  await enter(page, [
+    ['Bobi, set 1, empty', 6],
+    ['Vera, set 1, empty', 4],
+    ['Bobi, set 2, empty', 3],
+    ['Vera, set 2, empty', 6],
+    ['Bobi, set 3, empty', 7],
+    ['Vera, set 3, empty', 5],
+  ]);
+
+  await button(page, 'Add result').click();
+
+  // The admin did not play, so reads who is asked.
+  await expect(page.getByText(/^Sent to Bobi and Vera for an answer/)).toBeVisible();
+  await expect(rows(page)).toHaveText(['Player123', 'Bobi637', 'Vera465']);
+  await expect(button(page, 'Confirm score')).toHaveCount(0);
+  const address = new URL(page.url()).pathname;
+  const id = Number(address.split('/').at(-1));
+  await actAs(baseURL!, group.admin);
+  const added = await getMatch(id);
+  expect(added.sets).toEqual(ADDED);
+  expect(added.playedAt).toBe(instantAt(day, NOON).toISOString().replace('.000Z', 'Z'));
+  // The form is gone from the history, so going back leaves for the group.
+  await page.goBack();
+  await expect(page).toHaveURL(`/groups/${group.id}?tab=players`);
+
+  const first = await signedIn(browser, baseURL!, bobi);
+  await first.goto(address);
+  await expect(rows(first)).toHaveText(['Player123', 'You637', 'Vera465']);
+  await expect(button(first, 'Confirm score')).toBeVisible();
+  await expect(first.getByText('A group admin added this score.')).toBeVisible();
+  await first.getByRole('link', { name: 'Dispute score' }).click();
+  await enter(first, [
+    ['Vera, set 2, 6 games', 6],
+    ['You, set 2, 3 games', 2],
+    ['You, set 3, 7 games', 5],
+    ['Vera, set 3, 5 games', 7],
+  ]);
+  await button(first, 'Send dispute').click();
+  await expect(title(first, 'Score disputed')).toBeVisible();
+  await actAs(baseURL!, bobi);
+  expect((await getMatch(id)).dispute?.proposedSets).toEqual(CORRECTED);
+  // Each reads both scores from their own side.
+  await expect(first.getByText(/^You say/)).toHaveText(
+    new RegExp(`You say ${CORRECTED_TEXT}\\. A group admin sent ${ADDED_TEXT}\\.`),
+  );
+  const second = await signedIn(browser, baseURL!, vera);
+  await second.goto(address);
+  await expect(second.getByText(/^Bobi says/)).toHaveText(
+    new RegExp(`Bobi says ${CORRECTED_FROM_VERA}\\. A group admin sent ${ADDED_FROM_VERA}\\.`),
+  );
+  await expect(rows(second)).toHaveText(['Player123', 'You465', 'Bobi637']);
+
+  await page.goto(address);
+  await expect(title(page, 'Settle a dispute')).toBeVisible();
+  const claim = page.locator('section').filter({ hasText: 'Bobi says' });
+  await expect(claim).toContainText(new RegExp(CORRECTED_TEXT.replaceAll(' ', '.+')));
+  await expect(claim).toContainText('Vera wins 2');
+  await button(page, "Use Bobi's score").click();
+  await expect(async () => {
+    await button(page, 'Use this score').click({ timeout: 500 });
+    await expect(page.getByRole('dialog')).toBeHidden({ timeout: 500 });
+  }).toPass();
+  await expect(title(page, 'Score confirmed')).toBeVisible();
+  await expect(rows(page)).toHaveText(['Player123', 'Bobi625', 'Vera467']);
+
+  await first.reload();
+  await expect(rows(first)).toHaveText(['Player123', 'You625', 'Vera467']);
+  await second.reload();
+  await expect(rows(second)).toHaveText(['Player123', 'You467', 'Bobi625']);
+  await first.context().close();
+  await second.context().close();
+});
+
+test('the second player disputes from their own side of the board', async ({ page, baseURL }) => {
+  const group = await pastGroup(baseURL!);
+  const [bobiId, veraId] = group.ids as [number, number];
+  await logIn(page, group.admin);
+  await page.goto(`/groups/${group.id}/past-result`);
+  await player(page, 1).selectOption(String(bobiId));
+  await player(page, 2).selectOption(String(veraId));
+  await page.getByLabel('Date').fill(addDays(dayOf(new Date()), -DAYS_AGO));
+  await enter(page, [
+    ['Bobi, set 1, empty', 6],
+    ['Vera, set 1, empty', 4],
+    ['Bobi, set 2, empty', 6],
+    ['Vera, set 2, empty', 2],
+  ]);
+  await button(page, 'Add result').click();
+  await expect(page.getByText(/^Sent to Bobi and Vera/)).toBeVisible();
+  const address = new URL(page.url()).pathname;
+
+  await page.context().clearCookies();
+  await page.evaluate(() => localStorage.clear());
+  await logIn(page, group.members[1]!);
+  await page.goto(`${address}/dispute`);
+  await expect(rows(page)).toHaveText(['Player12', 'VYou42', 'BBobi66']);
+  await enter(page, [['You, set 2, 2 games', 3]]);
+  await button(page, 'Send dispute').click();
+
+  await expect(title(page, 'Score disputed')).toBeVisible();
+  await actAs(baseURL!, group.members[1]!);
+  const { dispute } = await getMatch(Number(address.split('/').at(-1)));
+  expect(dispute?.proposedSets).toEqual([set(6, 4), set(6, 3)]);
+});
+
+test('an admin who played asks only the other one', async ({ page, baseURL }) => {
+  const group = await pastGroup(baseURL!);
+  await logIn(page, group.admin);
+  await page.goto(`/groups/${group.id}/past-result`);
+  await player(page, 1).selectOption({ label: 'Ana Admin' });
+  await player(page, 2).selectOption({ label: 'Vera' });
+
+  await expect(page.getByText(/^Vera gets a notification/)).toBeVisible();
+  await page.getByLabel('Date').fill(dayOf(new Date()));
+  await enter(page, [
+    ['Ana Admin, set 1, empty', 6],
+    ['Vera, set 1, empty', 1],
+  ]);
+  await button(page, 'Add result').click();
+
+  await expect(page.getByText(/^Sent to Vera for an answer/)).toBeVisible();
+  await expect(button(page, 'Confirm score')).toHaveCount(0);
+  await expect(rows(page)).toHaveText(['Player1', 'You6', 'Vera1']);
+});
+
+test('a member who is not an admin gets no form', async ({ page, baseURL }) => {
+  const group = await pastGroup(baseURL!);
+  await logIn(page, group.members[0]!);
+  await page.goto(`/groups/${group.id}?tab=players`);
+  await expect(page.getByText('Vera', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Add a past result' })).toHaveCount(0);
+
+  await page.goto(`/groups/${group.id}/past-result`);
+
+  await expect(page.getByText('Only an admin can add past results')).toBeVisible();
+  await expect(page.getByRole('combobox')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Back to the group' }).click();
+  await expect(page).toHaveURL(`/groups/${group.id}?tab=players`);
+});
+
+test('adding a past result fits a narrow screen with long names', async ({ page, baseURL }) => {
+  await page.setViewportSize(NARROW);
+  const long = 'Borislavova'.repeat(5);
+  const group = await pastGroup(baseURL!, [long, 'Lozenets'.repeat(7)]);
+  await logIn(page, group.admin);
+  await page.goto(`/groups/${group.id}/past-result`);
+  await player(page, 1).selectOption({ label: long });
+  await player(page, 2).selectOption(String(group.ids[1]));
+  await button(page, 'Add result').click();
+  await expect(page.getByText('Choose the day it was played.')).toBeVisible();
+  await expect(page.getByLabel('Date')).toBeFocused();
+  await expectNoOverflow(page);
+  await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  await expectNoOverflow(page);
+});

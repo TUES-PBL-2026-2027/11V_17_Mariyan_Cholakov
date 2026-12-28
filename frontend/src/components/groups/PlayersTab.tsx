@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { Button } from '@/components/Button';
 import { useAccount } from '@/components/account/AccountContext';
 import { FactsSkeleton } from '@/components/FactsSkeleton';
 import { Hint } from '@/components/Hint';
+import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
 import type { Member } from '@/lib/api';
 import { t } from '@/lib/messages';
@@ -19,6 +21,19 @@ function useChosen() {
   return { chosen, choose, close };
 }
 
+/** Only once there is a second player, as a result takes two. */
+function AddPastResult({ group, members }: GroupState) {
+  if (group.myRole !== 'ADMIN' || !members || members.length < 2) return null;
+  return (
+    <div className="flex justify-end px-4 pt-2 pb-1">
+      <Button variant="secondary" href={`/groups/${group.id}/past-result`}>
+        <Icon name="plus" size="small" />
+        {t('pastResult.open')}
+      </Button>
+    </div>
+  );
+}
+
 function Members({ state }: { state: GroupState }) {
   const { group, members, error, reload } = state;
   const myId = useAccount().id;
@@ -30,6 +45,7 @@ function Members({ state }: { state: GroupState }) {
       <div ref={listRef} tabIndex={-1} className="pt-2 outline-hidden">
         {error !== undefined && <LoadError error={error} onRetry={reload} />}
         {!members && error === undefined && <FactsSkeleton label={t('members.loading')} />}
+        <AddPastResult {...state} />
         {members && (
           <MemberList members={members} myId={myId} onChoose={isAdmin ? choose : undefined} />
         )}

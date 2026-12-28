@@ -19,8 +19,9 @@ import type {
   LoginRequest,
   MatchDetails,
   Member,
-  Profile,
+  PastResultRequest,
   ProblemDetail,
+  Profile,
   ProfileRequest,
   PublicGame,
   PublicGroup,
@@ -186,6 +187,11 @@ export function joinGroup(inviteCode: string): Promise<GroupDetails> {
 
 export function listMembers(groupId: number): Promise<Member[]> {
   return request(`/api/groups/${groupId}/members`, { method: 'GET' });
+}
+
+/** For an admin of the group. The players then answer it like any other score. */
+export function addPastResult(groupId: number, body: PastResultRequest): Promise<MatchDetails> {
+  return request(`/api/groups/${groupId}/past-results`, { method: 'POST', body });
 }
 
 export function changeRole(groupId: number, userId: number, role: GroupRole): Promise<Member> {

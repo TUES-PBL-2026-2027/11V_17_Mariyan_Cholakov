@@ -18,9 +18,9 @@ function Chevron() {
 }
 
 export function SelectField(props: SelectFieldProps) {
-  const { label, note, hint, error, id, children, ...select } = props;
+  const { label, note, hint, error, isLabelHidden, id, children, ...select } = props;
   return (
-    <Field label={label} note={note} hint={hint} error={error} id={id}>
+    <Field {...{ label, note, hint, error, isLabelHidden, id }}>
       {(control) => (
         <div className="relative">
           <select

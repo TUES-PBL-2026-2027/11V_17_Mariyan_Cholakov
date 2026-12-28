@@ -5,20 +5,19 @@ import { isKeypadCell, typeGames } from './draft';
 import type { ScoreEntry } from './useScoreDraft';
 
 const DIGIT = /^\d$/;
+const CONTROLS = 'input, select, button';
 
 const find = (place: string) => document.querySelector<HTMLElement>(`[data-place="${place}"]`);
 
 /** A group takes the focus on to its first control. */
 function focusPlace(place: string) {
   const element = find(place);
-  const control = element?.matches('input, button')
-    ? element
-    : element?.querySelector('input, button');
+  const control = element?.matches(CONTROLS) ? element : element?.querySelector(CONTROLS);
   (control as HTMLElement | null)?.focus();
 }
 
 function isTypingText(target: EventTarget | null) {
-  return target instanceof Element && target.matches('input:not([type="radio"]), textarea');
+  return target instanceof Element && target.matches('input:not([type="radio"]), textarea, select');
 }
 
 /** The keyboard's digits fill the chosen cell, as the keys on the screen do. */

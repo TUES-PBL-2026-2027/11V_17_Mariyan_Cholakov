@@ -168,7 +168,8 @@ These are in the mocks and are not built:
 | Post a game | a game longer than an hour (the mock shows 18:00 – 19:30) | the backend's limit is one hour |
 | Choose club | nearest first with distances, Click&Play links | clubs come grouped by district, the API has no distance here and no club has a booking link yet |
 | Rankings, group leaderboard | each player's district and last rating change | not needed for the core loop |
-| Group players | each player's rating and games played; "Past result" | the member list has no ratings or counts; past results are Part 8 |
+| Group players | each player's rating and games played | the member list has no ratings or counts |
+| Add a past result | a doubles result | doubles don't change ratings, which is what a past result is for |
 | My groups | your rank and new games on each row | the list does not give them, and a request per group is too much |
 | Group invite | who invited you, levels, activity, districts and top players | anyone with the link sees it, and the public preview is only the name and size |
 
@@ -186,7 +187,7 @@ These are in the mocks and are not built:
 | 5 Share links | ☑ |
 | 6 Groups | ☑ |
 | 7 Scores | ☑ |
-| 8 Disputes and past results | ☐ |
+| 8 Disputes and past results | ☑ |
 | 9 Rankings and profile | ☐ |
 | 10 My games and player page | ☐ |
 | 11 Notifications and no-shows | ☐ |

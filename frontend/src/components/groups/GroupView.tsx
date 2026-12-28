@@ -1,42 +1,19 @@
 import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
-import { Icon } from '@/components/Icon';
 import { PinnedBar } from '@/components/PinnedBar';
-import { ShareResult } from '@/components/ShareResult';
 import { tabPanelProps, Tabs } from '@/components/Tabs';
 import type { GroupDetails } from '@/lib/api';
 import { backTarget } from '@/lib/back-target';
 import { t } from '@/lib/messages';
 import { GROUP_TABS, TAB_LABELS, useGroupTab, type GroupTab } from './group-tabs';
-import { groupSummaryText, shownUrl } from './group-text';
+import { groupSummaryText } from './group-text';
 import { GroupDisputes } from './GroupDisputes';
 import { GroupNotAvailable } from './GroupLoader';
 import { GroupPanel } from './GroupPanel';
-import { LinkCard } from './LinkCard';
+import { InviteToGroup } from './InviteToGroup';
 import { useGroupState, type GroupState } from './useGroupState';
-import { useInvite } from './useInvite';
 
 const TABS_ID = 'group';
-
-function InviteToGroup({ group }: { group: GroupDetails }) {
-  const { link, result, share } = useInvite(group);
-  return (
-    <div className="grid gap-2 px-4 pt-4">
-      <LinkCard
-        action={
-          <Button variant="secondary" onClick={share}>
-            <Icon name="share" size="small" />
-            {t('group.share')}
-          </Button>
-        }
-      >
-        <p className="font-bold">{t('group.invite')}</p>
-        <p className="text-[0.8125rem] text-ink-2">{shownUrl(link)}</p>
-      </LinkCard>
-      <ShareResult {...result} />
-    </div>
-  );
-}
 
 interface HeaderProps {
   state: GroupState;
