@@ -4,7 +4,7 @@ import java.time.Clock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Wakes up on a timer and confirms the scores nobody answered in time. */
+/** Wakes up on a timer and confirms what nobody answered in time. */
 @Component
 public class AutoConfirmJob {
 

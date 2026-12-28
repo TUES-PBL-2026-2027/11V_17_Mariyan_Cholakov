@@ -10,6 +10,7 @@ import java.util.Optional;
 public enum NotificationKind {
   PLAYER_JOINED(Notification.JOINER_ID),
   SCORE_TO_CONFIRM(Notification.ENTERED_BY_ID),
+  SCORE_DISPUTED(Notification.DISPUTED_BY_ID),
   DISPUTE_SETTLED(Notification.SETTLED_BY_ID),
   MATCH_VOIDED(null),
   PLAYER_LEFT(Notification.LEAVER_ID),

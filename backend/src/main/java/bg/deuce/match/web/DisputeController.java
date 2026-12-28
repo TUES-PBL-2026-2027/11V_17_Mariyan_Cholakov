@@ -32,12 +32,14 @@ public class DisputeController {
     return disputeService.dispute(userId(jwt), id, request.toReport());
   }
 
-  @PostMapping("/{id}/resolve")
-  public MatchDetails resolve(
-      @AuthenticationPrincipal Jwt jwt,
-      @PathVariable Long id,
-      @Valid @RequestBody ResolveRequest request) {
-    return disputeService.resolve(userId(jwt), id, request.outcome());
+  @PostMapping("/{id}/dispute/accept")
+  public MatchDetails accept(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+    return disputeService.accept(userId(jwt), id);
+  }
+
+  @PostMapping("/{id}/dispute/reject")
+  public MatchDetails reject(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+    return disputeService.reject(userId(jwt), id);
   }
 
   private Long userId(Jwt jwt) {

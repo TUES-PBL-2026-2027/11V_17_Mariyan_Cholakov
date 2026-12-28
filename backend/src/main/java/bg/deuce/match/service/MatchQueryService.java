@@ -47,6 +47,16 @@ public class MatchQueryService {
         slice.hasNext());
   }
 
+  /**
+   * How many of the player's matches ended without an agreed score, on either side and in any
+   * format. Shown to others: the app cannot know who was right, but someone it keeps happening to
+   * shows.
+   */
+  @Transactional(readOnly = true)
+  public int countUnagreed(Long playerId) {
+    return Math.toIntExact(matches.countVoidedOfPlayer(playerId));
+  }
+
   /** Whether any result, in whatever state, was entered for the game. */
   @Transactional(readOnly = true)
   public boolean hasResultForGame(Long gameId) {

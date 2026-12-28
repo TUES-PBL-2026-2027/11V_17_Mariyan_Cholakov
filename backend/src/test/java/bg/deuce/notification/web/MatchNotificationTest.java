@@ -2,16 +2,18 @@ package bg.deuce.notification.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import bg.deuce.match.service.AutoConfirmService;
 import bg.deuce.match.web.ResultFixture;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 class MatchNotificationTest extends NotificationTestBase {
+
+  @Autowired AutoConfirmService autoConfirm;
 
   @Test
   void enterGameResult_notifiesTheOpponentAndNotTheEnterer() {
@@ -53,60 +55,76 @@ class MatchNotificationTest extends NotificationTestBase {
     assertThat(matchKindsOf(admin)).isEmpty();
   }
 
-  @ParameterizedTest
-  @ValueSource(strings = {"KEPT_SCORE", "USED_PROPOSAL"})
-  void resolve_aSettlingOutcome_notifiesBothPlayersExactlyOnce(String outcome) {
-    long match = disputedGroupMatch(WRONG_SCORE_WITH_PROPOSAL);
+  @Test
+  void dispute_withAProposal_asksTheOtherSideAndNobodyElse() {
+    long match = disputedGroupMatch();
 
-    assertThat(resolve(admin, match, outcome)).hasStatusOk();
-
-    assertThat(countOfKind("DISPUTE_SETTLED")).isEqualTo(2);
-    assertThat(matchKindsOf(ivan)).containsExactly("DISPUTE_SETTLED");
-    assertThat(matchKindsOf(maria)).containsExactly("SCORE_TO_CONFIRM", "DISPUTE_SETTLED");
+    assertThat(matchKindsOf(ivan)).containsExactly("SCORE_DISPUTED");
+    assertThat(matchKindsOf(maria)).containsExactly("SCORE_TO_CONFIRM");
     assertThat(matchKindsOf(admin)).isEmpty();
-    assertThat(payloadOf(maria, "DISPUTE_SETTLED")).contains("\"outcome\": \"" + outcome + "\"");
+    assertThat(payloadOf(ivan, "SCORE_DISPUTED")).contains("\"matchId\": " + match);
   }
 
   @Test
-  void resolve_voided_notifiesBothPlayersThatTheMatchWasVoided() {
-    long match = disputedGroupMatch(DIDNT_PLAY);
+  void accept_tellsTheDisputerOnly() {
+    long match = disputedGroupMatch();
 
-    assertThat(resolve(admin, match, "VOIDED")).hasStatusOk();
+    assertThat(accept(ivan, match)).hasStatusOk();
 
-    assertThat(matchKindsOf(ivan)).containsExactly("MATCH_VOIDED");
+    assertThat(matchKindsOf(maria)).containsExactly("SCORE_TO_CONFIRM", "DISPUTE_SETTLED");
+    assertThat(matchKindsOf(ivan)).containsExactly("SCORE_DISPUTED");
+    assertThat(countOfKind("DISPUTE_SETTLED")).isEqualTo(1);
+  }
+
+  @Test
+  void reject_tellsTheDisputerOnlyThatTheMatchWasVoided() {
+    long match = disputedGroupMatch();
+
+    assertThat(reject(ivan, match)).hasStatusOk();
+
     assertThat(matchKindsOf(maria)).containsExactly("SCORE_TO_CONFIRM", "MATCH_VOIDED");
+    assertThat(matchKindsOf(ivan)).containsExactly("SCORE_DISPUTED");
     assertThat(countOfKind("DISPUTE_SETTLED")).isZero();
-    assertThat(payloadOf(ivan, "MATCH_VOIDED")).contains("\"matchId\": " + match);
+    assertThat(payloadOf(maria, "MATCH_VOIDED")).contains("\"matchId\": " + match);
   }
 
   @Test
-  void dispute_withoutALiveGroup_notifiesBothPlayersThatTheMatchWasVoided() {
+  void autoConfirm_ofAProposal_tellsEveryPlayerOnce() {
+    disputedGroupMatch();
+
+    autoConfirm.confirmDue(Instant.now().plus(Duration.ofHours(49)));
+
+    assertThat(matchKindsOf(ivan)).containsExactly("SCORE_DISPUTED", "DISPUTE_SETTLED");
+    assertThat(matchKindsOf(maria)).containsExactly("SCORE_TO_CONFIRM", "DISPUTE_SETTLED");
+    assertThat(countOfKind("DISPUTE_SETTLED")).isEqualTo(2);
+  }
+
+  @Test
+  void dispute_thatTheMatchWasNotPlayed_tellsTheOtherPlayersOnly() {
     long match = matchEnteredBy(ivan, maria, null);
 
     assertThat(dispute(maria, match, DIDNT_PLAY)).hasStatusOk();
 
     assertThat(matchKindsOf(ivan)).containsExactly("MATCH_VOIDED");
-    assertThat(matchKindsOf(maria)).containsExactly("SCORE_TO_CONFIRM", "MATCH_VOIDED");
-    assertThat(countOfKind("MATCH_VOIDED")).isEqualTo(2);
+    assertThat(matchKindsOf(maria)).containsExactly("SCORE_TO_CONFIRM");
   }
 
   @Test
-  void deleteGroup_voidsItsDisputedMatchesAndNotifiesEveryPlayerOnce() {
-    disputedGroupMatch(DIDNT_PLAY);
+  void deleteGroup_tellsNobodyAboutItsDisputedMatches() {
+    disputedGroupMatch();
+    int before = countOfKind("MATCH_VOIDED");
 
     assertThat(fixture.send("DELETE", admin, "/api/groups/" + group, null)).hasStatus(204);
 
-    assertThat(matchKindsOf(ivan)).containsExactly("MATCH_VOIDED");
-    assertThat(matchKindsOf(maria)).containsExactly("SCORE_TO_CONFIRM", "MATCH_VOIDED");
-    assertThat(countOfKind("MATCH_VOIDED")).isEqualTo(2);
+    assertThat(countOfKind("MATCH_VOIDED")).isEqualTo(before);
   }
 
   @Test
-  void resolve_whenRefused_notifiesNoOne() {
+  void accept_whenRefused_notifiesNoOne() {
     long waiting = matchEnteredBy(ivan, maria, group);
     int before = totalNotifications();
 
-    assertThat(resolve(admin, waiting, "KEPT_SCORE")).hasStatus(409);
+    assertThat(accept(maria, waiting)).hasStatus(409);
 
     assertThat(totalNotifications()).isEqualTo(before);
   }

@@ -40,7 +40,7 @@ public class Match extends BaseEntity {
   @Column(name = "game_post_id", updatable = false)
   private Long gamePostId;
 
-  // Who settles a dispute; null when the match belongs to no group.
+  // The group whose members may read it; null when the match belongs to no group.
   @Column(name = "group_id")
   private Long groupId;
 
@@ -117,27 +117,35 @@ public class Match extends BaseEntity {
     status.state().confirm(this, userId, microseconds(now));
   }
 
-  public void dispute(Long userId, Instant now) {
-    status.state().dispute(this, userId, microseconds(now));
+  /**
+   * Raises the caller's objection to the score and returns it, to be saved. With a proposed score
+   * the other side has as long to answer it as they had for the score; without one the match is
+   * voided at once.
+   */
+  public Dispute dispute(Long userId, DisputeReport report, Instant now) {
+    var dispute = Dispute.raise(getId(), userId, report);
+    status.state().dispute(this, dispute, microseconds(now));
+    return dispute;
   }
 
-  /** Confirms a match nobody answered once its deadline has passed. */
-  public void autoConfirm(Instant now) {
-    status.state().autoConfirm(this, microseconds(now));
+  /** The proposed score becomes the match's. */
+  public void acceptDispute(Dispute dispute, Long userId, Instant now) {
+    var answer = new PlayerAnswer(userId, microseconds(now));
+    status.state().acceptDispute(this, dispute, answer);
   }
 
-  /** Settles a dispute. A null corrected score keeps the one that was entered. */
-  public void resolve(Score correctedScore, Instant now) {
-    status.state().resolve(this, correctedScore, microseconds(now));
+  /** The two sides do not agree, so the match is voided. */
+  public void rejectDispute(Dispute dispute, Long userId, Instant now) {
+    var answer = new PlayerAnswer(userId, microseconds(now));
+    status.state().rejectDispute(this, dispute, answer);
   }
 
-  public void voidMatch() {
-    status.state().voidMatch(this);
-  }
-
-  /** Whether the score stands and counts: confirmed by a player or settled by an admin. */
-  public boolean isConfirmed() {
-    return status.counts();
+  /**
+   * Ends a wait nobody answered once its deadline has passed: the score is confirmed, or the
+   * proposal against it is accepted. The dispute is null for a match that has none.
+   */
+  public void autoConfirm(Dispute dispute, Instant now) {
+    status.state().autoConfirm(this, dispute, microseconds(now));
   }
 
   void markConfirmed(Long confirmedBy, Instant confirmedAt) {
@@ -146,22 +154,28 @@ public class Match extends BaseEntity {
     this.confirmedAt = confirmedAt;
   }
 
-  void markDisputed() {
+  void markDisputed(Instant answerDeadline) {
     this.status = MatchStatus.DISPUTED;
+    this.confirmDeadline = answerDeadline;
   }
 
-  void markResolved(Score correctedScore, Instant resolvedAt) {
-    if (correctedScore != null) {
-      sets.clear();
-      sets.addAll(correctedScore.sets());
-      winnerSide = correctedScore.winnerSide();
-    }
+  void markResolved(Score agreedScore, Instant resolvedAt) {
+    sets.clear();
+    sets.addAll(agreedScore.sets());
+    winnerSide = agreedScore.winnerSide();
     this.status = MatchStatus.RESOLVED;
     this.confirmedAt = resolvedAt;
   }
 
   void markVoided() {
     this.status = MatchStatus.VOIDED;
+  }
+
+  void requireDue(Instant now) {
+    if (now.isBefore(confirmDeadline)) {
+      throw new IllegalMatchTransitionException(
+          "Cannot auto-confirm a match that is not past its confirmation deadline yet");
+    }
   }
 
   private static Instant microseconds(Instant time) {
@@ -211,6 +225,28 @@ public class Match extends BaseEntity {
    */
   public boolean canAnswer(Long userId) {
     return status.state().awaitsAnswer() && isOnAnsweringSide(userId);
+  }
+
+  /**
+   * Whether the user may accept or reject the proposed score right now. The dispute is null when
+   * the match has none.
+   */
+  public boolean canAnswerDispute(Long userId, Dispute dispute) {
+    return dispute != null
+        && status.state().awaitsDisputeAnswer()
+        && areOpponents(userId, dispute.getRaisedBy());
+  }
+
+  /** Whether both played, on different sides. */
+  boolean areOpponents(Long userId, Long otherId) {
+    OptionalInt side = sideOf(userId);
+    OptionalInt otherSide = sideOf(otherId);
+    return side.isPresent() && otherSide.isPresent() && side.getAsInt() != otherSide.getAsInt();
+  }
+
+  /** The players on the side across from the given player, in id order. */
+  public List<Long> opponentIds(Long userId) {
+    return playerIds().stream().filter(other -> areOpponents(userId, other)).toList();
   }
 
   /**

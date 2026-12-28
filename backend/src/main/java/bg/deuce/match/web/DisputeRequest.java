@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * Disputing a score. The proposed sets are the score the caller says is right, from side 1's point
  * of view like the match's own sets, not from the caller's. They are required when the reason is
- * WRONG_SCORE and optional otherwise.
+ * WRONG_SCORE and refused when it is DIDNT_PLAY.
  */
 public record DisputeRequest(
     @NotNull DisputeReason reason,

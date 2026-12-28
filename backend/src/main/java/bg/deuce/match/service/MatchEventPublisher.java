@@ -2,9 +2,10 @@ package bg.deuce.match.service;
 
 import bg.deuce.common.DisputeSettledEvent;
 import bg.deuce.common.MatchVoidedEvent;
+import bg.deuce.common.ScoreDisputedEvent;
 import bg.deuce.common.ScoreEnteredEvent;
-import bg.deuce.match.domain.DisputeResolution;
 import bg.deuce.match.domain.Match;
+import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
@@ -28,17 +29,23 @@ public class MatchEventPublisher {
         new ScoreEnteredEvent(match.getId(), match.getEnteredBy(), match.answeringPlayerIds()));
   }
 
-  void voided(Match match) {
-    events.publishEvent(new MatchVoidedEvent(match.getId(), match.playerIds()));
+  void disputed(Match match, Long disputedById) {
+    events.publishEvent(
+        new ScoreDisputedEvent(match.getId(), disputedById, match.opponentIds(disputedById)));
   }
 
-  /** An admin's outcome either left the match counting or voided it; the match knows which. */
-  void disputeResolved(Match match, DisputeResolution outcome, Long adminId) {
-    if (match.isConfirmed()) {
-      events.publishEvent(
-          new DisputeSettledEvent(match.getId(), adminId, match.playerIds(), outcome.name()));
-      return;
-    }
-    voided(match);
+  /** A null answerer means nobody did and the proposal was accepted by the deadline passing. */
+  void disputeAccepted(Match match, Long answeredById) {
+    events.publishEvent(
+        new DisputeSettledEvent(match.getId(), answeredById, playersBut(match, answeredById)));
+  }
+
+  /** Whoever caused it knows already. */
+  void voided(Match match, Long causedById) {
+    events.publishEvent(new MatchVoidedEvent(match.getId(), playersBut(match, causedById)));
+  }
+
+  private static List<Long> playersBut(Match match, Long userId) {
+    return match.playerIds().stream().filter(id -> !id.equals(userId)).toList();
   }
 }

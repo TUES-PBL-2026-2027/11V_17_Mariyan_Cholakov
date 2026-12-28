@@ -28,7 +28,7 @@ Core (must have):
 1. **Users and profiles:** sign-in with Google or email and password (BCrypt). Players rate their own starting level (NTRP 2.5–5.0), which seeds their rating. Also birth year (for age groups) and home district.
 2. **Groups:** invite links, members, admins and a leaderboard per group. A group admin can enter past results so ratings don't start from zero.
 3. **Game posts:** create, filter by level, area and time, join, cancel, and a share link with a server-rendered preview card.
-4. **Matches and results:** score set by set, confirmation by the opponent, disputes settled by a group admin, auto-confirm after 48 hours. Groups are optional: anyone can post and join games in the city feed without one. A disputed match from outside a group has no admin, so it is voided: it never counts and nobody's rating moves.
+4. **Matches and results:** score set by set, confirmation by the opponent, auto-confirm after 48 hours. The players settle disputes themselves: whoever disputes proposes the right score, the other side accepts or rejects it within 48 hours, and silence accepts it. A rejected score, or a match someone says was not played, is voided: it never counts and nobody's rating moves, but a player's page shows how many of their matches ended that way. Groups are optional and play no part in disputes: anyone can post and join games in the city feed without one.
 5. **Rating engine:** Glicko-2, with the margin of victory taken into account, a provisional period for new players, and full rating history.
 6. **Rankings:** Sofia-wide, by district, by age group (35+, 45+, 55+), and by group.
 

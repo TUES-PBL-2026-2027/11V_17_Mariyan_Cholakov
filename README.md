@@ -11,7 +11,7 @@ Deuce is a community for hobby tennis players in Sofia. Amateur players organise
 - **Profiles:** sign in with Google or email and password. Your self-rated NTRP level (2.5–5.0) seeds your rating.
 - **Game posts:** post a game at a club with a level range, share the link with a preview card, and let others join. The feed shows the open games in the city and can be narrowed by distance, level, date and reliability.
 - **Groups:** invite links, members and admins, a leaderboard per group, and past results entered by an admin.
-- **Matches:** the score is entered set by set and the opponent confirms it. Disputes are settled by a group admin, and a match is confirmed automatically after 48 hours.
+- **Matches:** the score is entered set by set and the opponent confirms it. If they disagree they settle it between themselves or the match does not count, and a score nobody answers is accepted after 48 hours.
 - **Rating:** Glicko-2 with the margin of victory taken into account, a provisional period for new players, and the full rating history.
 - **Rankings:** Sofia-wide, by district, by age group (35+, 45+, 55+) and by group.
 - **Reliability and notifications:** no-shows and late cancellations lower a player's score, and in-app notifications tell you when something needs you.
@@ -75,9 +75,10 @@ An [ArchUnit test](backend/src/test/java/bg/deuce/ArchitectureTest.java) fails t
 stateDiagram-v2
     [*] --> AwaitingConfirmation: score entered
     AwaitingConfirmation --> Confirmed: opponent confirms, or 48 hours pass
-    AwaitingConfirmation --> Disputed: opponent disputes
-    Disputed --> Resolved: group admin settles it
-    Disputed --> Voided: admin voids it, or there is no group
+    AwaitingConfirmation --> Disputed: opponent proposes another score
+    AwaitingConfirmation --> Voided: opponent says it was not played
+    Disputed --> Resolved: other side accepts, or 48 hours pass
+    Disputed --> Voided: other side rejects
     Confirmed --> [*]
     Resolved --> [*]
     Voided --> [*]

@@ -11,8 +11,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 /**
- * Confirms every match whose deadline has passed. Not transactional itself: each match gets its own
- * transaction in {@link MatchAutoConfirmer}, so one failing match leaves the others alone.
+ * Ends every wait whose deadline has passed, for a score or for a proposal against one. Not
+ * transactional itself: each match gets its own transaction in {@link MatchAutoConfirmer}, so one
+ * failing match leaves the others alone.
  */
 @Service
 public class AutoConfirmService {

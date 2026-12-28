@@ -123,14 +123,35 @@ class DisputeRepositoryTest {
     assertThat(reloaded.getResolution()).isEqualTo(DisputeResolution.VOIDED);
     assertThat(reloaded.getResolvedBy()).isNull();
     assertThat(reloaded.getResolvedAt()).isEqualTo(NOW);
+    // The migration tells the two kinds of dispute apart by SQL NULL, which a JSON null is not.
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT proposed_sets IS NULL FROM disputes WHERE match_id = ?",
+                Boolean.class,
+                matchId))
+        .isTrue();
   }
 
   @Test
   void findByMatchIdIn_returnsTheDisputesOfThoseMatchesOnly() {
     disputes.saveAndFlush(
-        Dispute.raise(matchId, second, new DisputeReport(DisputeReason.OTHER, null, null)));
+        Dispute.raise(matchId, second, new DisputeReport(DisputeReason.DIDNT_PLAY, null, null)));
 
     assertThat(disputes.findByMatchIdIn(List.of(matchId, matchId + 1000))).hasSize(1);
     assertThat(disputes.findByMatchIdIn(List.of(matchId + 1000))).isEmpty();
+  }
+
+  @Test
+  void findByMatchId_aDisputeAnAdminSettled_isStillRead() {
+    jdbc.update(
+        "INSERT INTO disputes (match_id, raised_by, reason, resolution, resolved_at)"
+            + " VALUES (?, ?, 'OTHER', 'KEPT_SCORE', now())",
+        matchId,
+        second);
+
+    Dispute reloaded = disputes.findByMatchId(matchId).orElseThrow();
+
+    assertThat(reloaded.getReason()).isEqualTo(DisputeReason.OTHER);
+    assertThat(reloaded.getResolution()).isEqualTo(DisputeResolution.KEPT_SCORE);
   }
 }

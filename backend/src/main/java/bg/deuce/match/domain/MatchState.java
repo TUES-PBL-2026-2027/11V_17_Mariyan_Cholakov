@@ -8,8 +8,13 @@ import java.time.Instant;
  */
 public interface MatchState {
 
-  /** Whether a player may still confirm or dispute the score. */
+  /** Whether the entered score waits for a player to confirm or dispute it. */
   default boolean awaitsAnswer() {
+    return false;
+  }
+
+  /** Whether a proposed score waits for the other side to accept or reject it. */
+  default boolean awaitsDisputeAnswer() {
     return false;
   }
 
@@ -17,21 +22,22 @@ public interface MatchState {
     throw refuse("confirm", match);
   }
 
-  default void dispute(Match match, Long userId, Instant now) {
+  /** The dispute is the one just raised against the entered score. */
+  default void dispute(Match match, Dispute dispute, Instant now) {
     throw refuse("dispute", match);
   }
 
-  default void autoConfirm(Match match, Instant now) {
+  default void acceptDispute(Match match, Dispute dispute, PlayerAnswer answer) {
+    throw refuse("accept a proposal for", match);
+  }
+
+  default void rejectDispute(Match match, Dispute dispute, PlayerAnswer answer) {
+    throw refuse("reject a proposal for", match);
+  }
+
+  /** Ends a wait nobody answered. The dispute is null for a match that has none. */
+  default void autoConfirm(Match match, Dispute dispute, Instant now) {
     throw refuse("auto-confirm", match);
-  }
-
-  /** A null corrected score keeps the score that was entered. */
-  default void resolve(Match match, Score correctedScore, Instant now) {
-    throw refuse("resolve", match);
-  }
-
-  default void voidMatch(Match match) {
-    throw refuse("void", match);
   }
 
   private static IllegalMatchTransitionException refuse(String action, Match match) {

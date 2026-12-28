@@ -1,4 +1,4 @@
 package bg.deuce.match.domain;
 
-/** A group admin settled the dispute. The score counts and nothing changes it any more. */
+/** The proposed score was accepted. It counts and nothing changes it any more. */
 final class Resolved implements MatchState {}

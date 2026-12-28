@@ -66,20 +66,21 @@ class RatingAfterConfirmationTest extends ScoreAnswerTestBase {
   }
 
   @Test
-  void onMatchConfirmed_disputeKeptScore_ratesTheMatch() {
-    long match = disputedGroupMatch(DIDNT_PLAY);
+  void onMatchConfirmed_disputeAccepted_ratesTheProposedScore() {
+    long match = disputedGroupMatch();
+    assertThat(historyRows()).isZero();
 
-    assertThat(resolve(admin, match, "KEPT_SCORE")).hasStatusOk();
+    assertThat(accept(ivan, match)).hasStatusOk();
 
-    assertThat(number(historyOf(ivan), "$.ratedMatches")).isEqualTo(1);
-    assertThat(number(historyOf(maria), "$.ratedMatches")).isEqualTo(1);
+    assertThat(number(historyOf(maria), "$.entries[0].change")).isPositive();
+    assertThat(number(historyOf(ivan), "$.entries[0].change")).isNegative();
   }
 
   @Test
-  void onMatchConfirmed_disputeVoided_doesNotRateTheMatch() {
-    long match = disputedGroupMatch(DIDNT_PLAY);
+  void onMatchConfirmed_disputeRejected_doesNotRateTheMatch() {
+    long match = disputedGroupMatch();
 
-    assertThat(resolve(admin, match, "VOIDED")).hasStatusOk();
+    assertThat(reject(ivan, match)).hasStatusOk();
 
     assertThat(number(historyOf(ivan), "$.ratedMatches")).isZero();
     assertThat(historyRows()).isZero();
@@ -97,6 +98,16 @@ class RatingAfterConfirmationTest extends ScoreAnswerTestBase {
 
     assertThat(number(historyOf(ivan), "$.ratedMatches")).isEqualTo(1);
     assertThat(number(historyOf(maria), "$.ratedMatches")).isEqualTo(1);
+  }
+
+  @Test
+  void onMatchConfirmed_proposalNobodyAnswered_ratesTheProposedScore() {
+    long match = disputedGroupMatch();
+
+    autoConfirm.confirmDue(Instant.now().plus(Duration.ofHours(49)));
+
+    assertThat(number(historyOf(maria), "$.entries[0].change")).isPositive();
+    assertThat(number(historyOf(ivan), "$.entries[0].change")).isNegative();
   }
 
   @Test

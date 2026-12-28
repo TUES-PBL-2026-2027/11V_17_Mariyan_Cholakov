@@ -36,6 +36,7 @@ class PlayerControllerTest extends PlayerApiTestBase {
             "rating",
             "provisional",
             "ratedMatches",
+            "unagreedMatches",
             "headToHead");
   }
 
@@ -145,5 +146,34 @@ class PlayerControllerTest extends PlayerApiTestBase {
         new MatchSeed.Played(
             "CONFIRMED", Instant.parse("2026-12-01T10:00:00Z"), 1, List.of("6-4", "6-3"));
     new MatchSeed(jdbc).singles(played, side1, side2);
+  }
+
+  @Test
+  void player_unagreedMatches_countsVoidedOnesOnEitherSideAndNoOthers() {
+    var seed = new MatchSeed(jdbc);
+    Instant played = Instant.now().minusSeconds(3600);
+    var voided = new MatchSeed.Played("VOIDED", played, 1, List.of("6-4", "6-3"));
+    seed.singles(voided, ivanId, mariaId);
+    seed.doubles(voided, List.of(petarId, mariaId), List.of(danaId, ivanId));
+    for (String status : List.of("CONFIRMED", "RESOLVED", "DISPUTED", "AWAITING_CONFIRMATION")) {
+      seed.singles(new MatchSeed.Played(status, played, 1, List.of("6-4", "6-3")), ivanId, mariaId);
+    }
+
+    assertThat(get(ivan, "/api/players/" + mariaId))
+        .bodyJson()
+        .extractingPath("$.unagreedMatches")
+        .isEqualTo(2);
+    assertThat(get(ivan, "/api/players/" + petarId))
+        .bodyJson()
+        .extractingPath("$.unagreedMatches")
+        .isEqualTo(1);
+  }
+
+  @Test
+  void player_unagreedMatches_isZeroForANewPlayer() {
+    assertThat(get(ivan, "/api/players/" + danaId))
+        .bodyJson()
+        .extractingPath("$.unagreedMatches")
+        .isEqualTo(0);
   }
 }

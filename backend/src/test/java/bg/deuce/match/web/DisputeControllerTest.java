@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.deuce.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -32,6 +34,7 @@ class DisputeControllerTest extends ScoreAnswerTestBase {
     AbstractJsonContentAssert<?> json = assertThat(response).bodyJson();
     json.extractingPath("$.status").isEqualTo("DISPUTED");
     json.extractingPath("$.canAnswer").isEqualTo(false);
+    json.extractingPath("$.canAnswerDispute").isEqualTo(false);
     json.extractingPath("$.dispute.reason").isEqualTo("WRONG_SCORE");
     json.extractingPath("$.dispute.comment").isEqualTo("We played it the other way");
     json.extractingPath("$.dispute.raisedBy").isEqualTo((int) fixture.userId(maria));
@@ -57,15 +60,42 @@ class DisputeControllerTest extends ScoreAnswerTestBase {
         .isEqualTo("WRONG_SCORE");
   }
 
-  @Test
-  void dispute_withoutAProposalForAReasonThatDoesNotNeedOne_isAccepted() {
-    long match = singlesMatch(group);
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  void dispute_thatTheMatchWasNotPlayed_voidsItAtOnceWithOrWithoutAGroup(boolean inAGroup) {
+    long match = singlesMatch(inAGroup ? group : null);
 
     MvcTestResult response = dispute(maria, match, DIDNT_PLAY);
 
     assertThat(response).hasStatusOk();
-    assertThat(response).bodyJson().extractingPath("$.dispute.proposedSets").isNull();
-    assertThat(response).bodyJson().extractingPath("$.dispute.comment").isNull();
+    AbstractJsonContentAssert<?> json = assertThat(response).bodyJson();
+    json.extractingPath("$.status").isEqualTo("VOIDED");
+    json.extractingPath("$.canAnswerDispute").isEqualTo(false);
+    json.extractingPath("$.dispute.resolution").isEqualTo("VOIDED");
+    json.extractingPath("$.dispute.resolvedAt").isNotNull();
+    json.extractingPath("$.dispute.proposedSets").isNull();
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT resolved_by FROM disputes WHERE match_id = ?", Long.class, match))
+        .isNull();
+    assertThat(confirmedEvents()).isEmpty();
+  }
+
+  @Test
+  void dispute_thatTheMatchWasNotPlayedWithAProposal_returnsBadRequest() {
+    long match = singlesMatch(group);
+    var body = "{\"reason\": \"DIDNT_PLAY\", \"proposedSets\": " + PROPOSAL_SIDE2_WINS + "}";
+
+    assertThat(dispute(maria, match, body)).hasStatus(400);
+    assertThat(statusOf(match)).isEqualTo("AWAITING_CONFIRMATION");
+  }
+
+  @Test
+  void dispute_forSomethingElse_returnsBadRequest() {
+    long match = singlesMatch(group);
+
+    assertThat(dispute(maria, match, "{\"reason\": \"OTHER\"}")).hasStatus(400);
+    assertThat(statusOf(match)).isEqualTo("AWAITING_CONFIRMATION");
   }
 
   @Test
@@ -79,7 +109,7 @@ class DisputeControllerTest extends ScoreAnswerTestBase {
   @Test
   void dispute_withAnImpossibleProposal_returnsBadRequest() {
     long match = singlesMatch(group);
-    var body = "{\"reason\": \"OTHER\", \"proposedSets\": [{\"games1\": 6, \"games2\": 5}]}";
+    var body = "{\"reason\": \"WRONG_SCORE\", \"proposedSets\": [{\"games1\": 6, \"games2\": 5}]}";
 
     assertThat(dispute(maria, match, body)).hasStatus(400);
     assertThat(statusOf(match)).isEqualTo("AWAITING_CONFIRMATION");
@@ -91,16 +121,18 @@ class DisputeControllerTest extends ScoreAnswerTestBase {
     var four = "{\"games1\":6,\"games2\":0}";
     String tooMany = "[" + String.join(",", four, four, four, four) + "]";
 
-    assertThat(dispute(maria, match, "{\"reason\": \"OTHER\", \"proposedSets\": []}"))
+    assertThat(dispute(maria, match, "{\"reason\": \"WRONG_SCORE\", \"proposedSets\": []}"))
         .hasStatus(400);
-    assertThat(dispute(maria, match, "{\"reason\": \"OTHER\", \"proposedSets\": " + tooMany + "}"))
+    assertThat(
+            dispute(
+                maria, match, "{\"reason\": \"WRONG_SCORE\", \"proposedSets\": " + tooMany + "}"))
         .hasStatus(400);
   }
 
   @Test
   void dispute_commentWithANulCharacter_returnsBadRequest() {
     long match = singlesMatch(group);
-    var body = "{\"reason\": \"OTHER\", \"comment\": \"bad\\u0000text\"}";
+    var body = "{\"reason\": \"DIDNT_PLAY\", \"comment\": \"bad\\u0000text\"}";
 
     assertThat(dispute(maria, match, body)).hasStatus(400);
     assertThat(statusOf(match)).isEqualTo("AWAITING_CONFIRMATION");
@@ -109,7 +141,7 @@ class DisputeControllerTest extends ScoreAnswerTestBase {
   @Test
   void dispute_commentOverTheLimit_returnsBadRequest() {
     long match = singlesMatch(group);
-    var body = "{\"reason\": \"OTHER\", \"comment\": \"%s\"}";
+    var body = "{\"reason\": \"DIDNT_PLAY\", \"comment\": \"%s\"}";
 
     assertThat(dispute(maria, match, body.formatted("x".repeat(301)))).hasStatus(400);
     assertThat(dispute(maria, match, body.formatted("x".repeat(300)))).hasStatusOk();
@@ -157,54 +189,35 @@ class DisputeControllerTest extends ScoreAnswerTestBase {
   }
 
   @Test
-  void dispute_aMatchOutsideAnyGroup_isVoidedAtOnce() {
+  void dispute_aMatchOutsideAnyGroup_waitsForTheOtherSideLikeAnyOther() {
     long match = singlesMatch(null);
 
-    MvcTestResult response = dispute(maria, match, WRONG_SCORE_WITH_PROPOSAL);
+    assertThat(dispute(maria, match, WRONG_SCORE_WITH_PROPOSAL)).hasStatusOk();
 
-    assertThat(response).hasStatusOk();
-    assertThat(response).bodyJson().extractingPath("$.status").isEqualTo("VOIDED");
-    assertThat(response).bodyJson().extractingPath("$.dispute.resolution").isEqualTo("VOIDED");
-    assertThat(response).bodyJson().extractingPath("$.dispute.resolvedAt").isNotNull();
-    assertThat(
-            jdbc.queryForObject(
-                "SELECT resolved_by FROM disputes WHERE match_id = ?", Long.class, match))
-        .isNull();
-    assertThat(confirmedEvents()).isEmpty();
+    assertThat(statusOf(match)).isEqualTo("DISPUTED");
   }
 
   @Test
-  void dispute_aMatchOfADeletedGroup_isVoidedAtOnce() {
+  void dispute_aMatchOfADeletedGroup_waitsForTheOtherSideAllTheSame() {
     long match = singlesMatch(group);
     assertThat(fixture.send("DELETE", admin, "/api/groups/" + group, null)).hasStatus(204);
 
-    MvcTestResult response = dispute(maria, match, DIDNT_PLAY);
+    assertThat(dispute(maria, match, WRONG_SCORE_WITH_PROPOSAL)).hasStatusOk();
 
-    assertThat(response).hasStatusOk();
-    assertThat(response).bodyJson().extractingPath("$.status").isEqualTo("VOIDED");
-    assertThat(response).bodyJson().extractingPath("$.dispute.resolution").isEqualTo("VOIDED");
-    assertThat(confirmedEvents()).isEmpty();
+    assertThat(statusOf(match)).isEqualTo("DISPUTED");
+    assertThat(accept(ivan, match)).hasStatusOk();
   }
 
   @Test
-  void groupDeleted_voidsItsDisputedMatchesAndLeavesTheWaitingOnesWaiting() {
-    long disputed = disputedGroupMatch(DIDNT_PLAY);
-    long waiting = singlesMatch(group);
-    long confirmed = singlesMatch(group);
-    assertThat(confirm(maria, confirmed)).hasStatusOk();
+  void groupDeleted_leavesItsDisputedMatchesWaitingForTheirPlayers() {
+    long disputed = disputedGroupMatch();
 
     assertThat(fixture.send("DELETE", admin, "/api/groups/" + group, null)).hasStatus(204);
 
-    assertThat(statusOf(disputed)).isEqualTo("VOIDED");
+    assertThat(statusOf(disputed)).isEqualTo("DISPUTED");
     assertThat(
-            jdbc.queryForMap(
-                "SELECT resolution, resolved_by, resolved_at FROM disputes WHERE match_id = ?",
-                disputed))
-        .containsEntry("resolution", "VOIDED")
-        .containsEntry("resolved_by", null)
-        .doesNotContainEntry("resolved_at", null);
-    assertThat(statusOf(waiting)).isEqualTo("AWAITING_CONFIRMATION");
-    assertThat(statusOf(confirmed)).isEqualTo("CONFIRMED");
-    assertThat(confirm(maria, waiting)).hasStatusOk();
+            jdbc.queryForObject(
+                "SELECT resolution FROM disputes WHERE match_id = ?", String.class, disputed))
+        .isNull();
   }
 }

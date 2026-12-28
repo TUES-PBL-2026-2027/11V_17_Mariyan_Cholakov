@@ -38,22 +38,32 @@ class ActorNameNotificationTest extends NotificationTestBase {
   }
 
   @Test
-  void disputeSettled_namesTheAdminWhoSettledIt() {
-    long match = disputedGroupMatch(WRONG_SCORE_WITH_PROPOSAL);
-    assertThat(resolve(admin, match, "KEPT_SCORE")).hasStatusOk();
+  void scoreDisputed_namesThePlayerWhoDisputed() {
+    disputedGroupMatch();
 
     MvcTestResult response = firstOf(ivan);
 
+    assertThat(response).bodyJson().extractingPath("$.items[0].kind").isEqualTo("SCORE_DISPUTED");
+    assertThat(response).bodyJson().extractingPath("$.items[0].actorName").isEqualTo("Maria");
+  }
+
+  @Test
+  void disputeSettled_namesThePlayerWhoAccepted() {
+    long match = disputedGroupMatch();
+    assertThat(accept(ivan, match)).hasStatusOk();
+
+    MvcTestResult response = firstOf(maria);
+
     assertThat(response).bodyJson().extractingPath("$.items[0].kind").isEqualTo("DISPUTE_SETTLED");
-    assertThat(response).bodyJson().extractingPath("$.items[0].actorName").isEqualTo("Admin");
+    assertThat(response).bodyJson().extractingPath("$.items[0].actorName").isEqualTo("Ivan");
   }
 
   @Test
   void matchVoided_hasNoActor() {
-    long match = disputedGroupMatch(DIDNT_PLAY);
-    assertThat(resolve(admin, match, "VOIDED")).hasStatusOk();
+    long match = disputedGroupMatch();
+    assertThat(reject(ivan, match)).hasStatusOk();
 
-    MvcTestResult response = firstOf(ivan);
+    MvcTestResult response = firstOf(maria);
 
     assertThat(response).bodyJson().extractingPath("$.items[0].kind").isEqualTo("MATCH_VOIDED");
     assertThat(response).bodyJson().extractingPath("$.items[0].actorName").isNull();

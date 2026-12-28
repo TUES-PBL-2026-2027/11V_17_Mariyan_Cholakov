@@ -5,7 +5,9 @@ import java.util.List;
 
 /**
  * A match as one viewer sees it: both sides with names, the sets, what the viewer may do and the
- * dispute about it, if there is one.
+ * dispute about it, if there is one. {@code confirmDeadline} is when the open wait ends: for the
+ * answer to the score, or, once disputed, to the proposed one. {@code canAnswer} is about the first
+ * and {@code canAnswerDispute} about the second.
  */
 public record MatchDetails(
     Long id,
@@ -23,6 +25,7 @@ public record MatchDetails(
     Instant confirmDeadline,
     Instant confirmedAt,
     boolean canAnswer,
+    boolean canAnswerDispute,
     DisputeDetails dispute) {
 
   /** The dispute is null when there is none. */
@@ -43,6 +46,7 @@ public record MatchDetails(
         match.getConfirmDeadline(),
         match.getConfirmedAt(),
         match.canAnswer(viewer.userId()),
+        match.canAnswerDispute(viewer.userId(), dispute),
         dispute == null ? null : DisputeDetails.of(dispute));
   }
 

@@ -142,7 +142,7 @@ class ConfirmationControllerTest extends ScoreAnswerTestBase {
       Future<Integer> disputing =
           pool.submit(() -> {
             start.await();
-            return dispute(maria, match, DIDNT_PLAY).getResponse().getStatus();
+            return dispute(maria, match, WRONG_SCORE_WITH_PROPOSAL).getResponse().getStatus();
           });
       start.countDown();
 

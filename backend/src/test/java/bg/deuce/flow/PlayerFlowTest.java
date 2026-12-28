@@ -89,7 +89,7 @@ class PlayerFlowTest {
   }
 
   @Test
-  void disputedGroupMatch_ratesTheScoreTheOwnerResolvesItWith() {
+  void disputedGroupMatch_ratesTheScoreTheOtherPlayerAccepts() {
     FlowPlayer owner = api.signUp("Admin", venue);
     FlowPlayer ivan = api.signUp(AUTHOR, venue);
     FlowPlayer maria = api.signUp(OPPONENT, venue);
@@ -103,7 +103,7 @@ class PlayerFlowTest {
     assertUnrated(ivan, ivanBefore);
     assertUnrated(maria, mariaBefore);
 
-    owner.resolveWithProposal(match);
+    ivan.acceptProposal(match);
     assertThat(maria.statusOfMatch(match)).isEqualTo("RESOLVED");
     assertWon(maria, mariaBefore, match);
     assertLost(ivan, ivanBefore, match);

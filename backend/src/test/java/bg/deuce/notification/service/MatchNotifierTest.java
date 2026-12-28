@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 
 import bg.deuce.common.DisputeSettledEvent;
 import bg.deuce.common.MatchVoidedEvent;
+import bg.deuce.common.ScoreDisputedEvent;
 import bg.deuce.common.ScoreEnteredEvent;
 import bg.deuce.notification.domain.Notification;
 import bg.deuce.notification.domain.NotificationKind;
@@ -33,16 +34,26 @@ class MatchNotifierTest {
   }
 
   @Test
-  void onDisputeSettled_savesOneNotificationPerPlayerWithTheOutcome() {
-    notifier.onDisputeSettled(new DisputeSettledEvent(5L, 8L, List.of(1L, 2L), "USED_PROPOSAL"));
+  void onScoreDisputed_asksEachPlayerWhoMayAnswer() {
+    notifier.onScoreDisputed(new ScoreDisputedEvent(5L, 7L, List.of(3L, 4L)));
+
+    List<Notification> saved = saved();
+    assertThat(saved).extracting(Notification::getUserId).containsExactly(3L, 4L);
+    assertThat(saved)
+        .extracting(Notification::getKind)
+        .containsOnly(NotificationKind.SCORE_DISPUTED);
+    assertThat(saved).allSatisfy(n -> assertThat(n.actorId()).contains(7L));
+  }
+
+  @Test
+  void onDisputeSettled_savesOneNotificationPerPlayerNamingWhoAccepted() {
+    notifier.onDisputeSettled(new DisputeSettledEvent(5L, 8L, List.of(1L, 2L)));
 
     List<Notification> saved = saved();
     assertThat(saved).extracting(Notification::getUserId).containsExactly(1L, 2L);
     assertThat(saved)
         .extracting(Notification::getKind)
         .containsOnly(NotificationKind.DISPUTE_SETTLED);
-    assertThat(saved)
-        .allSatisfy(n -> assertThat(n.getPayload()).containsEntry("outcome", "USED_PROPOSAL"));
     assertThat(saved).allSatisfy(n -> assertThat(n.actorId()).contains(8L));
   }
 

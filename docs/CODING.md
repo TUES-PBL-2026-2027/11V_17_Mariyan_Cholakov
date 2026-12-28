@@ -79,9 +79,9 @@ Each pattern solves a real problem in Deuce. The README explains each one: **pro
 
 ### State: the match lifecycle
 
-- **Problem:** a match moves through *awaiting confirmation → confirmed*, or *→ disputed → resolved* (a group admin decides), or *→ disputed → voided* (no group, so no admin; the match never counts), or *→ auto-confirmed after 48 h*. Every action is legal in some states and illegal in others. Spreading `if (status == ...)` checks across services duplicates the rules and lets bugs through.
+- **Problem:** a match moves through *awaiting confirmation → confirmed* (also after 48 h of silence), or *→ disputed → resolved* (the other side accepts the proposed score, also by 48 h of silence), or *→ disputed → voided* (they reject it), or straight to *voided* (the match was not played; it never counts). Every action is legal in some states and illegal in others. Spreading `if (status == ...)` checks across services duplicates the rules and lets bugs through.
 - **Pattern:** each status is a state object that knows which transitions it allows. An illegal action throws `IllegalMatchTransitionException`.
-- **Where:** `match.domain.MatchState` (interface), with `AwaitingConfirmation`, `Confirmed`, `Disputed`, `Resolved`, `Voided`. `Match` delegates `confirm()`, `dispute()`, `autoConfirm()`, `resolve()` and `voidMatch()` to its current state. The status is stored as an enum and mapped to its state object.
+- **Where:** `match.domain.MatchState` (interface), with `AwaitingConfirmation`, `Confirmed`, `Disputed`, `Resolved`, `Voided`. `Match` delegates `confirm()`, `dispute()`, `acceptDispute()`, `rejectDispute()` and `autoConfirm()` to its current state. The status is stored as an enum and mapped to its state object.
 
 ### Strategy: ranking scopes
 
@@ -98,8 +98,8 @@ Each pattern solves a real problem in Deuce. The README explains each one: **pro
 ### Observer: what happens after a match is confirmed
 
 - **Problem:** a confirmed match must update both ratings and both reliability scores. If the match code called these directly it would depend on both features and grow with each new reaction.
-- **Pattern:** `ConfirmationService` (and the resolve and auto-confirm paths) publish a `MatchConfirmedEvent`. Listeners react on their own, after the transaction commits (`@TransactionalEventListener`).
-- **Where:** `common.MatchConfirmedEvent`, which lives in `common` and carries ids and the format name so `rating` never has to import `match` (that would make a cycle through `user`); listeners `rating.service.RatingUpdater` and `reliability.service.ReliabilityUpdater`. Notifications use the same pattern with their own events (`GameJoinedEvent`, `GameLeftEvent`, `GameCancelledEvent`, `GroupGameCancelledEvent`, `ScoreEnteredEvent`, `DisputeSettledEvent`, `MatchVoidedEvent`) in `notification.service.GameNotifier` and `MatchNotifier`.
+- **Pattern:** `ConfirmationService` (and the accept and auto-confirm paths) publish a `MatchConfirmedEvent`. Listeners react on their own, after the transaction commits (`@TransactionalEventListener`).
+- **Where:** `common.MatchConfirmedEvent`, which lives in `common` and carries ids and the format name so `rating` never has to import `match` (that would make a cycle through `user`); listeners `rating.service.RatingUpdater` and `reliability.service.ReliabilityUpdater`. Notifications use the same pattern with their own events (`GameJoinedEvent`, `GameLeftEvent`, `GameCancelledEvent`, `GroupGameCancelledEvent`, `ScoreEnteredEvent`, `ScoreDisputedEvent`, `DisputeSettledEvent`, `MatchVoidedEvent`) in `notification.service.GameNotifier` and `MatchNotifier`.
 
 ### Not claimed as patterns
 

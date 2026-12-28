@@ -4,5 +4,6 @@ package bg.deuce.match.domain;
 public enum DisputeReason {
   WRONG_SCORE,
   DIDNT_PLAY,
+  /** Only on disputes raised before the players settled them; a new one is refused. */
   OTHER
 }

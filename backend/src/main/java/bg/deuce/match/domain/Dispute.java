@@ -13,7 +13,7 @@ import java.util.Optional;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** A player's objection to a match's score, and how it was settled. A match has at most one. */
+/** A player's objection to a match's score, and how it ended. A match has at most one. */
 @Entity
 @Table(name = "disputes")
 public class Dispute extends BaseEntity {
@@ -42,7 +42,8 @@ public class Dispute extends BaseEntity {
   @Enumerated(EnumType.STRING)
   private DisputeResolution resolution;
 
-  // Null while open, and when the dispute was voided without an admin.
+  // Who accepted or rejected the proposal. Null while open and when nobody did: it lapsed, or
+  // there was no proposal to answer.
   @Column(name = "resolved_by")
   private Long resolvedBy;
 
@@ -65,7 +66,7 @@ public class Dispute extends BaseEntity {
     return dispute;
   }
 
-  /** Ends the dispute. A null resolver means no admin was involved. */
+  /** Ends the dispute. A null resolver means no player answered it. */
   public void resolve(DisputeResolution outcome, Long resolverId, Instant now) {
     if (isResolved()) {
       throw new IllegalMatchTransitionException("This dispute is already resolved");
@@ -79,7 +80,7 @@ public class Dispute extends BaseEntity {
     return resolution != null;
   }
 
-  /** The proposed score, for an admin who decided to use it. */
+  /** The proposed score, which is about to replace the entered one. */
   public Score requireProposal() {
     return proposal()
         .orElseThrow(

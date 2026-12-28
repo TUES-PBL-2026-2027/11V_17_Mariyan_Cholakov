@@ -86,7 +86,7 @@ abstract class ScoreAnswerTestBase {
     return ResultFixture.idOf(entered);
   }
 
-  /** Ivan and his partner Petar against Maria and Dana; Ivan enters the result. */
+  /** Ivan and his partner Petar against Maria and Dana, in no group; Ivan enters the result. */
   long doublesMatch() {
     long game = fixture.startedGame(ivan, "DOUBLES", Duration.ofHours(2), maria, petar, dana);
     var partner = String.valueOf(fixture.userId(petar));
@@ -95,9 +95,9 @@ abstract class ScoreAnswerTestBase {
     return ResultFixture.idOf(entered);
   }
 
-  long disputedGroupMatch(String reportJson) {
+  long disputedGroupMatch() {
     long match = singlesMatch(group);
-    assertThat(dispute(maria, match, reportJson)).hasStatusOk();
+    assertThat(dispute(maria, match, WRONG_SCORE_WITH_PROPOSAL)).hasStatusOk();
     return match;
   }
 
@@ -109,12 +109,12 @@ abstract class ScoreAnswerTestBase {
     return fixture.send("POST", token, "/api/matches/" + matchId + "/dispute", json);
   }
 
-  MvcTestResult resolve(String token, long matchId, String outcome) {
-    return fixture.send(
-        "POST",
-        token,
-        "/api/matches/" + matchId + "/resolve",
-        "{\"outcome\": \"%s\"}".formatted(outcome));
+  MvcTestResult accept(String token, long matchId) {
+    return fixture.send("POST", token, "/api/matches/" + matchId + "/dispute/accept", null);
+  }
+
+  MvcTestResult reject(String token, long matchId) {
+    return fixture.send("POST", token, "/api/matches/" + matchId + "/dispute/reject", null);
   }
 
   String statusOf(long matchId) {

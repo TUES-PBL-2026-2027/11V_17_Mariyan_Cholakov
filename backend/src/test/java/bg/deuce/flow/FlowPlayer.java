@@ -78,8 +78,8 @@ final class FlowPlayer {
     api.post(token, matchUri(matchId) + "/dispute", body);
   }
 
-  void resolveWithProposal(long matchId) {
-    api.post(token, matchUri(matchId) + "/resolve", "{\"outcome\": \"USED_PROPOSAL\"}");
+  void acceptProposal(long matchId) {
+    api.post(token, matchUri(matchId) + "/dispute/accept");
   }
 
   FlowGroup createGroup(String name) {

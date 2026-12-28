@@ -69,7 +69,7 @@ class MatchConfirmedPublisherTest {
                 List.of(2L),
                 Score.of(List.of(MatchSet.of(6, 4), MatchSet.of(6, 2)))),
             NOW);
-    match.autoConfirm(match.getConfirmDeadline());
+    match.autoConfirm(null, match.getConfirmDeadline());
 
     assertThat(MatchConfirmedPublisher.eventOf(match).gamePostId()).isEqualTo(77L);
   }
@@ -90,7 +90,7 @@ class MatchConfirmedPublisherTest {
                 List.of(2L),
                 Score.of(List.of(MatchSet.of(6, 4), MatchSet.of(6, 2)))),
             NOW);
-    match.autoConfirm(match.getConfirmDeadline());
+    match.autoConfirm(null, match.getConfirmDeadline());
 
     new MatchConfirmedPublisher(events).publish(match);
 

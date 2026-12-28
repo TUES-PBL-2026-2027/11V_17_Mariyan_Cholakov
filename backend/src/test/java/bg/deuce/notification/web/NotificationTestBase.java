@@ -111,10 +111,10 @@ abstract class NotificationTestBase {
     return ResultFixture.idOf(entered);
   }
 
-  /** Ivan against Maria in the group, disputed by Maria with the given report. */
-  long disputedGroupMatch(String reportJson) {
+  /** Ivan against Maria in the group, with another score proposed by Maria. */
+  long disputedGroupMatch() {
     long match = matchEnteredBy(ivan, maria, group);
-    assertThat(dispute(maria, match, reportJson)).hasStatusOk();
+    assertThat(dispute(maria, match, WRONG_SCORE_WITH_PROPOSAL)).hasStatusOk();
     return match;
   }
 
@@ -122,12 +122,12 @@ abstract class NotificationTestBase {
     return fixture.send("POST", token, "/api/matches/" + matchId + "/dispute", json);
   }
 
-  MvcTestResult resolve(String token, long matchId, String outcome) {
-    return fixture.send(
-        "POST",
-        token,
-        "/api/matches/" + matchId + "/resolve",
-        "{\"outcome\": \"%s\"}".formatted(outcome));
+  MvcTestResult accept(String token, long matchId) {
+    return fixture.send("POST", token, "/api/matches/" + matchId + "/dispute/accept", null);
+  }
+
+  MvcTestResult reject(String token, long matchId) {
+    return fixture.send("POST", token, "/api/matches/" + matchId + "/dispute/reject", null);
   }
 
   /** The kinds of the player's notifications, oldest first. */

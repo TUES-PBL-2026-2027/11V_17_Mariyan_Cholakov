@@ -5,8 +5,8 @@ import static org.mockito.Mockito.verify;
 
 import bg.deuce.common.DisputeSettledEvent;
 import bg.deuce.common.MatchVoidedEvent;
+import bg.deuce.common.ScoreDisputedEvent;
 import bg.deuce.common.ScoreEnteredEvent;
-import bg.deuce.match.domain.DisputeResolution;
 import bg.deuce.match.domain.Match;
 import bg.deuce.match.domain.MatchFormat;
 import bg.deuce.match.domain.MatchSet;
@@ -20,7 +20,6 @@ import org.springframework.context.ApplicationEventPublisher;
 
 class MatchEventPublisherTest {
 
-  private static final Long ADMIN_ID = 9L;
   private static final Instant NOW = Instant.parse("2026-12-20T10:00:00Z");
 
   private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
@@ -34,26 +33,31 @@ class MatchEventPublisherTest {
   }
 
   @Test
-  void disputeResolved_whenTheMatchStillCounts_isASettledDispute() {
-    Match match = match();
-    match.dispute(2L, NOW);
-    match.resolve(null, NOW);
+  void disputed_asksTheSideAcrossFromTheDisputer() {
+    publisher.disputed(match(), 2L);
 
-    publisher.disputeResolved(match, DisputeResolution.KEPT_SCORE, ADMIN_ID);
-
-    verify(events)
-        .publishEvent(new DisputeSettledEvent(null, ADMIN_ID, List.of(1L, 2L), "KEPT_SCORE"));
+    verify(events).publishEvent(new ScoreDisputedEvent(null, 2L, List.of(1L)));
   }
 
   @Test
-  void disputeResolved_whenTheMatchWasVoided_isAVoidedMatch() {
-    Match match = match();
-    match.dispute(2L, NOW);
-    match.voidMatch();
+  void disputeAccepted_tellsEveryPlayerButTheOneWhoAccepted() {
+    publisher.disputeAccepted(match(), 1L);
 
-    publisher.disputeResolved(match, DisputeResolution.VOIDED, ADMIN_ID);
+    verify(events).publishEvent(new DisputeSettledEvent(null, 1L, List.of(2L)));
+  }
 
-    verify(events).publishEvent(new MatchVoidedEvent(null, List.of(1L, 2L)));
+  @Test
+  void disputeAccepted_byNobody_tellsEveryPlayer() {
+    publisher.disputeAccepted(match(), null);
+
+    verify(events).publishEvent(new DisputeSettledEvent(null, null, List.of(1L, 2L)));
+  }
+
+  @Test
+  void voided_tellsEveryPlayerButTheOneWhoCausedIt() {
+    publisher.voided(match(), 2L);
+
+    verify(events).publishEvent(new MatchVoidedEvent(null, List.of(1L)));
   }
 
   private static Match match() {

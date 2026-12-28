@@ -3,6 +3,7 @@ package bg.deuce.match.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.deuce.TestcontainersConfiguration;
+import bg.deuce.common.DisputeSettledEvent;
 import bg.deuce.common.MatchConfirmedEvent;
 import bg.deuce.match.service.AutoConfirmJob;
 import bg.deuce.match.service.AutoConfirmService;
@@ -60,20 +61,51 @@ class AutoConfirmServiceTest extends ScoreAnswerTestBase {
   }
 
   @Test
-  void confirmDue_aConfirmedAndADisputedMatch_areLeftAlone() {
+  void confirmDue_aConfirmedAndAVoidedMatch_areLeftAlone() {
     long confirmedByPlayer = singlesMatch(null);
     assertThat(confirm(maria, confirmedByPlayer)).hasStatusOk();
-    long disputed = disputedGroupMatch(DIDNT_PLAY);
+    long voided = singlesMatch(group);
+    assertThat(dispute(maria, voided, DIDNT_PLAY)).hasStatusOk();
     int eventsBefore = confirmedEvents().size();
     Instant confirmedAt = confirmedAtOf(confirmedByPlayer);
 
-    int confirmed = autoConfirm.confirmDue(deadlineOf(disputed).plus(Duration.ofDays(30)));
+    int confirmed = autoConfirm.confirmDue(deadlineOf(voided).plus(Duration.ofDays(30)));
 
     assertThat(confirmed).isZero();
-    assertThat(statusOf(disputed)).isEqualTo("DISPUTED");
+    assertThat(statusOf(voided)).isEqualTo("VOIDED");
     assertThat(statusOf(confirmedByPlayer)).isEqualTo("CONFIRMED");
     assertThat(confirmedAtOf(confirmedByPlayer)).isEqualTo(confirmedAt);
     assertThat(confirmedEvents()).hasSize(eventsBefore);
+  }
+
+  @Test
+  void confirmDue_aProposalNobodyAnswered_isAcceptedFortyEightHoursAfterTheDispute() {
+    long match = singlesMatch(group);
+    jdbc.update(
+        "UPDATE matches SET confirm_deadline = confirm_deadline - interval '40 hours' WHERE id = ?",
+        match);
+    Instant entryDeadline = deadlineOf(match);
+    assertThat(dispute(maria, match, WRONG_SCORE_WITH_PROPOSAL)).hasStatusOk();
+    Instant deadline = deadlineOf(match);
+
+    assertThat(deadline).isAfter(entryDeadline.plus(Duration.ofHours(39)));
+    assertThat(autoConfirm.confirmDue(deadline.minus(Duration.ofMinutes(1)))).isZero();
+    assertThat(statusOf(match)).isEqualTo("DISPUTED");
+    assertThat(autoConfirm.confirmDue(deadline)).isEqualTo(1);
+
+    assertThat(statusOf(match)).isEqualTo("RESOLVED");
+    assertThat(confirmedAtOf(match)).isEqualTo(deadline);
+    assertThat(
+            jdbc.queryForMap(
+                "SELECT resolution, resolved_by FROM disputes WHERE match_id = ?", match))
+        .containsEntry("resolution", "USED_PROPOSAL")
+        .containsEntry("resolved_by", null);
+    assertThat(confirmedEvents()).hasSize(1);
+    assertThat(confirmedEvents().getFirst().winnerSide()).isEqualTo(2);
+    assertThat(events.stream(DisputeSettledEvent.class))
+        .singleElement()
+        .satisfies(event -> assertThat(event.settledById()).isNull());
+    assertThat(accept(ivan, match)).hasStatus(409);
   }
 
   @Test

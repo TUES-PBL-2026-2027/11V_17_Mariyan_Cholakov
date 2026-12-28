@@ -167,7 +167,7 @@ Inner radius plus padding equals outer radius where things nest. Nothing is a fu
 - **Level ring (signature):** the NTRP ring on the profile. Progress is mint (`#B5C9A2`) in light and `--clay` in dark, on a `#DDD5C6` track (dark track `#302C26`). The percentage is said once, inside the ring.
 - **Scoreboard:** players as rows, sets as columns, like a court scoreboard. The set winner is a heavy ink number, the loser a light grey one. Confirm uses the same board, read-only.
 - **Score entry:** one model for both states. The scoreboard shows all sets; the focused cell is selected (tint fill, clay text, 1.5px clay edge); a stepper below edits it (−, number, +, 52px buttons). A set at 7–6 shows the tiebreak score as "(5)". Set 3 can be a match tiebreak to 10. An invalid set shows the error style on its cell plus an error sentence.
-- **Dispute:** opens a sheet with a reason: Score is wrong, We didn't play, or Other. A group admin reviews it. Ratings stay unchanged until it's resolved.
+- **Dispute:** opens a sheet with a reason: Score is wrong, with the score the player says is right, or We didn't play. The other side accepts or rejects the proposed score; a rejected one, or a match that was not played, does not count. Ratings stay unchanged until then.
 - **Level picker (onboarding):** one card per level with an inset hairline; only the choice gets colour (tint, clay number, peach radio, since you are picking your own level).
 - **Tournament draw (exploratory, not in the core plan):** horizontal bracket; your match ringed in green, the live match ringed in ink, YOU as a peach tag.
 
@@ -211,7 +211,7 @@ These are the only screens where green is the majority, and they are light-only.
 
 ## Round 3 decisions (1 Dec)
 - **Rankings:** underline tabs for scope (City / Area / Group), a real ARIA tablist with arrow keys. Age and season are the only filters, as chips under the tabs; no second filter button.
-- **Dispute reasons** are a radio list (rows with a radio), never button-shaped. After sending, the disputed screen shows a three-step timeline (sent, admin reviewing, resolved).
+- **Dispute reasons** are a radio list (rows with a radio), never button-shaped. After sending, the disputed screen shows a three-step timeline (sent, the other side answering, settled).
 - **After a confirmed match:** a neutral ending, no celebration on a loss. Scoreboard, rating change, rank move, then Rematch and Find a game. A loss delta is an outlined peach chip, not a filled plate.
 - **Push** shows only what web push can: icon, name, title, body. No action buttons or chips.
 - **Results strip and badges** are plain text and icons; only options use the selection shape.

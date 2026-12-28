@@ -8,6 +8,9 @@ import bg.deuce.game.domain.GameFormat;
 import bg.deuce.game.domain.GamePost;
 import bg.deuce.game.domain.NewGame;
 import bg.deuce.game.repository.GamePostRepository;
+import bg.deuce.match.domain.Dispute;
+import bg.deuce.match.domain.DisputeReason;
+import bg.deuce.match.domain.DisputeReport;
 import bg.deuce.match.domain.Match;
 import bg.deuce.match.domain.MatchFormat;
 import bg.deuce.match.domain.MatchPlayer;
@@ -32,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -158,7 +162,7 @@ class MatchRepositoryTest {
   @Test
   void save_autoConfirmedMatch_hasNoConfirmer() {
     var match = Match.record(pastResult(simpleScore()), NOW);
-    match.autoConfirm(NOW.plus(Duration.ofHours(48)));
+    match.autoConfirm(null, NOW.plus(Duration.ofHours(48)));
 
     Match reloaded = matches.findById(matches.saveAndFlush(match).getId()).orElseThrow();
 
@@ -168,29 +172,29 @@ class MatchRepositoryTest {
   }
 
   @Test
-  void save_disputedMatch_hasNoConfirmedAt() {
+  void save_disputedMatch_keepsTheNewDeadlineAndNoConfirmedAt() {
     var match = Match.record(pastResult(simpleScore()), NOW);
-    match.dispute(second, NOW);
+    match.dispute(second, wrongScore(), NOW.plusSeconds(60));
 
     Match reloaded = matches.findById(matches.saveAndFlush(match).getId()).orElseThrow();
 
     assertThat(reloaded.getStatus()).isEqualTo(MatchStatus.DISPUTED);
+    assertThat(reloaded.getConfirmDeadline())
+        .isEqualTo(NOW.plusSeconds(60).plus(Duration.ofHours(48)));
     assertThat(reloaded.getConfirmedAt()).isNull();
   }
 
   @Test
-  void save_resolvedMatchWithCorrectedScore_replacesTheSets() {
+  void save_acceptedProposal_replacesTheSets() {
     var match = Match.record(pastResult(simpleScore()), NOW);
-    match.dispute(second, NOW);
-    Score corrected =
-        Score.of(List.of(MatchSet.of(4, 6), MatchSet.of(6, 3), MatchSet.matchTiebreak(8, 10)));
-    match.resolve(corrected, NOW.plusSeconds(5));
+    Dispute dispute = match.dispute(second, wrongScore(), NOW);
+    match.acceptDispute(dispute, first, NOW.plusSeconds(5));
 
     Match saved = matches.saveAndFlush(match);
     Match reloaded = matches.findById(saved.getId()).orElseThrow();
 
     assertThat(reloaded.getStatus()).isEqualTo(MatchStatus.RESOLVED);
-    assertThat(reloaded.score()).isEqualTo(corrected);
+    assertThat(reloaded.score()).isEqualTo(wrongScore().proposal());
     assertThat(reloaded.getWinnerSide()).isEqualTo(2);
     assertThat(reloaded.getConfirmedAt()).isEqualTo(NOW.plusSeconds(5));
     assertThat(
@@ -202,13 +206,42 @@ class MatchRepositoryTest {
   @Test
   void save_voidedMatch_hasNoConfirmedAt() {
     var match = Match.record(pastResult(simpleScore()), NOW);
-    match.dispute(second, NOW);
-    match.voidMatch();
+    Dispute dispute = match.dispute(second, wrongScore(), NOW);
+    match.rejectDispute(dispute, first, NOW);
 
     Match reloaded = matches.findById(matches.saveAndFlush(match).getId()).orElseThrow();
 
     assertThat(reloaded.getStatus()).isEqualTo(MatchStatus.VOIDED);
     assertThat(reloaded.getConfirmedAt()).isNull();
+  }
+
+  @Test
+  void findDueIds_takesBothKindsOfWaitOncePastTheirDeadline() {
+    var waiting = matches.saveAndFlush(Match.record(pastResult(simpleScore()), NOW));
+    var disputed = Match.record(pastResult(simpleScore()), NOW);
+    disputed.dispute(second, wrongScore(), NOW.plusSeconds(60));
+    matches.saveAndFlush(disputed);
+    var confirmed = Match.record(pastResult(simpleScore()), NOW);
+    confirmed.confirm(second, NOW);
+    matches.saveAndFlush(confirmed);
+
+    Instant firstDue = NOW.plus(Duration.ofHours(48));
+
+    assertThat(matches.findDueIds(firstDue, Pageable.ofSize(10))).containsExactly(waiting.getId());
+    assertThat(matches.findDueIds(firstDue.plusSeconds(60), Pageable.ofSize(10)))
+        .containsExactly(waiting.getId(), disputed.getId());
+  }
+
+  @Test
+  void countVoidedOfPlayer_countsVoidedMatchesOnEitherSide() {
+    var voided = Match.record(pastResult(simpleScore()), NOW);
+    voided.dispute(second, new DisputeReport(DisputeReason.DIDNT_PLAY, null, null), NOW);
+    matches.saveAndFlush(voided);
+    matches.saveAndFlush(Match.record(pastResult(simpleScore()), NOW));
+
+    assertThat(matches.countVoidedOfPlayer(first)).isEqualTo(1);
+    assertThat(matches.countVoidedOfPlayer(second)).isEqualTo(1);
+    assertThat(matches.countVoidedOfPlayer(-1L)).isZero();
   }
 
   @Test
@@ -237,6 +270,12 @@ class MatchRepositoryTest {
 
     assertThat(saved.getGamePostId()).isNull();
     assertThat(matches.existsByGamePostId(-1L)).isFalse();
+  }
+
+  private static DisputeReport wrongScore() {
+    Score proposal =
+        Score.of(List.of(MatchSet.of(4, 6), MatchSet.of(6, 3), MatchSet.matchTiebreak(8, 10)));
+    return new DisputeReport(DisputeReason.WRONG_SCORE, null, proposal);
   }
 
   private static Score simpleScore() {

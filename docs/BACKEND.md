@@ -118,19 +118,23 @@ Pure domain and unit tests, no API yet.
 
 - `V10__matches.sql` (`matches`, `match_players`, `match_sets`, `disputes`).
 - `MatchSet` value object: refuses 6–5, 8–6 without a tiebreak, 7–6 without tiebreak points.
-- **State pattern:** `MatchState` with `AwaitingConfirmation`, `Confirmed`, `Disputed`, `Resolved`, `Voided`. `Match` delegates `confirm`, `dispute`, `autoConfirm`, `resolve` and `voidMatch` to its current state. An illegal move throws `IllegalMatchTransitionException`.
+- **State pattern:** `MatchState` with `AwaitingConfirmation`, `Confirmed`, `Disputed`, `Resolved`, `Voided`. `Match` delegates `confirm`, `dispute`, `acceptDispute`, `rejectDispute` and `autoConfirm` to its current state. An illegal move throws `IllegalMatchTransitionException`.
 - `MatchRules`: `AUTO_CONFIRM_AFTER = 48h` and the other set constants.
 
 **Tests:** every legal transition and every illegal one, confirming your own score, confirming twice, disputing a confirmed match, the winner derived from the sets.
 
 ## Part 7 – Results API and auto-confirm
 
-- `POST /api/games/{id}/result` (score after a game), `GET /api/games/{id}/result` (for its players: the match entered for the game, or whether one can be entered), `POST /api/groups/{id}/past-results` (admin enters an older match), `POST /api/matches/{id}/confirm`, `POST /api/matches/{id}/dispute` (with proposed sets), `POST /api/matches/{id}/resolve` (group admin), `GET /api/groups/{id}/disputes` (group admin: the group's disputed matches, the longest waiting first, at most 50), `GET /api/me/matches?status=`.
-- A disputed match without a group becomes `VOIDED`. A deleted group counts as no group (`deleted_at` is set but the match keeps its `group_id`), including for disputes already open when it is deleted.
-- `@Scheduled` `AutoConfirmJob` (every 5 minutes, `deuce.matches.auto-confirm-every`): `AutoConfirmService` confirms every match past `confirm_deadline`, each in its own transaction, skipping any a player answered meanwhile. Time comes from the injected `Clock`. Scheduling is switched off in tests (`deuce.scheduling.enabled=false`).
-- On confirmation, `ConfirmationService`, `DisputeService` (resolve) and `AutoConfirmService` publish `MatchConfirmedEvent` through `MatchConfirmedPublisher` (consumed in part 8).
+- `POST /api/games/{id}/result` (score after a game), `GET /api/games/{id}/result` (for its players: the match entered for the game, or whether one can be entered), `POST /api/groups/{id}/past-results` (admin enters an older match), `POST /api/matches/{id}/confirm`, `POST /api/matches/{id}/dispute`, `POST /api/matches/{id}/dispute/accept`, `POST /api/matches/{id}/dispute/reject`, `GET /api/me/matches?status=`.
+- The players settle a dispute themselves; a group admin has no part in it, because someone who did not watch the match can only guess and the guess would move ratings. The rules are the same with a group, without one and after the group is deleted:
+  - `WRONG_SCORE` comes with the score the player proposes. The match is `DISPUTED` and waits, for another 48 hours, for any player of the side across from them. Accepting makes it `RESOLVED` with the proposed score; rejecting makes it `VOIDED`. There is one round only.
+  - `DIDNT_PLAY` voids the match at once, and takes no proposed score.
+- `MatchDetails.canAnswer` is about an entered score, `canAnswerDispute` about a proposed one, and `confirmDeadline` is the end of whichever wait is open.
+- Migration `V15__players_settle_disputes.sql` replaces the job's index, adds the `SCORE_DISPUTED` notification kind and gives disputes left open for an admin either a new 48 hours (those with a proposed score) or the end they would get now (voided). Disputes settled before keep the reason `OTHER` and the resolution `KEPT_SCORE`, which are read and no longer written.
+- `@Scheduled` `AutoConfirmJob` (every 5 minutes, `deuce.matches.auto-confirm-every`): `AutoConfirmService` takes every match past `confirm_deadline`, confirming an unanswered score and accepting an unanswered proposal, each in its own transaction, skipping any a player answered meanwhile. Time comes from the injected `Clock`. Scheduling is switched off in tests (`deuce.scheduling.enabled=false`).
+- When a match starts to count, `ConfirmationService`, `DisputeService` (accept) and `AutoConfirmService` publish `MatchConfirmedEvent` through `MatchConfirmedPublisher` (consumed in part 8).
 
-**Tests:** only the opponent confirms; only a group admin resolves; 47 h 59 min vs 48 h with a fixed `Clock`; a disputed non-group match is voided.
+**Tests:** only the opponent confirms; only the side across from the disputer answers a proposal; 47 h 59 min vs 48 h with a fixed `Clock`, counted again from the dispute; a match said not to be played is voided at once.
 
 ## Part 8 – Rating engine
 
@@ -153,17 +157,18 @@ Pure domain and unit tests, no API yet.
 - `V13__reliability_and_notifications.sql`.
 - Reliability: a no-show or leaving a game less than N hours before the start adds a `reliability_event` and lowers the score (0–100). Others can filter the feed by it.
 - **Observer:** `ReliabilityUpdater` and `MatchNotifier` as further listeners; notifications also for "someone joined your game" and "a score waits for your confirmation".
+- About a dispute, `MatchNotifier` writes: `SCORE_DISPUTED` (`matchId`, `disputedById`) to the players who have to answer; `DISPUTE_SETTLED` (`matchId`, `settledById`) when the proposal is accepted, to every player but the one who accepted, or to all of them with no `settledById` when nobody did in time; `MATCH_VOIDED` (`matchId`) to every player but the one who caused it.
 - `GET /api/notifications`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`.
 - `V14__game_notifications.sql` adds two kinds, both written by `GameNotifier`:
   - `PLAYER_LEFT` (`gameId`, `leaverId`): tells the author that a player left.
   - `GAME_CANCELLED` (`gameId`, `cancelledById`): tells the others still in the game that the author cancelled it. When the game is cancelled because its group was deleted, every player is told, the author too, there is no `cancelledById`, and nobody loses reliability.
 
-**Tests:** a late cancellation lowers the score, an early one does not; a settled dispute notifies both players exactly once.
+**Tests:** a late cancellation lowers the score, an early one does not; each step of a dispute notifies the right players exactly once.
 
 ## Part 11 – Google sign-in, my games, player page, API gaps
 
 - `POST /api/auth/google`: verify the Google ID token, create or link the user by `google_subject`.
-- `GET /api/me/games` (upcoming and past), `GET /api/players/{id}` (profile, rating, reliability, head-to-head with the caller).
+- `GET /api/me/games` (upcoming and past), `GET /api/players/{id}` (profile, rating, reliability, head-to-head with the caller, and `unagreedMatches`: how many of the player's matches ended voided, on either side and in any format, so that someone it keeps happening to shows).
 
 - What the screens need and no endpoint returns yet (see `docs/FRONTEND.md`):
   - the game behind a share code, for a signed-in player: its id, to open and join it;

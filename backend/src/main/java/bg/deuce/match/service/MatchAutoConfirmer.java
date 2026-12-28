@@ -1,6 +1,8 @@
 package bg.deuce.match.service;
 
+import bg.deuce.match.domain.Dispute;
 import bg.deuce.match.domain.Match;
+import bg.deuce.match.repository.DisputeRepository;
 import bg.deuce.match.repository.MatchRepository;
 import java.time.Instant;
 import java.util.Optional;
@@ -12,11 +14,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class MatchAutoConfirmer {
 
   private final MatchRepository matches;
+  private final DisputeRepository disputes;
   private final MatchConfirmedPublisher confirmedPublisher;
+  private final MatchEventPublisher eventPublisher;
 
-  public MatchAutoConfirmer(MatchRepository matches, MatchConfirmedPublisher confirmedPublisher) {
+  public MatchAutoConfirmer(
+      MatchRepository matches,
+      DisputeRepository disputes,
+      MatchConfirmedPublisher confirmedPublisher,
+      MatchEventPublisher eventPublisher) {
     this.matches = matches;
+    this.disputes = disputes;
     this.confirmedPublisher = confirmedPublisher;
+    this.eventPublisher = eventPublisher;
   }
 
   /**
@@ -30,8 +40,12 @@ public class MatchAutoConfirmer {
       return false;
     }
     Match match = due.get();
-    match.autoConfirm(now);
+    Dispute dispute = disputes.findByMatchId(matchId).orElse(null);
+    match.autoConfirm(dispute, now);
     confirmedPublisher.publish(match);
+    if (dispute != null) {
+      eventPublisher.disputeAccepted(match, null);
+    }
     return true;
   }
 }

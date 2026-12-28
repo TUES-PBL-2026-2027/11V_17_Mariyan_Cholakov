@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import bg.deuce.common.DisputeSettledEvent;
+import bg.deuce.common.ScoreDisputedEvent;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -56,13 +57,31 @@ class NotificationTest {
   }
 
   @Test
-  void disputeSettled_carriesTheMatchAndTheOutcome() {
-    var settled = new DisputeSettledEvent(5L, 8L, List.of(1L, 2L), "KEPT_SCORE");
+  void scoreDisputed_carriesTheMatchAndNamesTheDisputer() {
+    var disputed = new ScoreDisputedEvent(5L, 8L, List.of(1L));
+    Notification notification = Notification.scoreDisputed(1L, disputed);
+
+    assertThat(notification.getKind()).isEqualTo(NotificationKind.SCORE_DISPUTED);
+    assertThat(notification.getPayload()).isEqualTo(Map.of("matchId", 5L, "disputedById", 8L));
+    assertThat(notification.actorId()).contains(8L);
+  }
+
+  @Test
+  void disputeSettled_carriesTheMatchAndWhoAccepted() {
+    var settled = new DisputeSettledEvent(5L, 8L, List.of(1L, 2L));
     Notification notification = Notification.disputeSettled(1L, settled);
 
     assertThat(notification.getKind()).isEqualTo(NotificationKind.DISPUTE_SETTLED);
-    assertThat(notification.getPayload())
-        .isEqualTo(Map.of("matchId", 5L, "settledById", 8L, "outcome", "KEPT_SCORE"));
+    assertThat(notification.getPayload()).isEqualTo(Map.of("matchId", 5L, "settledById", 8L));
+  }
+
+  @Test
+  void disputeSettled_byNobody_hasNoActor() {
+    var settled = new DisputeSettledEvent(5L, null, List.of(1L));
+    Notification notification = Notification.disputeSettled(1L, settled);
+
+    assertThat(notification.getPayload()).isEqualTo(Map.of("matchId", 5L));
+    assertThat(notification.actorId()).isEmpty();
   }
 
   @Test
@@ -102,7 +121,7 @@ class NotificationTest {
 
   @Test
   void actorId_ofEachKind_isTheIdThatKindCarries() {
-    var settled = new DisputeSettledEvent(5L, 8L, List.of(1L), "KEPT_SCORE");
+    var settled = new DisputeSettledEvent(5L, 8L, List.of(1L));
 
     assertThat(Notification.playerJoined(1L, 7L, 2L).actorId()).contains(2L);
     assertThat(Notification.scoreToConfirm(1L, 5L, 3L).actorId()).contains(3L);

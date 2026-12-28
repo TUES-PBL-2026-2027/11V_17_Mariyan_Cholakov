@@ -16,18 +16,21 @@ final class AwaitingConfirmation implements MatchState {
     match.markConfirmed(userId, now);
   }
 
+  /* With another score proposed, the other side is asked. With none there is nothing to ask. */
   @Override
-  public void dispute(Match match, Long userId, Instant now) {
-    requireCanAnswer(match, userId);
-    match.markDisputed();
+  public void dispute(Match match, Dispute dispute, Instant now) {
+    requireCanAnswer(match, dispute.getRaisedBy());
+    if (dispute.proposal().isPresent()) {
+      match.markDisputed(now.plus(MatchRules.AUTO_CONFIRM_AFTER));
+      return;
+    }
+    match.markVoided();
+    dispute.resolve(DisputeResolution.VOIDED, null, now);
   }
 
   @Override
-  public void autoConfirm(Match match, Instant now) {
-    if (now.isBefore(match.getConfirmDeadline())) {
-      throw new IllegalMatchTransitionException(
-          "Cannot auto-confirm a match that is not past its confirmation deadline yet");
-    }
+  public void autoConfirm(Match match, Dispute dispute, Instant now) {
+    match.requireDue(now);
     match.markConfirmed(null, now);
   }
 

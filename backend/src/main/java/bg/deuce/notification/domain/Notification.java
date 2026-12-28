@@ -2,6 +2,7 @@ package bg.deuce.notification.domain;
 
 import bg.deuce.common.BaseEntity;
 import bg.deuce.common.DisputeSettledEvent;
+import bg.deuce.common.ScoreDisputedEvent;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -25,13 +26,13 @@ public class Notification extends BaseEntity {
   // The ids of whoever did the thing, read by NotificationKind to find the actor.
   static final String JOINER_ID = "joinerId";
   static final String ENTERED_BY_ID = "enteredById";
+  static final String DISPUTED_BY_ID = "disputedById";
   static final String SETTLED_BY_ID = "settledById";
   static final String LEAVER_ID = "leaverId";
   static final String CANCELLED_BY_ID = "cancelledById";
 
   private static final String GAME_ID = "gameId";
   private static final String MATCH_ID = "matchId";
-  private static final String OUTCOME = "outcome";
 
   @Column(name = "user_id", nullable = false, updatable = false)
   private Long userId;
@@ -80,17 +81,21 @@ public class Notification extends BaseEntity {
         Map.of(MATCH_ID, matchId, ENTERED_BY_ID, enteredById));
   }
 
-  public static Notification disputeSettled(Long userId, DisputeSettledEvent settled) {
+  public static Notification scoreDisputed(Long userId, ScoreDisputedEvent disputed) {
     return of(
         userId,
-        NotificationKind.DISPUTE_SETTLED,
-        Map.of(
-            MATCH_ID,
-            settled.matchId(),
-            SETTLED_BY_ID,
-            settled.settledById(),
-            OUTCOME,
-            settled.outcome()));
+        NotificationKind.SCORE_DISPUTED,
+        Map.of(MATCH_ID, disputed.matchId(), DISPUTED_BY_ID, disputed.disputedById()));
+  }
+
+  /** Nobody settled it when the proposal was accepted by the deadline passing. */
+  public static Notification disputeSettled(Long userId, DisputeSettledEvent settled) {
+    Long settledById = settled.settledById();
+    Map<String, Object> payload =
+        settledById == null
+            ? Map.of(MATCH_ID, settled.matchId())
+            : Map.of(MATCH_ID, settled.matchId(), SETTLED_BY_ID, settledById);
+    return of(userId, NotificationKind.DISPUTE_SETTLED, payload);
   }
 
   public static Notification matchVoided(Long userId, Long matchId) {
