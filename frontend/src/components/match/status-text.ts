@@ -29,10 +29,17 @@ export function opposing(sides: SidePlayer[][], userId: number): string {
   return listed(sides.filter(isAnswering).flat());
 }
 
+/** The names of those a waiting score is for. */
+function askedNames(match: MatchDetails, { sides, winner }: Oriented): string {
+  const { enteredBy } = match;
+  if (playerOf(match, enteredBy)) return opposing(sides, enteredBy);
+  // A result added by someone who did not play is for the side that lost.
+  return listed(sides[winner === 0 ? 1 : 0]);
+}
+
 /** For a score that waits, read by someone who cannot answer it. */
-function waitingText(match: MatchDetails, { sides }: Oriented, viewerId: number): string {
-  // The answer is the other side's, or everyone's where the sender did not play.
-  const names = opposing(sides, match.enteredBy);
+function waitingText(match: MatchDetails, oriented: Oriented, viewerId: number): string {
+  const names = askedNames(match, oriented);
   const key = match.enteredBy === viewerId ? 'match.sent' : 'match.waiting';
   return t(key, { names, when: deadlineText(match) });
 }

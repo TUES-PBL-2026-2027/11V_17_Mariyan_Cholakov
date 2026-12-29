@@ -8,6 +8,7 @@ public interface RatingHistoryRepository extends JpaRepository<RatingHistory, Lo
 
   boolean existsByMatchId(Long matchId);
 
-  // The id breaks the tie between two rows written in one transaction, which share created_at.
-  List<RatingHistory> findByUserIdOrderByCreatedAtAscIdAsc(Long userId);
+  // By id, given while the player's rating row is locked, so it follows the order the rating moved
+  // in. created_at is when the transaction began, which may be before the lock was had.
+  List<RatingHistory> findByUserIdOrderByIdAsc(Long userId);
 }

@@ -136,7 +136,7 @@ public class Glicko2RatingEngine implements RatingEngine {
     Bracket narrowed(VolatilityEquation equation) {
       double c = a + (a - b) * fa / (fb - fa);
       double fc = equation.f(c);
-      if (fc * fb < 0) {
+      if (fc * fb <= 0) {
         return new Bracket(b, fb, c, fc);
       }
       return new Bracket(a, fa / Glicko2Rules.TWO, c, fc);

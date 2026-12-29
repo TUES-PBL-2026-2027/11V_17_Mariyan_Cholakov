@@ -31,6 +31,8 @@ export const MAX_GAMES_IN_SET = 7;
 export const TIEBREAK_POINTS = 7;
 export const MATCH_TIEBREAK_POINTS = 10;
 export const MIN_POINT_LEAD = 2;
+/** The most points a side can have in a tiebreak; the backend refuses more. */
+export const TIEBREAK_POINTS_MAX = 99;
 /** How long after a game starts its score can still be entered; only for saying so. */
 export const RESULT_ENTRY_DAYS = 7;
 /** How far back a past result can be dated: a day inside what the backend takes, at any hour. */

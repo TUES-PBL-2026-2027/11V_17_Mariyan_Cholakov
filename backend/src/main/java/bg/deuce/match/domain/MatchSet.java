@@ -4,6 +4,7 @@ import static bg.deuce.match.domain.MatchRules.FIRST_SIDE;
 import static bg.deuce.match.domain.MatchRules.GAMES_TO_WIN_SET;
 import static bg.deuce.match.domain.MatchRules.MATCH_TIEBREAK_POINTS;
 import static bg.deuce.match.domain.MatchRules.MAX_GAMES_IN_SET;
+import static bg.deuce.match.domain.MatchRules.MAX_TIEBREAK_POINTS;
 import static bg.deuce.match.domain.MatchRules.MIN_POINT_LEAD;
 import static bg.deuce.match.domain.MatchRules.SECOND_SIDE;
 import static bg.deuce.match.domain.MatchRules.TIEBREAK_AT;
@@ -144,10 +145,15 @@ public class MatchSet {
   private static void requireValidPoints(Tiebreak tiebreak, int pointsToWin) {
     int winner = Math.max(tiebreak.points1(), tiebreak.points2());
     int loser = Math.min(tiebreak.points1(), tiebreak.points2());
-    int lead = winner - loser;
     if (loser < 0) {
       throw new InvalidScoreException("Tiebreak points cannot be negative");
     }
+    if (winner > MAX_TIEBREAK_POINTS) {
+      throw new InvalidScoreException(
+          "A tiebreak has at most %d points a side".formatted(MAX_TIEBREAK_POINTS));
+    }
+    // Both are within bounds by now, so the difference cannot overflow.
+    int lead = winner - loser;
     boolean reachedTarget = winner >= pointsToWin && lead >= MIN_POINT_LEAD;
     boolean endedAtOnce = winner == pointsToWin || lead == MIN_POINT_LEAD;
     if (!reachedTarget || !endedAtOnce) {

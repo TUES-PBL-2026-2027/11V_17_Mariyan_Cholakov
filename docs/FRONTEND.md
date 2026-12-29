@@ -106,7 +106,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 - The players settle it themselves. A viewer the API marks with `canAnswerDispute` sees both scores and accepts or rejects the new one, each asked about first. Without an answer in 48 hours the new score counts. Everyone else sees the timeline and who is waited for. No admin takes part.
 - A group admin enters a past result between two members.
 
-**Tests:** an accepted score shows the corrected result to both players, each from their own side; a rejected one shows the match as not counted to both; "We didn't play" voids at once; a past result is disputed by either side and answered by the other player. Silence accepting after 48 hours is covered by the backend's tests.
+**Tests:** an accepted score shows the corrected result to both players, each from their own side; a rejected one shows the match as not counted to both; "We didn't play" voids at once; a past result entered by an admin who did not play is confirmed or disputed by the losing side only. Silence accepting after 48 hours is covered by the backend's tests.
 
 ## Part 9 – Rankings and profile
 

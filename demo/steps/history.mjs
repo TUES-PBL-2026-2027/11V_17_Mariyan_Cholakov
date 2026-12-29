@@ -41,10 +41,12 @@ export function postPastResult(group, { format, side1, side2, sets, daysAgo, hou
   return group.admin.post(`/api/groups/${group.id}/past-results`, body, 201);
 }
 
-// Whoever did not enter it confirms: the other side of the admin, or anyone if the admin sat out.
+// The side across from the admin confirms, or the losing side if the admin sat out.
 async function enterPastResult(group, match) {
   const entered = await postPastResult(group, match);
-  const adminOnSecondSide = match.side2.includes(group.admin);
-  const [confirmer] = adminOnSecondSide ? match.side1 : match.side2;
+  const sides = [match.side1, match.side2];
+  const adminSide = sides.findIndex((side) => side.includes(group.admin));
+  const vouching = adminSide === -1 ? entered.winnerSide - 1 : adminSide;
+  const [confirmer] = sides[1 - vouching];
   await confirmer.post(`/api/matches/${entered.id}/confirm`);
 }

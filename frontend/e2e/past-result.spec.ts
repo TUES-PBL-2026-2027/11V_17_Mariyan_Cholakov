@@ -45,7 +45,7 @@ async function enter(page: Page, cells: readonly (readonly [string, number])[]) 
   }
 }
 
-test('an admin adds a past result, one player corrects it and the other accepts', async ({
+test('an admin adds a past result, the loser corrects it and the winner accepts', async ({
   page,
   browser,
   baseURL,
@@ -72,7 +72,7 @@ test('an admin adds a past result, one player corrects it and the other accepts'
   await button(page, 'Add result').click();
 
   // The admin did not play, so reads who is asked.
-  await expect(page.getByText(/^Sent to Bobi and Vera for an answer/)).toBeVisible();
+  await expect(page.getByText(/^Sent to Vera for an answer/)).toBeVisible();
   await expect(rows(page)).toHaveText(['Player123', 'Bobi637', 'Vera465']);
   await expect(button(page, 'Confirm score')).toHaveCount(0);
   const address = new URL(page.url()).pathname;
@@ -85,49 +85,53 @@ test('an admin adds a past result, one player corrects it and the other accepts'
   await page.goBack();
   await expect(page).toHaveURL(`/groups/${group.id}?tab=players`);
 
-  const first = await signedIn(browser, baseURL!, bobi);
-  await first.goto(address);
-  await expect(rows(first)).toHaveText(['Player123', 'You637', 'Vera465']);
-  await expect(button(first, 'Confirm score')).toBeVisible();
-  await expect(first.getByText('A group admin added this score.')).toBeVisible();
-  await first.getByRole('link', { name: 'Dispute score' }).click();
-  await enter(first, [
-    ['Vera, set 2, 6 games', 6],
-    ['You, set 2, 3 games', 2],
-    ['You, set 3, 7 games', 5],
-    ['Vera, set 3, 5 games', 7],
+  // Vera lost, so only Vera is asked.
+  const winner = await signedIn(browser, baseURL!, bobi);
+  await winner.goto(address);
+  await expect(winner.getByText(/^Waiting for Vera to answer/)).toBeVisible();
+  await expect(button(winner, 'Confirm score')).toHaveCount(0);
+  const loser = await signedIn(browser, baseURL!, vera);
+  await loser.goto(address);
+  await expect(rows(loser)).toHaveText(['Player123', 'You465', 'Bobi637']);
+  await expect(button(loser, 'Confirm score')).toBeVisible();
+  await expect(loser.getByText('A group admin added this score.')).toBeVisible();
+  await loser.getByRole('link', { name: 'Dispute score' }).click();
+  await enter(loser, [
+    ['You, set 2, 6 games', 6],
+    ['Bobi, set 2, 3 games', 2],
+    ['Bobi, set 3, 7 games', 5],
+    ['You, set 3, 5 games', 7],
   ]);
-  await button(first, 'Send dispute').click();
-  await expect(title(first, 'Score disputed')).toBeVisible();
-  await actAs(baseURL!, bobi);
+  await button(loser, 'Send dispute').click();
+  await expect(title(loser, 'Score disputed')).toBeVisible();
+  await actAs(baseURL!, vera);
   expect((await getMatch(id)).dispute?.proposedSets).toEqual(CORRECTED);
   // Each reads both scores from their own side.
-  await expect(first.getByText(/^You say/)).toHaveText(
-    new RegExp(`You say ${CORRECTED_TEXT}\\. A group admin sent ${ADDED_TEXT}\\.`),
+  await expect(loser.getByText(/^You say/)).toHaveText(
+    new RegExp(`You say ${CORRECTED_FROM_VERA}\\. A group admin sent ${ADDED_FROM_VERA}\\.`),
   );
-  const second = await signedIn(browser, baseURL!, vera);
-  await second.goto(address);
-  await expect(title(second, 'Answer a dispute')).toBeVisible();
-  const sent = second.locator('section').filter({ hasText: 'A group admin sent' });
-  await expect(sent).toContainText(new RegExp(ADDED_FROM_VERA.replaceAll(' ', '.+')));
-  const theirs = second.locator('section').filter({ hasText: 'Bobi says' });
-  await expect(theirs).toContainText(new RegExp(CORRECTED_FROM_VERA.replaceAll(' ', '.+')));
+  await winner.goto(address);
+  await expect(title(winner, 'Answer a dispute')).toBeVisible();
+  const sent = winner.locator('section').filter({ hasText: 'A group admin sent' });
+  await expect(sent).toContainText(new RegExp(ADDED_TEXT.replaceAll(' ', '.+')));
+  const theirs = winner.locator('section').filter({ hasText: 'Vera says' });
+  await expect(theirs).toContainText(new RegExp(CORRECTED_TEXT.replaceAll(' ', '.+')));
 
   // The admin added the score and has no say in the dispute about it.
   await page.goto(address);
   await expect(title(page, 'Score disputed')).toBeVisible();
-  await expect(page.getByText('Waiting for Vera')).toBeVisible();
+  await expect(page.getByText('Waiting for Bobi')).toBeVisible();
   await expect(page.getByRole('button', { name: /^(Accept|Reject)/ })).toHaveCount(0);
-  await answer(second, "Accept Bobi's score", 'Accept this score');
-  await expect(title(second, 'Score confirmed')).toBeVisible();
-  await expect(rows(second)).toHaveText(['Player123', 'You467', 'Bobi625']);
+  await answer(winner, "Accept Vera's score", 'Accept this score');
+  await expect(title(winner, 'Score confirmed')).toBeVisible();
+  await expect(rows(winner)).toHaveText(['Player123', 'You625', 'Vera467']);
 
   await page.reload();
   await expect(rows(page)).toHaveText(['Player123', 'Bobi625', 'Vera467']);
-  await first.reload();
-  await expect(rows(first)).toHaveText(['Player123', 'You625', 'Vera467']);
-  await first.context().close();
-  await second.context().close();
+  await loser.reload();
+  await expect(rows(loser)).toHaveText(['Player123', 'You467', 'Bobi625']);
+  await winner.context().close();
+  await loser.context().close();
 });
 
 test('the second player disputes from their own side, and the first rejects it', async ({
@@ -149,7 +153,7 @@ test('the second player disputes from their own side, and the first rejects it',
     ['Vera, set 2, empty', 2],
   ]);
   await button(page, 'Add result').click();
-  await expect(page.getByText(/^Sent to Bobi and Vera/)).toBeVisible();
+  await expect(page.getByText(/^Sent to Vera for an answer/)).toBeVisible();
   const address = new URL(page.url()).pathname;
 
   await page.context().clearCookies();

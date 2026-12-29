@@ -181,7 +181,7 @@ describe('the players', () => {
 
   it('says who is asked to answer', async () => {
     await show();
-    expect(screen.getByText(/^Both players get a notification/)).toBeTruthy();
+    expect(screen.getByText(/^Whoever lost gets a notification/)).toBeTruthy();
 
     choose(1, ADMIN);
     expect(screen.getByText(/^The other player gets a notification/)).toBeTruthy();

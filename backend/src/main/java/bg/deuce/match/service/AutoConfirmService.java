@@ -1,5 +1,6 @@
 package bg.deuce.match.service;
 
+import bg.deuce.match.domain.DueMatch;
 import bg.deuce.match.domain.MatchRules;
 import bg.deuce.match.repository.MatchRepository;
 import java.time.Instant;
@@ -12,8 +13,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * Ends every wait whose deadline has passed, for a score or for a proposal against one. Not
- * transactional itself: each match gets its own transaction in {@link MatchAutoConfirmer}, so one
- * failing match leaves the others alone.
+ * transactional itself: each match gets its own transaction in {@link MatchAutoConfirmer}, and one
+ * that fails is logged and passed over, so it holds back no other.
  */
 @Service
 public class AutoConfirmService {
@@ -32,13 +33,11 @@ public class AutoConfirmService {
   public int confirmDue(Instant now) {
     Pageable limit = PageRequest.ofSize(MatchRules.AUTO_CONFIRM_BATCH);
     int total = 0;
-    while (true) {
-      int confirmed = confirmBatch(matches.findDueIds(now, limit), now);
-      total += confirmed;
-      // A batch that confirmed nothing would be read again as it is, so stop instead of looping.
-      if (confirmed == 0) {
-        break;
-      }
+    // Each batch starts after the one before, so the run ends even when matches stay due.
+    List<DueMatch> batch = matches.findDue(now, DueMatch.BEFORE_ALL, limit);
+    while (!batch.isEmpty()) {
+      total += confirmBatch(batch, now);
+      batch = matches.findDue(now, batch.getLast(), limit);
     }
     if (total > 0) {
       log.info("Auto-confirmed {} matches", total);
@@ -46,15 +45,24 @@ public class AutoConfirmService {
     return total;
   }
 
-  // No catch: confirming a due match under its lock cannot break a rule, so an exception here is
-  // the database failing. That ends the run; the next run picks up whatever is still due.
-  private int confirmBatch(List<Long> ids, Instant now) {
+  private int confirmBatch(List<DueMatch> batch, Instant now) {
     var confirmed = 0;
-    for (Long id : ids) {
-      if (confirmer.confirm(id, now)) {
+    for (DueMatch due : batch) {
+      if (confirm(due.id(), now)) {
         confirmed++;
       }
     }
     return confirmed;
+  }
+
+  // Caught and not thrown on: one bad match must not end the run for all the others. The next run
+  // tries it again.
+  private boolean confirm(Long matchId, Instant now) {
+    try {
+      return confirmer.confirm(matchId, now);
+    } catch (RuntimeException e) {
+      log.error("Could not auto-confirm match {}", matchId, e);
+      return false;
+    }
   }
 }

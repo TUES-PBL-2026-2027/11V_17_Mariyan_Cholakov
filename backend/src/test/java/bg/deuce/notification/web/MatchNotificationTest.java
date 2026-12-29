@@ -39,7 +39,7 @@ class MatchNotificationTest extends NotificationTestBase {
   }
 
   @Test
-  void enterPastResult_byAnAdmin_notifiesBothPlayersAndNotTheAdmin() {
+  void enterPastResult_byAnAdmin_notifiesTheLoserOnly() {
     MvcTestResult entered =
         fixture.enterPastResult(
             admin,
@@ -50,7 +50,7 @@ class MatchNotificationTest extends NotificationTestBase {
             "[" + fixture.userId(maria) + "]");
 
     assertThat(entered).hasStatus(201);
-    assertThat(matchKindsOf(ivan)).containsExactly("SCORE_TO_CONFIRM");
+    assertThat(matchKindsOf(ivan)).isEmpty();
     assertThat(matchKindsOf(maria)).containsExactly("SCORE_TO_CONFIRM");
     assertThat(matchKindsOf(admin)).isEmpty();
   }

@@ -128,6 +128,29 @@ class AutoConfirmServiceTest extends ScoreAnswerTestBase {
   }
 
   @Test
+  void confirmDue_aMatchThatCannotBeConfirmed_doesNotHoldBackTheOthers() {
+    long broken = singlesMatch(group);
+    long innocent = singlesMatch(null);
+    // Written past the API, which refuses such a score: applying it fails every time.
+    jdbc.update(
+        "UPDATE matches SET status = 'DISPUTED',"
+            + " confirm_deadline = confirm_deadline - interval '1 hour' WHERE id = ?",
+        broken);
+    jdbc.update(
+        "INSERT INTO disputes (match_id, raised_by, reason, proposed_sets)"
+            + " VALUES (?, ?, 'WRONG_SCORE', ?::jsonb)",
+        broken,
+        fixture.userId(maria),
+        "[{\"games1\": 6, \"games2\": 7, \"tiebreak1\": 39998, \"tiebreak2\": 40000}]");
+
+    int confirmed = autoConfirm.confirmDue(deadlineOf(innocent));
+
+    assertThat(confirmed).isEqualTo(1);
+    assertThat(statusOf(innocent)).isEqualTo("CONFIRMED");
+    assertThat(statusOf(broken)).isEqualTo("DISPUTED");
+  }
+
+  @Test
   void confirmDue_publishesOneEventPerAutoConfirmedMatchOnly() {
     long first = singlesMatch(null);
     long second = singlesMatch(null);

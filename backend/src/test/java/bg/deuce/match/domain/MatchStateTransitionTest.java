@@ -11,7 +11,6 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -306,10 +305,10 @@ class MatchStateTransitionTest {
     assertThat(match.canAnswerDispute(answerer, dispute)).isFalse();
   }
 
-  @ParameterizedTest
-  @CsvSource({"1, 2", "2, 1"})
-  void accept_aPastResult_isForTheSideAcrossFromTheDisputerWhicheverItIs(
-      long disputer, long answerer) {
+  @Test
+  void accept_aPastResult_isForTheSideAcrossFromTheDisputer() {
+    long disputer = OPPONENT;
+    long answerer = ENTERER;
     var match = Match.record(adminEntered(), NOW);
     Dispute dispute = match.dispute(disputer, WRONG_SCORE, NOW);
 
@@ -324,15 +323,16 @@ class MatchStateTransitionTest {
   }
 
   @Test
-  void confirm_adminEnteredMatch_eitherSideCanConfirm() {
-    var first = Match.record(adminEntered(), NOW);
-    var second = Match.record(adminEntered(), NOW);
+  void confirm_adminEnteredMatch_onlyTheLosingSideCan() {
+    var match = Match.record(adminEntered(), NOW);
 
-    first.confirm(ENTERER, NOW);
-    second.confirm(OPPONENT, NOW);
+    assertThatThrownBy(() -> match.confirm(ENTERER, NOW))
+        .isInstanceOf(CannotAnswerScoreException.class);
+    assertThatThrownBy(() -> match.dispute(ENTERER, WRONG_SCORE, NOW))
+        .isInstanceOf(CannotAnswerScoreException.class);
+    match.confirm(OPPONENT, NOW);
 
-    assertThat(first.getStatus()).isEqualTo(MatchStatus.CONFIRMED);
-    assertThat(second.getStatus()).isEqualTo(MatchStatus.CONFIRMED);
+    assertThat(match.getStatus()).isEqualTo(MatchStatus.CONFIRMED);
   }
 
   @Test

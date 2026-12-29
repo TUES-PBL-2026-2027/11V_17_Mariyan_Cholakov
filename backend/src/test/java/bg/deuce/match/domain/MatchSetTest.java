@@ -114,6 +114,21 @@ class MatchSetTest {
   }
 
   @Test
+  void tiebreaks_atTheUpperLimit_areValid() {
+    assertThat(MatchSet.withTiebreak(7, 6, new Tiebreak(99, 97)).winnerSide()).isEqualTo(1);
+    assertThat(MatchSet.matchTiebreak(97, 99).winnerSide()).isEqualTo(2);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"100,98", "98,100", "40000,39998", "2147483647,2147483645", "2147483647,-2147483648"})
+  void tiebreaks_beyondTheUpperLimit_throw(int points1, int points2) {
+    assertThatThrownBy(() -> MatchSet.withTiebreak(7, 6, new Tiebreak(points1, points2)))
+        .isInstanceOf(InvalidScoreException.class);
+    assertThatThrownBy(() -> MatchSet.matchTiebreak(points1, points2))
+        .isInstanceOf(InvalidScoreException.class);
+  }
+
+  @Test
   void equals_sameScore_isEqual() {
     assertThat(MatchSet.of(6, 4)).isEqualTo(MatchSet.of(6, 4)).hasSameHashCodeAs(MatchSet.of(6, 4));
     assertThat(MatchSet.withTiebreak(7, 6, new Tiebreak(7, 5)))

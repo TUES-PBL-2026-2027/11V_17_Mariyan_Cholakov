@@ -1,5 +1,6 @@
 package bg.deuce.match.repository;
 
+import bg.deuce.match.domain.DueMatch;
 import bg.deuce.match.domain.GameMatch;
 import bg.deuce.match.domain.HeadToHeadCounts;
 import bg.deuce.match.domain.Match;
@@ -28,17 +29,20 @@ public interface MatchRepository extends JpaRepository<Match, Long> {
   @Query("SELECT m FROM Match m WHERE m.id = :id")
   Optional<Match> findByIdForUpdate(@Param("id") Long id);
 
-  // Oldest deadline first; the partial index matches_due_idx covers exactly this filter.
+  // Oldest deadline first; the partial index matches_due_idx covers exactly this filter. Read on
+  // from the last match of the page before, so one that stays due is not read again.
   @Query(
       """
-      SELECT m.id FROM Match m
+      SELECT new bg.deuce.match.domain.DueMatch(m.id, m.confirmDeadline) FROM Match m
       WHERE m.status IN (
           bg.deuce.match.domain.MatchStatus.AWAITING_CONFIRMATION,
           bg.deuce.match.domain.MatchStatus.DISPUTED)
         AND m.confirmDeadline <= :now
+        AND (m.confirmDeadline > :#{#after.confirmDeadline()}
+          OR (m.confirmDeadline = :#{#after.confirmDeadline()} AND m.id > :#{#after.id()}))
       ORDER BY m.confirmDeadline, m.id
       """)
-  List<Long> findDueIds(@Param("now") Instant now, Pageable limit);
+  List<DueMatch> findDue(@Param("now") Instant now, @Param("after") DueMatch after, Pageable limit);
 
   // Same lock as findByIdForUpdate. Empty when a player answered in the meantime: the condition is
   // checked again once the lock is held.

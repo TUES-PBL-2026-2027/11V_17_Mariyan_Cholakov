@@ -11,6 +11,7 @@ import bg.deuce.game.repository.GamePostRepository;
 import bg.deuce.match.domain.Dispute;
 import bg.deuce.match.domain.DisputeReason;
 import bg.deuce.match.domain.DisputeReport;
+import bg.deuce.match.domain.DueMatch;
 import bg.deuce.match.domain.Match;
 import bg.deuce.match.domain.MatchFormat;
 import bg.deuce.match.domain.MatchPlayer;
@@ -216,7 +217,7 @@ class MatchRepositoryTest {
   }
 
   @Test
-  void findDueIds_takesBothKindsOfWaitOncePastTheirDeadline() {
+  void findDue_takesBothKindsOfWaitOncePastTheirDeadline() {
     var waiting = matches.saveAndFlush(Match.record(pastResult(simpleScore()), NOW));
     var disputed = Match.record(pastResult(simpleScore()), NOW);
     disputed.dispute(second, wrongScore(), NOW.plusSeconds(60));
@@ -227,9 +228,26 @@ class MatchRepositoryTest {
 
     Instant firstDue = NOW.plus(Duration.ofHours(48));
 
-    assertThat(matches.findDueIds(firstDue, Pageable.ofSize(10))).containsExactly(waiting.getId());
-    assertThat(matches.findDueIds(firstDue.plusSeconds(60), Pageable.ofSize(10)))
+    assertThat(matches.findDue(firstDue, DueMatch.BEFORE_ALL, Pageable.ofSize(10)))
+        .extracting(DueMatch::id)
+        .containsExactly(waiting.getId());
+    assertThat(matches.findDue(firstDue.plusSeconds(60), DueMatch.BEFORE_ALL, Pageable.ofSize(10)))
+        .extracting(DueMatch::id)
         .containsExactly(waiting.getId(), disputed.getId());
+  }
+
+  @Test
+  void findDue_readsOnAfterTheGivenMatch_alsoWhenDeadlinesAreEqual() {
+    var first = matches.saveAndFlush(Match.record(pastResult(simpleScore()), NOW));
+    var sameDeadline = matches.saveAndFlush(Match.record(pastResult(simpleScore()), NOW));
+    var later = matches.saveAndFlush(Match.record(pastResult(simpleScore()), NOW.plusSeconds(1)));
+    Instant now = NOW.plus(Duration.ofHours(49));
+
+    DueMatch head = matches.findDue(now, DueMatch.BEFORE_ALL, Pageable.ofSize(1)).getFirst();
+    assertThat(head.id()).isEqualTo(first.getId());
+    assertThat(matches.findDue(now, head, Pageable.ofSize(10)))
+        .extracting(DueMatch::id)
+        .containsExactly(sameDeadline.getId(), later.getId());
   }
 
   @Test

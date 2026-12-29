@@ -113,13 +113,11 @@ class DisputeAnswerControllerTest extends ScoreAnswerTestBase {
     assertThat(canAnswerDispute(member, match)).isFalse();
   }
 
-  @ParameterizedTest
-  @ValueSource(booleans = {true, false})
-  void accept_aPastResultDisputedByEitherSide_takesTheProposalFromSideOnesView(
-      boolean sideOneDisputes) {
+  @Test
+  void accept_aPastResultDisputedByItsLoser_takesTheProposalFromSideOnesView() {
     long match = pastResult();
-    String disputer = sideOneDisputes ? ivan : maria;
-    String answerer = sideOneDisputes ? maria : ivan;
+    String disputer = maria;
+    String answerer = ivan;
     assertThat(dispute(disputer, match, WRONG_SCORE_WITH_PROPOSAL)).hasStatusOk();
 
     assertThat(accept(disputer, match)).hasStatus(403);

@@ -121,6 +121,19 @@ describe('MatchScreen', () => {
     expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
+  // A group admin added it, so only the side that lost is asked.
+  it.each<[string, 1 | 2, number, string]>([
+    ['its winner', 1, SENDER, 'Waiting for Stefan to answer.'],
+    ['the winner on the second side', 2, OPPONENT, 'Waiting for Ana to answer.'],
+    ['a member of the group', 1, 8, 'Waiting for Stefan to answer.'],
+    ['the admin', 1, 7, 'Sent to Stefan for an answer.'],
+  ])('says who is asked about an added result to %s', async (_, winnerSide, viewer, text) => {
+    show(match({ enteredBy: 7, winnerSide }), viewer);
+
+    expect(await screen.findByText(text, { exact: false })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Confirm score' })).not.toBeInTheDocument();
+  });
+
   it.each(['DISPUTED', 'VOIDED'] as const)('names no winner when %s', async (status) => {
     show(match({ status }));
     await screen.findByRole('table');

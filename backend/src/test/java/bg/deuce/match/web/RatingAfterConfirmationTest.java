@@ -123,6 +123,23 @@ class RatingAfterConfirmationTest extends ScoreAnswerTestBase {
     assertThat(historyRows()).isEqualTo(2);
   }
 
+  @Test
+  void history_isInTheOrderTheRatingsMoved_notTheOrderTheTransactionsBegan() {
+    long first = singlesMatch(null);
+    long second = singlesMatch(null);
+    assertThat(confirm(maria, first)).hasStatusOk();
+    assertThat(confirm(maria, second)).hasStatusOk();
+    // A transaction that began earlier but locked the ratings later has the older created_at.
+    jdbc.update(
+        "UPDATE rating_history SET created_at = created_at - interval '1 day' WHERE match_id = ?",
+        second);
+
+    MvcTestResult history = historyOf(ivan);
+
+    assertThat(number(history, "$.entries[0].matchId")).isEqualTo(first);
+    assertThat(number(history, "$.entries[1].matchId")).isEqualTo(second);
+  }
+
   private MvcTestResult historyOf(String player) {
     return fixture.send(
         "GET", player, "/api/players/" + fixture.userId(player) + "/rating-history", null);

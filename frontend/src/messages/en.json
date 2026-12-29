@@ -840,7 +840,7 @@
     "date": "Date",
     "dateNote": "Up to a year back",
     "send": "Add result",
-    "bothAsked": "Both players get a notification and can confirm or dispute it. Without an answer it counts in {hours} hours.",
+    "loserAsked": "Whoever lost gets a notification and can confirm or dispute it. Without an answer it counts in {hours} hours.",
     "oneAsked": "{name} gets a notification and can confirm or dispute it. Without an answer it counts in {hours} hours.",
     "otherAsked": "The other player gets a notification and can confirm or dispute it. Without an answer it counts in {hours} hours.",
     "needFirst": "Choose the first player.",

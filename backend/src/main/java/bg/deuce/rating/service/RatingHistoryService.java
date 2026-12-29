@@ -24,6 +24,6 @@ public class RatingHistoryService {
   @Transactional(readOnly = true)
   public PlayerRatingHistory historyOf(Long userId) {
     Rating current = ratings.findByUserId(userId).orElseThrow(RatingNotFoundException::new);
-    return PlayerRatingHistory.of(current, history.findByUserIdOrderByCreatedAtAscIdAsc(userId));
+    return PlayerRatingHistory.of(current, history.findByUserIdOrderByIdAsc(userId));
   }
 }

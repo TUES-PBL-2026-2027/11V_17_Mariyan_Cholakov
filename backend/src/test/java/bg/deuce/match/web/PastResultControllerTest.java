@@ -69,7 +69,7 @@ class PastResultControllerTest {
   }
 
   @Test
-  void enterPastResult_byAnAdminWhoDoesNotPlay_createsAMatchEitherPlayerCanAnswer() {
+  void enterPastResult_byAnAdminWhoDoesNotPlay_createsAMatchOnlyTheLoserCanAnswer() {
     Instant playedAt = Instant.now().minus(LONG_AGO);
 
     MvcTestResult response =
@@ -91,7 +91,7 @@ class PastResultControllerTest {
     assertThat(fixture.send("GET", maria, "/api/matches/" + id, null))
         .bodyJson()
         .extractingPath("$.canAnswer")
-        .isEqualTo(true);
+        .isEqualTo(false);
     assertThat(fixture.send("GET", petar, "/api/matches/" + id, null))
         .bodyJson()
         .extractingPath("$.canAnswer")
@@ -110,6 +110,33 @@ class PastResultControllerTest {
 
     assertThat(response).hasStatusOk();
     assertThat(response).bodyJson().extractingPath("$.status").isEqualTo("CONFIRMED");
+  }
+
+  @Test
+  void answer_aPastResultByItsWinner_isForbiddenAndLeavesItWaiting() {
+    long id =
+        ResultFixture.idOf(
+            fixture.enterPastResult(
+                admin,
+                group,
+                "SINGLES",
+                Instant.now().minus(LONG_AGO),
+                "[" + mariaId + "]",
+                "[" + petarId + "]"));
+
+    assertThat(fixture.send("POST", maria, "/api/matches/" + id + "/confirm", null)).hasStatus(403);
+    assertThat(
+            fixture.send(
+                "POST", maria, "/api/matches/" + id + "/dispute", "{\"reason\": \"DIDNT_PLAY\"}"))
+        .hasStatus(403);
+    assertThat(fixture.send("GET", petar, "/api/matches/" + id, null))
+        .bodyJson()
+        .extractingPath("$.status")
+        .isEqualTo("AWAITING_CONFIRMATION");
+    assertThat(fixture.send("GET", maria, "/api/me/matches", null))
+        .bodyJson()
+        .extractingPath("$.items[0].canAnswer")
+        .isEqualTo(false);
   }
 
   @Test

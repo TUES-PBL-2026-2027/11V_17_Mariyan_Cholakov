@@ -220,4 +220,19 @@ class DisputeControllerTest extends ScoreAnswerTestBase {
                 "SELECT resolution FROM disputes WHERE match_id = ?", String.class, disputed))
         .isNull();
   }
+
+  @Test
+  void dispute_proposingATiebreakBeyondTheLimit_isBadRequestAndChangesNothing() {
+    long match = singlesMatch(group);
+
+    MvcTestResult response =
+        dispute(
+            maria,
+            match,
+            "{\"reason\": \"WRONG_SCORE\", \"proposedSets\": [{\"games1\": 6, \"games2\": 7,"
+                + " \"tiebreak1\": 39998, \"tiebreak2\": 40000}]}");
+
+    assertThat(response).hasStatus(400);
+    assertThat(statusOf(match)).isEqualTo("AWAITING_CONFIRMATION");
+  }
 }

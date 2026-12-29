@@ -20,6 +20,8 @@ public final class MatchRules {
   public static final int TIEBREAK_POINTS = 7;
   public static final int MATCH_TIEBREAK_POINTS = 10;
   public static final int MIN_POINT_LEAD = 2;
+  // No tiebreak is played this long, and the columns that hold the points are small.
+  public static final int MAX_TIEBREAK_POINTS = 99;
   public static final int SETS_TO_WIN = 2;
   public static final int MAX_SETS = 3;
   public static final int MIN_SETS = 1;

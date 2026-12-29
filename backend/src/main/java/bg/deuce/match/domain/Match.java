@@ -222,7 +222,7 @@ public class Match extends BaseEntity {
 
   /**
    * The players who may confirm or dispute the score, in id order: those not on the side of whoever
-   * entered it, or everyone when the enterer did not play.
+   * entered it, or the losing side when the enterer did not play.
    */
   public List<Long> answeringPlayerIds() {
     return playerIds().stream().filter(this::isOnAnsweringSide).toList();
@@ -259,7 +259,8 @@ public class Match extends BaseEntity {
 
   /**
    * A player who is not on the side of whoever entered the score. When the enterer is not a player
-   * (a group admin adding an old result), every player is.
+   * (a group admin adding an old result), a player of the losing side: the winners' word alone must
+   * not make count a score that may be the wrong way round.
    */
   boolean isOnAnsweringSide(Long userId) {
     OptionalInt side = sideOf(userId);
@@ -267,7 +268,7 @@ public class Match extends BaseEntity {
       return false;
     }
     OptionalInt entererSide = sideOf(enteredBy);
-    return entererSide.isEmpty() || entererSide.getAsInt() != side.getAsInt();
+    return side.getAsInt() != entererSide.orElse(winnerSide);
   }
 
   private List<Long> userIdsOn(int side) {

@@ -34,7 +34,7 @@ class ActorNameNotificationTest extends NotificationTestBase {
         "[" + fixture.userId(ivan) + "]",
         "[" + fixture.userId(maria) + "]");
 
-    assertThat(firstOf(ivan)).bodyJson().extractingPath("$.items[0].actorName").isEqualTo("Admin");
+    assertThat(firstOf(maria)).bodyJson().extractingPath("$.items[0].actorName").isEqualTo("Admin");
   }
 
   @Test

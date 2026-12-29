@@ -175,10 +175,11 @@ class MatchTest {
   }
 
   @Test
-  void canAnswer_adminWhoIsNotAPlayerEntered_everyPlayerIsTrue() {
+  void canAnswer_adminWhoIsNotAPlayerEntered_onlyTheLosingSideIsTrue() {
     var match = Match.record(doubles(List.of(1L, 2L), List.of(3L, 4L), 99L), NOW);
 
-    assertThat(List.of(1L, 2L, 3L, 4L)).allMatch(match::canAnswer);
+    assertThat(List.of(3L, 4L)).allMatch(match::canAnswer);
+    assertThat(List.of(1L, 2L)).noneMatch(match::canAnswer);
     assertThat(match.canAnswer(99L)).isFalse();
   }
 
@@ -204,10 +205,10 @@ class MatchTest {
   }
 
   @Test
-  void answeringPlayerIds_enteredByANonPlayer_isEveryPlayer() {
+  void answeringPlayerIds_enteredByANonPlayer_isTheLosingSide() {
     var match = Match.record(singles(1L, 2L, 99L), NOW);
 
-    assertThat(match.answeringPlayerIds()).containsExactly(1L, 2L);
+    assertThat(match.answeringPlayerIds()).containsExactly(2L);
   }
 
   @Test

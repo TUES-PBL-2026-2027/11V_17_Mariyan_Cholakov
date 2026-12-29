@@ -41,7 +41,7 @@ function DayField({ form }: { form: Form }) {
 function hintText({ chosen }: Form, adminId: number): string {
   const hours = AUTO_CONFIRM_HOURS;
   const own = chosen.findIndex((member) => member?.userId === adminId);
-  if (own < 0) return t('pastResult.bothAsked', { hours });
+  if (own < 0) return t('pastResult.loserAsked', { hours });
   const other = chosen[own === 0 ? 1 : 0];
   if (!other) return t('pastResult.otherAsked', { hours });
   return t('pastResult.oneAsked', { name: other.displayName, hours });

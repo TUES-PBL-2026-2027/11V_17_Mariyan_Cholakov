@@ -131,12 +131,14 @@ Pure domain and unit tests, no API yet.
 - The players settle a dispute themselves; a group admin has no part in it, because someone who did not watch the match can only guess and the guess would move ratings. The rules are the same with a group, without one and after the group is deleted:
   - `WRONG_SCORE` comes with the score the player proposes. The match is `DISPUTED` and waits, for another 48 hours, for any player of the side across from them. Accepting makes it `RESOLVED` with the proposed score; rejecting makes it `VOIDED`. There is one round only.
   - `DIDNT_PLAY` voids the match at once, and takes no proposed score.
+- A score is answered (confirmed or disputed) by the side across from whoever entered it. A past result entered by an admin who did not play is answered by the losing side only, so one confirmation cannot make a score count that may be the wrong way round.
+- A tiebreak has at most 99 points a side.
 - `MatchDetails.canAnswer` is about an entered score, `canAnswerDispute` about a proposed one, and `confirmDeadline` is the end of whichever wait is open.
 - Migration `V15__players_settle_disputes.sql` replaces the job's index, adds the `SCORE_DISPUTED` notification kind and gives disputes left open for an admin either a new 48 hours (those with a proposed score) or the end they would get now (voided). Disputes settled before keep the reason `OTHER` and the resolution `KEPT_SCORE`, which are read and no longer written.
-- `@Scheduled` `AutoConfirmJob` (every 5 minutes, `deuce.matches.auto-confirm-every`): `AutoConfirmService` takes every match past `confirm_deadline`, confirming an unanswered score and accepting an unanswered proposal, each in its own transaction, skipping any a player answered meanwhile. Time comes from the injected `Clock`. Scheduling is switched off in tests (`deuce.scheduling.enabled=false`).
+- `@Scheduled` `AutoConfirmJob` (every 5 minutes, `deuce.matches.auto-confirm-every`): `AutoConfirmService` takes every match past `confirm_deadline`, confirming an unanswered score and accepting an unanswered proposal, each in its own transaction, skipping any a player answered meanwhile. A match that fails is logged with its id and left for the next run; the run reads on past it, so it holds back no other. Time comes from the injected `Clock`. Scheduling is switched off in tests (`deuce.scheduling.enabled=false`).
 - When a match starts to count, `ConfirmationService`, `DisputeService` (accept) and `AutoConfirmService` publish `MatchConfirmedEvent` through `MatchConfirmedPublisher` (consumed in part 8).
 
-**Tests:** only the opponent confirms; only the side across from the disputer answers a proposal; 47 h 59 min vs 48 h with a fixed `Clock`, counted again from the dispute; a match said not to be played is voided at once.
+**Tests:** only the opponent confirms, and only the loser of a past result the admin did not play in; only the side across from the disputer answers a proposal; 47 h 59 min vs 48 h with a fixed `Clock`, counted again from the dispute; a match said not to be played is voided at once.
 
 ## Part 8 – Rating engine
 
