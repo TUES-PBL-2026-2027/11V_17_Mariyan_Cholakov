@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayerProvider } from '@/components/account/AccountContext';
@@ -270,6 +270,52 @@ describe('GameScreen', () => {
 
     expect(screen.getByRole('heading', { name: "This game isn't available" })).toBeVisible();
     expect(getGame).not.toHaveBeenCalled();
+  });
+});
+
+const comeBack = () =>
+  act(async () => {
+    fireEvent.focus(window);
+    fireEvent(document, new Event('visibilitychange'));
+  });
+
+describe('coming back to the app', () => {
+  it('reads the game again', async () => {
+    renderGame(game(MINE));
+    await loaded();
+    vi.mocked(getGame).mockResolvedValue(game({ ...JOINED, authorId: ME }));
+
+    await comeBack();
+
+    expect(screen.getByRole('link', { name: 'Player 2' })).toBeInTheDocument();
+    expect(getGame).toHaveBeenCalledTimes(2);
+  });
+
+  it('judges a start that has passed since by the time of the new answer', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.mocked(getGameResult).mockResolvedValue({ matchId: null, canEnterResult: true });
+    renderGame(game(JOINED));
+    await loaded();
+    vi.setSystemTime(Date.now() + 96 * HOUR);
+
+    await comeBack();
+
+    expect(await screen.findByRole('link', { name: 'Enter score' })).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it('reads the score of a started game again', async () => {
+    vi.mocked(getGameResult).mockResolvedValue({ matchId: null, canEnterResult: true });
+    renderGame(game({ ...JOINED, startsAt: inHours(-2) }));
+    await screen.findByRole('link', { name: 'Enter score' });
+    vi.mocked(getGameResult).mockResolvedValue({ matchId: 9, canEnterResult: false });
+
+    await comeBack();
+
+    expect(screen.getByRole('link', { name: 'See the score' })).toHaveAttribute(
+      'href',
+      '/matches/9',
+    );
   });
 });
 

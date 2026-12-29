@@ -19,14 +19,14 @@ function failed<T>(old: Shown<T>, error: unknown): Shown<T> {
  */
 export function useShown<T>(read: () => Promise<T>) {
   const [shown, setShown] = useState<Shown<T>>(null);
-  // Counts what was shown, so that an older answer that comes late is dropped.
+  // Counts the reads and the answers to actions, so that only the newest of them is shown.
   const version = useRef(0);
   const show = useCallback((value: T) => {
     version.current += 1;
     setShown({ value, seenAt: new Date() });
   }, []);
   const reload = useCallback(() => {
-    const asked = version.current;
+    const asked = ++version.current;
     return read().then(
       (value) => {
         if (asked === version.current) show(value);

@@ -4,7 +4,8 @@ import { LoadError } from '@/components/LoadError';
 import { Sentence } from '@/components/Sentence';
 import { getGameResult, type GameResultStatus } from '@/lib/api';
 import { t } from '@/lib/messages';
-import { useLoad } from '@/lib/useLoad';
+import { useOnReturn } from '@/lib/useOnReturn';
+import { useShown } from '@/lib/useShown';
 
 function Offer({ gameId, status }: { gameId: number; status: GameResultStatus }) {
   if (status.matchId !== null) {
@@ -25,13 +26,15 @@ function Offer({ gameId, status }: { gameId: number; status: GameResultStatus })
 /** What a player of a started game can do about its score. */
 export function ResultOffer({ gameId }: { gameId: number }) {
   const load = useCallback(() => getGameResult(gameId), [gameId]);
-  const { result, retry } = useLoad(load);
-  if (result && 'value' in result) return <Offer gameId={gameId} status={result.value} />;
+  const { shown, reload, retry } = useShown(load);
+  // Another player can enter the score meanwhile.
+  useOnReturn(reload);
+  if (shown && 'value' in shown) return <Offer gameId={gameId} status={shown.value} />;
   // While asking, and after a failure, only what the game itself says is shown.
   return (
     <>
       <Sentence>{t('game.started')}</Sentence>
-      {result && <LoadError error={result.error} onRetry={retry} />}
+      {shown && <LoadError error={shown.error} onRetry={retry} />}
     </>
   );
 }

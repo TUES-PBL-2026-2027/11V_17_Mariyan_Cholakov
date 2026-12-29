@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayerProvider } from '@/components/account/AccountContext';
@@ -246,5 +246,46 @@ describe('GamesScreen', () => {
 
     expect(address.query).toBe('');
     expect(screen.getByRole('button', { name: 'Level' })).toHaveFocus();
+  });
+});
+
+describe('a list left open', () => {
+  // Noon in Sofia on the 25th, so both games are on a day that can be named.
+  const NOON = new Date('2030-11-25T10:00:00Z');
+  const tomorrows = game(2, { startsAt: '2030-11-26T16:00:00Z' });
+
+  async function openThenReturn(later: Date) {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOON);
+    address.query = 'date=week';
+    vi.mocked(listGames).mockResolvedValue(page([game(1), tomorrows]));
+    renderScreen();
+    await screen.findByText('Club 1');
+    vi.mocked(listGames).mockResolvedValue(page([tomorrows]));
+    vi.setSystemTime(later);
+    await act(async () => {
+      fireEvent.focus(window);
+      fireEvent(document, new Event('visibilitychange'));
+    });
+    vi.useRealTimers();
+  }
+
+  it('is read again for the new day when the player comes back', async () => {
+    await openThenReturn(new Date('2030-11-26T06:00:00Z'));
+
+    expect(screen.queryByText('Club 1')).not.toBeInTheDocument();
+    expect(screen.getByRole('region')).toHaveAccessibleName(/^Today/);
+    expect(listGames).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(listGames).mock.calls[1]![0]).toMatchObject({
+      from: '2030-11-25T22:00:00.000Z',
+      page: 0,
+    });
+  });
+
+  it('stays as it is while the day is the same', async () => {
+    await openThenReturn(new Date('2030-11-25T20:00:00Z'));
+
+    expect(screen.getByText('Club 1')).toBeInTheDocument();
+    expect(listGames).toHaveBeenCalledTimes(1);
   });
 });

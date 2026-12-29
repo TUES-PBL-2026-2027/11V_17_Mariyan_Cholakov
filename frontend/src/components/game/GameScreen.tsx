@@ -8,6 +8,7 @@ import { NotAvailable } from '@/components/NotAvailable';
 import { backTarget } from '@/lib/back-target';
 import { t } from '@/lib/messages';
 import { toId } from '@/lib/route-id';
+import { useOnReturn } from '@/lib/useOnReturn';
 import { GameView } from './GameView';
 import { useGame } from './useGame';
 
@@ -24,6 +25,8 @@ function GameNotAvailable() {
 
 function LoadingGame({ id }: { id: number }) {
   const { shown, ...actions } = useGame(id);
+  // Others join and leave meanwhile, and the start may have passed.
+  useOnReturn(actions.reload);
   if (shown && 'value' in shown) {
     return <GameView game={shown.value} seenAt={shown.seenAt} {...actions} />;
   }
