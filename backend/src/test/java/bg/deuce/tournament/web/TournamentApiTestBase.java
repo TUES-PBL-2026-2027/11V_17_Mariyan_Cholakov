@@ -10,6 +10,8 @@ import com.jayway.jsonpath.DocumentContext;
 import com.jayway.jsonpath.JsonPath;
 import java.io.UnsupportedEncodingException;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -32,7 +34,9 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 public abstract class TournamentApiTestBase {
 
   protected static final String STRAIGHT_SETS = ResultFixture.STRAIGHT_SETS;
-  protected static final LocalDate DAY = LocalDate.of(2099, 5, 15);
+  protected static final ZoneId ZONE = ZoneId.of("Europe/Sofia");
+  // Far enough ahead for every first match to lie in the future, and within a year of today.
+  protected static final LocalDate DAY = LocalDate.now(ZONE).plusDays(30);
 
   @Autowired protected MockMvcTester mvc;
   @Autowired protected JdbcTemplate jdbc;
@@ -77,13 +81,22 @@ public abstract class TournamentApiTestBase {
     return fixture.send(method, token, uri, json);
   }
 
+  /** The instant at which Sofia clocks show this time on the tournament's day. */
+  protected static String onDay(int hour) {
+    return DAY.atTime(LocalTime.of(hour, 0)).atZone(ZONE).toInstant().toString();
+  }
+
   protected MvcTestResult create(String token, String format) {
+    return create(token, format, DAY);
+  }
+
+  protected MvcTestResult create(String token, String format, LocalDate startsOn) {
     return send(
         "POST",
         token,
         "/api/groups/" + group + "/tournaments",
         "{\"name\": \"Spring Cup\", \"format\": \"%s\", \"startsOn\": \"%s\"}"
-            .formatted(format, DAY));
+            .formatted(format, startsOn));
   }
 
   protected MvcTestResult enter(String token, long tournament) {

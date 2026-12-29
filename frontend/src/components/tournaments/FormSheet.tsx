@@ -8,7 +8,7 @@ import { t } from '@/lib/messages';
 import { useAsk } from '@/lib/useAsk';
 
 /** A sheet with fields has no places of its own for errors, so the first field's text stands. */
-function refusalText(error: unknown): string {
+export function fieldOrErrorText(error: unknown): string {
   const field = error instanceof ApiError ? error.fieldErrors[0] : undefined;
   return field ? fieldProblemText(field) : errorText(error);
 }
@@ -21,10 +21,14 @@ interface FormProps {
   askId: number;
   /** False until there is something to send. */
   isReady?: boolean;
+  /** What to say when sending was refused. */
+  refusalText?: (error: unknown) => string;
   children: ReactNode;
 }
 
-function Form({ submitLabel, send, onClose, askId, isReady = true, children }: FormProps) {
+function Form(props: FormProps) {
+  const { submitLabel, send, onClose, askId, isReady = true, children } = props;
+  const { refusalText = fieldOrErrorText } = props;
   const sendAndClose = async () => {
     await send();
     onClose();

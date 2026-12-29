@@ -1,23 +1,47 @@
 import { useState } from 'react';
 import { SelectField } from '@/components/SelectField';
 import { TextField } from '@/components/TextField';
-import type { DrawRequest } from '@/lib/api';
+import { ApiError, type DrawRequest } from '@/lib/api';
 import { COURT_COUNTS, MATCH_LENGTHS } from '@/lib/limits';
 import { t } from '@/lib/messages';
-import { FormSheet } from './FormSheet';
+import { dayOf } from '@/lib/sofia-time';
+import { fieldOrErrorText, FormSheet } from './FormSheet';
 
 const DEFAULTS: DrawRequest = { courts: 2, firstMatchAt: '10:00', matchMinutes: 60 };
 
+// The server's sentence does not say what to change.
+const STARTS_IN_PAST = 'The first match would start in the past';
+
+function refusalText(error: unknown): string {
+  const isPast = error instanceof ApiError && error.detail === STARTS_IN_PAST;
+  return isPast ? t('tournaments.startInPast') : fieldOrErrorText(error);
+}
+
 interface DrawSheetProps {
+  /** The tournament's date. */
+  startsOn: string;
   isOpen: boolean;
   askId: number;
   send: (draw: DrawRequest) => Promise<void>;
   onClose: () => void;
 }
 
-function Fields({ draft, edit }: { draft: DrawRequest; edit: (d: Partial<DrawRequest>) => void }) {
+interface FieldsProps {
+  draft: DrawRequest;
+  today: string;
+  edit: (change: Partial<DrawRequest>) => void;
+}
+
+function Fields({ draft, today, edit }: FieldsProps) {
   return (
     <>
+      <TextField
+        type="date"
+        label={t('tournaments.startsOn')}
+        min={today}
+        value={draft.startsOn}
+        onChange={(event) => edit({ startsOn: event.target.value })}
+      />
       <SelectField
         label={t('tournaments.courts')}
         value={draft.courts}
@@ -50,16 +74,26 @@ function Fields({ draft, edit }: { draft: DrawRequest; edit: (d: Partial<DrawReq
   );
 }
 
-export function DrawSheet({ send, ...sheet }: DrawSheetProps) {
+export function DrawSheet({ startsOn, send, ...sheet }: DrawSheetProps) {
   const [draft, setDraft] = useState(DEFAULTS);
+  const today = dayOf(new Date());
+  // A date that has passed gives way to today, until one is chosen.
+  const day = draft.startsOn ?? (startsOn < today ? today : startsOn);
+  const filled = { ...draft, startsOn: day };
   return (
     <FormSheet
       {...sheet}
       title={t('tournaments.draw')}
       submitLabel={t('tournaments.drawSubmit')}
-      send={() => send(draft)}
+      isReady={day !== ''}
+      refusalText={refusalText}
+      send={() => send(filled)}
     >
-      <Fields draft={draft} edit={(change) => setDraft((old) => ({ ...old, ...change }))} />
+      <Fields
+        draft={filled}
+        today={today}
+        edit={(change) => setDraft((old) => ({ ...old, ...change }))}
+      />
     </FormSheet>
   );
 }

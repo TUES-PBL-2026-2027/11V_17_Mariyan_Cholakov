@@ -3,7 +3,6 @@ package bg.deuce.tournament.domain;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -17,8 +16,6 @@ import java.util.Set;
  * when the one before it has ended, so no match comes before those that feed it.
  */
 public final class MatchScheduler {
-
-  private static final ZoneId ZONE = ZoneId.of("Europe/Sofia");
 
   /** The slot of each pairing; the pairings come ordered by round. */
   public Map<BracketPosition, Slot> schedule(List<Pairing> pairings, DrawSettings settings) {
@@ -53,13 +50,13 @@ public final class MatchScheduler {
 
   // How many matches fit one after another on a court, which the clock changes shift by one.
   private static int turnsOn(LocalDate day, DrawSettings settings) {
-    ZonedDateTime end = day.atTime(DrawSettings.DAY_ENDS_AT).atZone(ZONE);
+    ZonedDateTime end = day.atTime(DrawSettings.DAY_ENDS_AT).atZone(TournamentDates.ZONE);
     return (int)
         Duration.between(firstStartOn(day, settings), end).dividedBy(settings.matchLength());
   }
 
   private static ZonedDateTime firstStartOn(LocalDate day, DrawSettings settings) {
-    return day.atTime(settings.firstMatchAt()).atZone(ZONE);
+    return day.atTime(settings.firstMatchAt()).atZone(TournamentDates.ZONE);
   }
 
   // The matches being played at the same time.

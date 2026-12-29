@@ -112,7 +112,13 @@ export function OpenView(all: Loaded & TitleProps & DeleteRefusal) {
       </main>
       <Bar {...props} onDraw={sheet.open} />
       {tournament.canManage && (
-        <DrawSheet isOpen={sheet.isOpen} askId={sheet.askId} send={draw} onClose={sheet.close} />
+        <DrawSheet
+          startsOn={tournament.startsOn}
+          isOpen={sheet.isOpen}
+          askId={sheet.askId}
+          send={draw}
+          onClose={sheet.close}
+        />
       )}
     </>
   );

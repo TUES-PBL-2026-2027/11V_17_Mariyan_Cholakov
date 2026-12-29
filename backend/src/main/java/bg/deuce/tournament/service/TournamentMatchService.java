@@ -56,6 +56,7 @@ public class TournamentMatchService {
     List<TournamentMatch> draw = drawOf(ref.tournamentId());
     TournamentMatch match = find(draw, ref.matchId());
     Instant startsAt = change.startsAt().truncatedTo(ChronoUnit.MICROS);
+    SlotRules.requireWithinReach(startsAt, clock.instant());
     Slot slot = match.slot().movedTo(change.courtLabel(), startsAt);
     SlotRules.requireNewTimeAhead(match.slot(), slot, clock.instant());
     SlotRules.requireFits(match, slot, draw);

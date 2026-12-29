@@ -4,6 +4,7 @@ import bg.deuce.group.domain.GroupNotFoundException;
 import bg.deuce.group.service.GroupService;
 import bg.deuce.tournament.domain.NewTournament;
 import bg.deuce.tournament.domain.Tournament;
+import bg.deuce.tournament.domain.TournamentDates;
 import bg.deuce.tournament.domain.TournamentDetails;
 import bg.deuce.tournament.domain.TournamentEntry;
 import bg.deuce.tournament.domain.TournamentLink;
@@ -17,6 +18,8 @@ import bg.deuce.tournament.repository.TournamentMatchRepository;
 import bg.deuce.tournament.repository.TournamentRepository;
 import bg.deuce.user.service.ProfileService;
 import bg.deuce.user.service.UserService;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -37,6 +40,7 @@ public class TournamentService {
   private final GroupService groupService;
   private final ProfileService profileService;
   private final UserService userService;
+  private final Clock clock;
 
   public TournamentService(
       TournamentRepository tournaments,
@@ -47,7 +51,8 @@ public class TournamentService {
       TournamentFormats formats,
       GroupService groupService,
       ProfileService profileService,
-      UserService userService) {
+      UserService userService,
+      Clock clock) {
     this.tournaments = tournaments;
     this.entries = entries;
     this.tournamentMatches = tournamentMatches;
@@ -57,13 +62,15 @@ public class TournamentService {
     this.groupService = groupService;
     this.profileService = profileService;
     this.userService = userService;
+    this.clock = clock;
   }
 
   /** Only an admin of the group. */
   @Transactional
   public TournamentDetails create(NewTournament details) {
     groupService.lockAsAdmin(details.createdBy(), details.groupId());
-    Tournament created = tournaments.save(Tournament.open(details));
+    LocalDate today = LocalDate.now(clock.withZone(TournamentDates.ZONE));
+    Tournament created = tournaments.save(Tournament.open(details, today));
     return assembler.assemble(created, details.createdBy());
   }
 

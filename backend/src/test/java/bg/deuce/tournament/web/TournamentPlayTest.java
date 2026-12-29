@@ -216,11 +216,11 @@ class TournamentPlayTest extends TournamentApiTestBase {
     long opener = matchAt(tournament, 1, 2);
     long semifinal = matchAt(tournament, 2, 1);
     long other = matchAt(tournament, 2, 2);
-    String openerStart = DAY + "T07:00:00Z";
+    String openerStart = onDay(10);
 
     // The opener runs 10:00 to 11:30 Sofia time; the semifinal it feeds cannot start before.
     assertThat(move(tournament, semifinal, "Court 2", openerStart)).hasStatus(409);
-    assertThat(move(tournament, opener, "Court 1", DAY + "T12:00:00Z")).hasStatus(409);
+    assertThat(move(tournament, opener, "Court 1", onDay(15))).hasStatus(409);
     // Seeds 2 and 3 play no earlier match, so only the court stands in the way.
     assertThat(move(tournament, other, "Court 1", openerStart)).hasStatus(409);
     assertThat(move(tournament, other, "Centre", openerStart))
@@ -234,7 +234,7 @@ class TournamentPlayTest extends TournamentApiTestBase {
   void move_refusesAPlayerInTwoPlacesAtOnce() {
     long tournament = drawn("ROUND_ROBIN", 3);
 
-    String first = DAY + "T07:00:00Z";
+    String first = onDay(10);
 
     assertThat(move(tournament, matchAt(tournament, 2, 1), "Court 2", first)).hasStatus(409);
   }
@@ -244,8 +244,7 @@ class TournamentPlayTest extends TournamentApiTestBase {
     long tournament = drawn("SINGLE_ELIMINATION", 5);
 
     // Court 1 has the opener then, and no player or feeder stands in the way.
-    MvcTestResult moved =
-        move(tournament, matchAt(tournament, 2, 2), " court 1 ", DAY + "T07:00:00Z");
+    MvcTestResult moved = move(tournament, matchAt(tournament, 2, 2), " court 1 ", onDay(10));
 
     assertThat(moved).hasStatus(409);
   }
@@ -255,7 +254,7 @@ class TournamentPlayTest extends TournamentApiTestBase {
     long tournament = drawn("ROUND_ROBIN", 3);
     long match = matchAt(tournament, 1, 1);
 
-    assertThat(move(tournament, match, "  Centre  ", DAY + "T07:00:00Z")).hasStatusOk();
+    assertThat(move(tournament, match, "  Centre  ", onDay(10))).hasStatusOk();
 
     assertThat(columnOf(match, "court_label", String.class)).isEqualTo("Centre");
   }
@@ -265,6 +264,23 @@ class TournamentPlayTest extends TournamentApiTestBase {
     long tournament = drawn("ROUND_ROBIN", 3);
 
     assertThat(move(tournament, matchAt(tournament, 1, 1), "Court 1", "2020-05-15T07:00:00Z"))
+        .hasStatus(400);
+  }
+
+  @Test
+  void move_toAnAbsurdlyDistantTime_isBadRequest() {
+    long tournament = drawn("ROUND_ROBIN", 3);
+    long match = matchAt(tournament, 1, 1);
+
+    assertThat(move(tournament, match, "Court 1", "+300000-01-01T07:00:00Z")).hasStatus(400);
+    assertThat(move(tournament, match, "Court 1", "+1000000000-12-31T23:59:59Z")).hasStatus(400);
+  }
+
+  @Test
+  void move_toACourtNamedWithANulCharacter_isBadRequest() {
+    long tournament = drawn("ROUND_ROBIN", 3);
+
+    assertThat(move(tournament, matchAt(tournament, 1, 1), "Court\\u00001", onDay(10)))
         .hasStatus(400);
   }
 
@@ -289,8 +305,7 @@ class TournamentPlayTest extends TournamentApiTestBase {
     assertThat(walkover(tournament, opener, id(players.get(2)))).hasStatusOk();
 
     // The final now starts while the walked-over match, which had the same winner, was to be on.
-    assertThat(move(tournament, matchAt(tournament, 2, 1), "Court 2", DAY + "T07:00:00Z"))
-        .hasStatusOk();
+    assertThat(move(tournament, matchAt(tournament, 2, 1), "Court 2", onDay(10))).hasStatusOk();
   }
 
   @Test

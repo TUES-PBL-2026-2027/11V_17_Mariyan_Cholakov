@@ -1,6 +1,8 @@
 package bg.deuce.tournament.domain;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -10,7 +12,24 @@ import java.util.List;
  */
 public final class SlotRules {
 
+  // Well past the last match of a tournament that starts as late as one may.
+  private static final Duration MAX_AHEAD = Duration.ofDays(2L * TournamentDates.MAX_DAYS_AHEAD);
+
   private SlotRules() {}
+
+  /** Asked before the slot is built, which would overflow on an absurd time. */
+  public static void requireWithinReach(Instant startsAt, Instant now) {
+    if (startsAt.isAfter(now.plus(MAX_AHEAD))) {
+      throw new InvalidTournamentException("A match cannot be moved that far ahead");
+    }
+  }
+
+  /** A draw may not put a match in the past. */
+  public static void requireDrawnAhead(Collection<Slot> slots, Instant now) {
+    if (slots.stream().anyMatch(slot -> slot.startsAt().isBefore(now))) {
+      throw new TournamentStateException("The first match would start in the past");
+    }
+  }
 
   /** Only a new time has to be ahead: a match that has started may still change court. */
   public static void requireNewTimeAhead(Slot current, Slot moved, Instant now) {

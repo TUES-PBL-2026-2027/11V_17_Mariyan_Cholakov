@@ -576,6 +576,8 @@ export interface CreateTournamentRequest {
 /** `firstMatchAt` is Sofia's time of day, "HH:mm". */
 export interface DrawRequest {
   courts: number;
+  /** Becomes the tournament's date. Left out, that date stays. */
+  startsOn?: string;
   firstMatchAt: string;
   matchMinutes: number;
 }

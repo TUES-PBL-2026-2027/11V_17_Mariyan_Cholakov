@@ -26,6 +26,17 @@ class BracketViewerTest {
   }
 
   @Test
+  void isLive_needsBothPlayers() {
+    TournamentMatch waiting =
+        TournamentMatch.drawn(
+            1L,
+            new Pairing(new BracketPosition(2, 1), 1L, null, null),
+            new Placement(new Slot("Court 1", START, END), null));
+
+    assertThat(at(START, 1L).isLive(waiting)).isFalse();
+  }
+
+  @Test
   void canEnterResult_isForItsPlayersWhileThereIsNoScore() {
     assertThat(at(START, 1L).canEnterResult(match)).isTrue();
     assertThat(at(START, 3L).canEnterResult(match)).isFalse();

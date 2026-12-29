@@ -2,11 +2,13 @@ import { PRESENTER } from '../data/people.mjs';
 import { dayFromToday, sofiaTime } from '../lib/calendar.mjs';
 import { drawScore, playMatch } from '../lib/scores.mjs';
 
+// A tournament cannot be drawn into the past. These two start tomorrow and their scores are entered
+// at once, which counts as playing ahead of time.
 const ROUND_ROBIN = {
   group: 'lozenets',
   name: 'Neighbours Round Robin',
   format: 'ROUND_ROBIN',
-  startsInDays: -14,
+  startsInDays: 1,
   entrants: ['nikolay', 'ivan', 'kalina', 'petar'],
   draw: { courts: 2, firstMatchAt: '10:00', matchMinutes: 90 },
 };
@@ -14,7 +16,7 @@ const ELIMINATION = {
   group: 'lozenets',
   name: 'Lozenets Cup',
   format: 'SINGLE_ELIMINATION',
-  startsInDays: -6,
+  startsInDays: 1,
   entrants: ['nikolay', 'georgi', 'ivan', 'stefan', 'elena', 'petar', 'viktor', 'kalina'],
   draw: { courts: 2, firstMatchAt: '18:00', matchMinutes: 60 },
 };
@@ -56,7 +58,7 @@ export async function playElimination(context) {
   if (!next) {
     throw new Error('The presenter should be waiting for their semifinal, but is not');
   }
-  // The draw put every match days ago; what is still to be played has to lie ahead.
+  // The draw put every match on the first day; the two still waiting are spread over the week.
   await tournament.move(final, FINAL);
   await tournament.move(next, PRESENTER_NEXT);
   await tournament.play(semifinals.find((match) => match !== next));

@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayerProvider } from '@/components/account/AccountContext';
 import {
   ApiError,
@@ -473,4 +473,58 @@ describe('a refused action', () => {
       await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
     },
   );
+});
+
+describe('the date of the draw', () => {
+  async function openSheet(today: string, startsOn = '2027-01-05') {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(today));
+    show(tournament({ ...OPEN, canManage: true, startsOn }), EMPTY);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Make the draw' }));
+    const sheet = within(screen.getByRole('dialog'));
+    const submit = () => user.click(sheet.getByRole('button', { name: 'Make the draw' }));
+    return { sheet, submit };
+  }
+
+  afterEach(() => void vi.useRealTimers());
+
+  it('starts as the tournament’s and is sent with the draw', async () => {
+    vi.mocked(makeDraw).mockResolvedValue(fivePlayers());
+    const { sheet, submit } = await openSheet('2026-12-29T10:00:00Z');
+    expect(sheet.getByLabelText('Start date')).toHaveValue('2027-01-05');
+    fireEvent.change(sheet.getByLabelText('Start date'), { target: { value: '2027-01-09' } });
+
+    await submit();
+
+    expect(vi.mocked(makeDraw).mock.calls[0]![1]).toMatchObject({ startsOn: '2027-01-09' });
+  });
+
+  it('is today in Sofia once the tournament’s has passed', async () => {
+    // Already the 7th in Sofia.
+    const { sheet } = await openSheet('2027-01-06T22:30:00Z');
+
+    expect(sheet.getByLabelText('Start date')).toHaveValue('2027-01-07');
+    expect(sheet.getByLabelText('Start date')).toHaveAttribute('min', '2027-01-07');
+  });
+
+  it('cannot be left empty', async () => {
+    const { sheet } = await openSheet('2026-12-29T10:00:00Z');
+
+    fireEvent.change(sheet.getByLabelText('Start date'), { target: { value: '' } });
+
+    expect(sheet.getByRole('button', { name: 'Make the draw' })).toBeDisabled();
+  });
+
+  it('says what to change when the first match would be in the past', async () => {
+    const detail = 'The first match would start in the past';
+    vi.mocked(makeDraw).mockRejectedValue(new ApiError(409, { detail }));
+    const { sheet, submit } = await openSheet('2027-01-05T12:00:00Z');
+
+    await submit();
+
+    expect(await sheet.findByRole('alert')).toHaveTextContent(
+      'The first match would start in the past. Pick a later date or time.',
+    );
+  });
 });

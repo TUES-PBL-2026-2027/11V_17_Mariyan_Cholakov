@@ -12,11 +12,15 @@ import bg.deuce.tournament.domain.Pairing;
 import bg.deuce.tournament.domain.Placement;
 import bg.deuce.tournament.domain.Seeding;
 import bg.deuce.tournament.domain.Slot;
+import bg.deuce.tournament.domain.SlotRules;
 import bg.deuce.tournament.domain.Tournament;
+import bg.deuce.tournament.domain.TournamentDates;
 import bg.deuce.tournament.domain.TournamentEntry;
 import bg.deuce.tournament.domain.TournamentMatch;
 import bg.deuce.tournament.repository.TournamentEntryRepository;
 import bg.deuce.tournament.repository.TournamentMatchRepository;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +40,7 @@ public class DrawService {
   private final RatingService ratingService;
   private final BracketAssembler assembler;
   private final ApplicationEventPublisher events;
+  private final Clock clock;
 
   public DrawService(
       TournamentAccess access,
@@ -45,7 +50,8 @@ public class DrawService {
       MatchScheduler scheduler,
       RatingService ratingService,
       BracketAssembler assembler,
-      ApplicationEventPublisher events) {
+      ApplicationEventPublisher events,
+      Clock clock) {
     this.access = access;
     this.entries = entries;
     this.tournamentMatches = tournamentMatches;
@@ -54,6 +60,7 @@ public class DrawService {
     this.ratingService = ratingService;
     this.assembler = assembler;
     this.events = events;
+    this.clock = clock;
   }
 
   @Transactional
@@ -61,10 +68,12 @@ public class DrawService {
     Tournament tournament = access.findForManaging(userId, tournamentId);
     tournament.requireOpen();
     DrawSettings settings = requested.on(tournament.getStartsOn());
+    tournament.start(settings.startsOn(), LocalDate.now(clock.withZone(TournamentDates.ZONE)));
     List<Long> seeded = seed(tournamentId);
     List<Pairing> pairings = formats.of(tournament.getFormat()).generate(seeded);
-    save(tournamentId, pairings, scheduler.schedule(pairings, settings));
-    tournament.start();
+    Map<BracketPosition, Slot> slots = scheduler.schedule(pairings, settings);
+    SlotRules.requireDrawnAhead(slots.values(), clock.instant());
+    save(tournamentId, pairings, slots);
     events.publishEvent(new TournamentDrawnEvent(tournamentId, seeded));
     return assembler.assemble(tournament, userId);
   }

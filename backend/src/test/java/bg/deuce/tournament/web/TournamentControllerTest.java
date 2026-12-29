@@ -6,6 +6,7 @@ import bg.deuce.AuthTestSupport;
 import bg.deuce.match.web.ResultFixture;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -45,6 +46,96 @@ class TournamentControllerTest extends TournamentApiTestBase {
 
     assertThat(send("POST", admin, uri, "{\"name\": \" \", \"startsOn\": \"2027-05-15\"}"))
         .hasStatus(400);
+  }
+
+  @Test
+  void create_startingFromTodayUpToAYearAhead_isAllowed() {
+    LocalDate today = LocalDate.now(ZONE);
+
+    assertThat(create(admin, "ROUND_ROBIN", today)).hasStatus(201);
+    assertThat(create(admin, "ROUND_ROBIN", today.plusDays(365))).hasStatus(201);
+  }
+
+  @Test
+  void create_startingInThePastOrMoreThanAYearAhead_isBadRequest() {
+    LocalDate today = LocalDate.now(ZONE);
+
+    assertThat(create(admin, "ROUND_ROBIN", today.minusDays(1))).hasStatus(400);
+    assertThat(create(admin, "ROUND_ROBIN", today.plusDays(366))).hasStatus(400);
+    assertThat(create(admin, "ROUND_ROBIN", LocalDate.of(300_000, 1, 1))).hasStatus(400);
+  }
+
+  @Test
+  void create_withANulCharacterInTheName_isBadRequest() {
+    MvcTestResult created =
+        send(
+            "POST",
+            admin,
+            "/api/groups/" + group + "/tournaments",
+            "{\"name\": \"Cup\\u0000\", \"format\": \"ROUND_ROBIN\", \"startsOn\": \"%s\"}"
+                .formatted(DAY));
+
+    assertThat(created).hasStatus(400);
+  }
+
+  @Test
+  void draw_withANewDay_movesTheTournamentThere() {
+    long tournament = entered("ROUND_ROBIN", 3);
+    LocalDate later = DAY.plusDays(7);
+
+    assertThat(drawOn(tournament, later, "10:00")).hasStatusOk();
+
+    assertThat(send("GET", admin, "/api/tournaments/" + tournament, null))
+        .bodyJson()
+        .extractingPath("$.startsOn")
+        .isEqualTo(later.toString());
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT min(starts_at) FROM tournament_matches", java.sql.Timestamp.class))
+        .isEqualTo(java.sql.Timestamp.from(later.atTime(10, 0).atZone(ZONE).toInstant()));
+  }
+
+  @Test
+  void draw_withTheFirstMatchInThePast_isConflictAndDrawsNothing() {
+    long tournament = entered("ROUND_ROBIN", 3);
+
+    assertThat(drawOn(tournament, LocalDate.now(ZONE).minusDays(1), "10:00"))
+        .hasStatus(409)
+        .bodyJson()
+        .extractingPath("$.detail")
+        .isEqualTo("The first match would start in the past");
+    assertThat(statusOf(tournament)).isEqualTo("OPEN");
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT starts_on FROM tournaments WHERE id = ?", LocalDate.class, tournament))
+        .isEqualTo(DAY);
+  }
+
+  @Test
+  void draw_onADayThatHasPassedSinceCreation_isConflict() {
+    long tournament = entered("ROUND_ROBIN", 3);
+    jdbc.update("UPDATE tournaments SET starts_on = current_date - 2 WHERE id = ?", tournament);
+
+    assertThat(draw(admin, tournament, 1)).hasStatus(409);
+    assertThat(statusOf(tournament)).isEqualTo("OPEN");
+  }
+
+  @Test
+  void draw_withAnAbsurdlyDistantDay_isBadRequest() {
+    long tournament = entered("ROUND_ROBIN", 3);
+
+    assertThat(drawOn(tournament, LocalDate.of(300_000, 1, 1), "10:00")).hasStatus(400);
+    assertThat(drawOn(tournament, LocalDate.of(999_999_999, 12, 31), "10:00")).hasStatus(400);
+    assertThat(statusOf(tournament)).isEqualTo("OPEN");
+  }
+
+  private MvcTestResult drawOn(long tournament, LocalDate startsOn, String firstMatchAt) {
+    return send(
+        "POST",
+        admin,
+        "/api/tournaments/" + tournament + "/draw",
+        "{\"courts\": 1, \"firstMatchAt\": \"%s\", \"matchMinutes\": 90, \"startsOn\": \"%s\"}"
+            .formatted(firstMatchAt, startsOn));
   }
 
   @Test

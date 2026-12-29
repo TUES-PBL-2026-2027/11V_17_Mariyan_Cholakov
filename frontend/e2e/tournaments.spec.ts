@@ -5,6 +5,7 @@ import {
   getTournament,
   listClubs,
 } from '../src/lib/api';
+import { addDays, dayOf } from '../src/lib/sofia-time';
 import { signedIn } from './dispute-steps';
 import { expectNoOverflow, logIn } from './feed';
 import {
@@ -76,6 +77,8 @@ test('a knockout from creating it to its winner', async ({ page, browser, baseUR
   await expect(page.getByRole('heading', { name: 'No tournaments yet' })).toBeVisible();
   await page.getByRole('link', { name: 'New tournament' }).click();
   await page.getByRole('textbox', { name: 'Name' }).fill('Winter Cup');
+  // Today's first match may already be in the past, and such a draw is refused.
+  await page.getByLabel('Start date').fill(addDays(dayOf(new Date()), 7));
   await page.getByRole('button', { name: 'Create tournament' }).click();
   await expect(heading(page, 'Winter Cup')).toBeVisible();
   const id = Number(new URL(page.url()).pathname.split('/').at(-1));

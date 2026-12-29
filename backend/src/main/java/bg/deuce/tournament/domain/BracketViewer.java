@@ -27,13 +27,10 @@ public record BracketViewer(Long userId, boolean canManage, boolean running, Ins
     return canManage && running && !match.isDecided();
   }
 
-  /** Its time is now and nobody has entered a score. */
+  /** Its players are known, its time is now and nobody has entered a score. */
   public boolean isLive(TournamentMatch match) {
     Slot slot = match.slot();
-    return !match.isDecided()
-        && match.getMatchId() == null
-        && !now.isBefore(slot.startsAt())
-        && now.isBefore(slot.endsAt());
+    return awaitsScore(match) && !now.isBefore(slot.startsAt()) && now.isBefore(slot.endsAt());
   }
 
   private static boolean awaitsScore(TournamentMatch match) {

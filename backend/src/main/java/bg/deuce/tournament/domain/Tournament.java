@@ -29,7 +29,7 @@ public class Tournament extends BaseEntity {
   @Column(nullable = false)
   private TournamentStatus status;
 
-  @Column(name = "starts_on", nullable = false, updatable = false)
+  @Column(name = "starts_on", nullable = false)
   private LocalDate startsOn;
 
   @Column(name = "created_by", nullable = false, updatable = false)
@@ -42,7 +42,12 @@ public class Tournament extends BaseEntity {
     // Required by JPA.
   }
 
-  public static Tournament open(NewTournament details) {
+  /** The day is checked against today in Sofia. */
+  public static Tournament open(NewTournament details, LocalDate today) {
+    if (details.startsOn().isBefore(today)) {
+      throw new InvalidTournamentException("A tournament cannot start in the past");
+    }
+    TournamentDates.requireNotTooFarAhead(details.startsOn(), today);
     var tournament = new Tournament();
     tournament.groupId = details.groupId();
     tournament.name = details.name();
@@ -65,8 +70,14 @@ public class Tournament extends BaseEntity {
     }
   }
 
-  public void start() {
+  /**
+   * The draw is made and play starts on the given day. A day that has passed is not refused here:
+   * the draw refuses it by the time of its first match.
+   */
+  public void start(LocalDate day, LocalDate today) {
     requireOpen();
+    TournamentDates.requireNotTooFarAhead(day, today);
+    startsOn = day;
     status = TournamentStatus.RUNNING;
   }
 

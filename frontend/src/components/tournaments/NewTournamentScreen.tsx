@@ -12,9 +12,10 @@ import { TextField } from '@/components/TextField';
 import { createTournament, type CreateTournamentRequest, type GroupDetails } from '@/lib/api';
 import { backTarget } from '@/lib/back-target';
 import { NO_FAILURE, toFailure } from '@/lib/form-failure';
-import { TOURNAMENT_NAME_MAX_LENGTH } from '@/lib/limits';
+import { TOURNAMENT_DAYS_AHEAD, TOURNAMENT_NAME_MAX_LENGTH } from '@/lib/limits';
 import { t } from '@/lib/messages';
-import { dayOf } from '@/lib/sofia-time';
+import { addDays, dayOf } from '@/lib/sofia-time';
+import { useFocusOnFailure } from '@/lib/useFocusOnFailure';
 import { useSendState } from '@/lib/useSendState';
 import { formatText } from './tournament-text';
 
@@ -22,6 +23,12 @@ const FORMATS = (['SINGLE_ELIMINATION', 'ROUND_ROBIN'] as const).map((value) => 
   value,
   label: formatText(value),
 }));
+
+/** The days a tournament can start on. */
+function dayRange() {
+  const today = dayOf(new Date());
+  return { min: today, max: addDays(today, TOURNAMENT_DAYS_AHEAD) };
+}
 
 function useNewTournament(groupId: number) {
   const router = useRouter();
@@ -35,6 +42,11 @@ function useNewTournament(groupId: number) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (isSending.current) return;
+    const { min, max } = dayRange();
+    if (draft.startsOn < min || draft.startsOn > max) {
+      setFailure({ fieldErrors: { startsOn: t('tournaments.startsOnRange') } });
+      return;
+    }
     setSending(true);
     setFailure(NO_FAILURE);
     try {
@@ -48,13 +60,14 @@ function useNewTournament(groupId: number) {
   };
   const edit = (change: Partial<CreateTournamentRequest>) =>
     setDraft((old) => ({ ...old, ...change }));
-  return { draft, edit, failure, submit, isPending };
+  const formRef = useFocusOnFailure(failure);
+  return { formRef, draft, edit, failure, submit, isPending };
 }
 
 function Form({ groupId }: { groupId: number }) {
-  const { draft, edit, failure, submit, isPending } = useNewTournament(groupId);
+  const { formRef, draft, edit, failure, submit, isPending } = useNewTournament(groupId);
   return (
-    <form onSubmit={submit} noValidate className="flex flex-1 flex-col">
+    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-1 flex-col">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-[22px] px-4 pt-[22px] pb-6">
         <TextField
           label={t('tournaments.name')}
@@ -74,6 +87,7 @@ function Form({ groupId }: { groupId: number }) {
           type="date"
           label={t('tournaments.startsOn')}
           error={failure.fieldErrors.startsOn}
+          {...dayRange()}
           value={draft.startsOn}
           onChange={(event) => edit({ startsOn: event.target.value })}
         />
