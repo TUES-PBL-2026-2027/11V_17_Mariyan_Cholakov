@@ -79,6 +79,19 @@ class TournamentControllerTest extends TournamentApiTestBase {
   }
 
   @Test
+  void create_withANameThatDoesNotShow_isBadRequest() {
+    MvcTestResult created =
+        send(
+            "POST",
+            admin,
+            "/api/groups/" + group + "/tournaments",
+            "{\"name\": \"\\u200b\", \"format\": \"ROUND_ROBIN\", \"startsOn\": \"%s\"}"
+                .formatted(DAY));
+
+    assertThat(created).hasStatus(400);
+  }
+
+  @Test
   void draw_withANewDay_movesTheTournamentThere() {
     long tournament = entered("ROUND_ROBIN", 3);
     LocalDate later = DAY.plusDays(7);

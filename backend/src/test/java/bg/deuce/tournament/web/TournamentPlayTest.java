@@ -285,6 +285,13 @@ class TournamentPlayTest extends TournamentApiTestBase {
   }
 
   @Test
+  void move_toACourtNameThatDoesNotShow_isBadRequest() {
+    long tournament = drawn("ROUND_ROBIN", 3);
+
+    assertThat(move(tournament, matchAt(tournament, 1, 1), "\\u00a0", onDay(10))).hasStatus(400);
+  }
+
+  @Test
   void move_onlyTheCourtOfAStartedMatch_isAllowed() {
     long tournament = drawn("ROUND_ROBIN", 3);
     long match = matchAt(tournament, 1, 1);

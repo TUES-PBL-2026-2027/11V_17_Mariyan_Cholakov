@@ -19,4 +19,14 @@ public record PlayerRatingHistory(
         current.isProvisional(),
         rows.stream().map(RatingHistoryEntry::from).toList());
   }
+
+  /** What others may see: how the rating moved, but not which matches moved it. */
+  public PlayerRatingHistory withoutMatchIds() {
+    return new PlayerRatingHistory(
+        rating,
+        deviation,
+        ratedMatches,
+        provisional,
+        entries.stream().map(RatingHistoryEntry::withoutMatchId).toList());
+  }
 }

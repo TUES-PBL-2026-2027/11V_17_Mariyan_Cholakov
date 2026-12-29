@@ -60,6 +60,18 @@ describe('LoginForm', () => {
     expect(screen.getByLabelText('Password')).toHaveValue('wrong');
   });
 
+  it('says to wait after too many failed attempts', async () => {
+    vi.mocked(login).mockRejectedValue(new ApiError(429, { detail: 'Too many attempts' }));
+    render(<LoginForm />);
+    await fillIn({ Email: 'ana@example.com', Password: 'wrong' });
+
+    await submit();
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Too many attempts. Try again in a few minutes.',
+    );
+  });
+
   it('sends only once and stores the token', async () => {
     vi.mocked(login).mockResolvedValue({ token: 'abc' });
     render(<LoginForm />);

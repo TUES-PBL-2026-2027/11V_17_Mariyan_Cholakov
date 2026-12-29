@@ -15,6 +15,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
   Optional<User> findByGoogleSubject(String googleSubject);
 
+  @Query("SELECT u.tokenVersion FROM User u WHERE u.id = :id")
+  Optional<Integer> findTokenVersion(@Param("id") Long id);
+
   @Query(
       value = "SELECT EXISTS (SELECT 1 FROM users WHERE email = CAST(:email AS citext))",
       nativeQuery = true)

@@ -34,7 +34,9 @@ class TokenServiceTest {
     var user = User.withPassword("ivan@example.com", "hash", "Ivan");
     ReflectionTestUtils.setField(user, "id", 42L);
 
-    String token = service.issueFor(user.getId());
+    ReflectionTestUtils.setField(user, "tokenVersion", 3);
+
+    String token = service.issueFor(user.tokenHolder());
 
     // The decoder checks the signature, so this also proves the key and algorithm match. Expiry is
     // checked against the fixed clock below, not the real one, so the time validator is turned off.
@@ -43,6 +45,7 @@ class TokenServiceTest {
     decoder.setJwtValidator(jwt -> OAuth2TokenValidatorResult.success());
     Jwt jwt = decoder.decode(token);
     assertThat(jwt.getSubject()).isEqualTo("42");
+    assertThat(jwt.<Long>getClaim("ver")).isEqualTo(3L);
     assertThat(jwt.getIssuedAt()).isEqualTo(NOW);
     assertThat(jwt.getExpiresAt()).isEqualTo(NOW.plus(TokenService.TOKEN_LIFETIME));
   }

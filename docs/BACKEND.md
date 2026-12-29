@@ -50,9 +50,13 @@ Parts 0–10 are the core and are not dropped. If time runs short, the bonus goe
 - `V2__users.sql`.
 - `POST /api/auth/register`, `POST /api/auth/login` → JWT; `GET /api/me`.
 - BCrypt for passwords, a stateless JWT filter, every endpoint protected except auth and the public share card.
-- Errors: `EmailTakenException`, `InvalidCredentialsException`.
+- Errors: `EmailTakenException`, `InvalidCredentialsException`, `TooManyLoginAttemptsException`.
+- A token carries its user's `token_version` (`V21__token_versions.sql`) as the claim `ver`. The check is part of decoding the token, so it covers every endpoint: a token without the claim, or with another version than the user has now, gets the same plain 401 as an expired one.
+- After 10 failed sign-ins for one email within 15 minutes, further attempts get 429 until the window has passed, the right password too, and the password is not checked. It is the same for an email without an account. A successful sign-in clears the count. Counted per email, not per IP address, which is the frontend proxy's for every request. Kept in memory, for at most 10,000 emails, so it works for one backend instance.
+- Sign-in takes an email of at most 254 characters and a password of at most 72 bytes, the limits of sign-up, so BCrypt never cuts a longer password down to a matching one.
+- A display name needs at least one character that shows: spaces of any kind, zero-width and other invisible characters alone are a 400. Group names, tournament names and court names follow the same rule (`common.Text`).
 
-**Tests:** register → login → `/me`; wrong password; duplicate email (case-insensitive); request without a token → 401.
+**Tests:** register → login → `/me`; wrong password; duplicate email (case-insensitive); request without a token → 401; the eleventh attempt after ten failures → 429.
 
 ## Part 2 – Profiles, districts, clubs
 
@@ -145,7 +149,7 @@ Pure domain and unit tests, no API yet.
 - `V11__rating_history.sql`.
 - `RatingEngine` interface, `Glicko2RatingEngine` implementation: margin of victory taken into account, provisional for the first 3 matches.
 - **Observer:** `RatingUpdater` listens to `MatchConfirmedEvent` (`@TransactionalEventListener`, after commit) and writes the new rating and a history row for both players, each rated against the other's values from before the match. Doubles never touch the rating.
-- `GET /api/players/{id}/rating-history`.
+- `GET /api/players/{id}/rating-history`. Anyone signed in may read it, so friends can follow how each other improve; `matchId` is null in every entry unless the history is the caller's own.
 
 **Tests:** the reference example from the Glicko-2 paper; a win against a stronger player moves you more; a provisional player moves more; doubles are ignored.
 
@@ -170,7 +174,7 @@ Pure domain and unit tests, no API yet.
 
 ## Part 11 – Google sign-in, my games, player page, API gaps
 
-- `POST /api/auth/google`: verify the Google ID token, create or link the user by `google_subject`.
+- `POST /api/auth/google`: verify the Google ID token (at most 8,192 characters), create or link the user by `google_subject`. Linking an account that has a password removes it and raises `token_version`, so the tokens it got stop working; the linking sign-in's own token works. Signing in again changes nothing. A Google name that would not show is replaced by the part of the email before the @, or "Player". These sign-ins are not limited.
 - `GET /api/me/games` (upcoming and past), `GET /api/players/{id}` (profile, rating, `levelProgress` (the NTRP level the rating has reached, the next one and the percent of the way there; null while provisional), head-to-head with the caller, and `unagreedMatches`: how many of the player's matches ended voided, on either side and in any format, so that someone it keeps happening to shows).
 
 - What the screens need and no endpoint returns yet (see `docs/FRONTEND.md`):

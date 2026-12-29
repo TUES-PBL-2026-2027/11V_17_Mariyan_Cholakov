@@ -92,6 +92,11 @@ class GroupControllerTest {
   }
 
   @Test
+  void create_nameThatDoesNotShow_returnsBadRequest() {
+    assertThat(createGroup(ivan, "\\u2003\\u200b", null)).hasStatus(400);
+  }
+
+  @Test
   void create_nameLongerThan80_returnsBadRequest() {
     assertThat(createGroup(ivan, "x".repeat(Group.NAME_MAX_LENGTH + 1), null)).hasStatus(400);
   }

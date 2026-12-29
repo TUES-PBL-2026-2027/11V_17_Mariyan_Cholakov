@@ -13,6 +13,7 @@ public record SlotRequest(
     @NotBlank
         @Size(max = TournamentMatch.COURT_LABEL_MAX_LENGTH)
         @Pattern(regexp = Text.WITHOUT_NUL)
+        @Pattern(regexp = Text.VISIBLE_UNLESS_BLANK)
         String courtLabel,
     @NotNull Instant startsAt) {
 

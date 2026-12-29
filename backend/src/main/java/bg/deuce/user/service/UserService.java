@@ -4,6 +4,7 @@ import bg.deuce.common.Emails;
 import bg.deuce.user.domain.Account;
 import bg.deuce.user.domain.EmailTakenException;
 import bg.deuce.user.domain.InvalidCredentialsException;
+import bg.deuce.user.domain.TokenHolder;
 import bg.deuce.user.domain.UnknownTokenUserException;
 import bg.deuce.user.domain.User;
 import bg.deuce.user.repository.UserRepository;
@@ -27,10 +28,13 @@ public class UserService {
 
   private final UserRepository users;
   private final PasswordEncoder passwordEncoder;
+  private final LoginAttempts loginAttempts;
 
-  public UserService(UserRepository users, PasswordEncoder passwordEncoder) {
+  public UserService(
+      UserRepository users, PasswordEncoder passwordEncoder, LoginAttempts loginAttempts) {
     this.users = users;
     this.passwordEncoder = passwordEncoder;
+    this.loginAttempts = loginAttempts;
     this.decoyHash = passwordEncoder.encode(DECOY_PASSWORD);
   }
 
@@ -49,16 +53,23 @@ public class UserService {
     }
   }
 
+  /**
+   * Throws {@link bg.deuce.user.domain.TooManyLoginAttemptsException} without looking at the
+   * password once an email has failed too often, whether or not it has an account.
+   */
   @Transactional(readOnly = true)
-  public Account authenticate(String email, String password) {
+  public TokenHolder authenticate(String rawEmail, String password) {
+    String email = Emails.normalize(rawEmail);
+    loginAttempts.start(email);
     // A Google-only account has no password, so here it is treated like an unknown email.
-    Optional<User> user = users.findByEmail(Emails.normalize(email)).filter(User::hasPassword);
+    Optional<User> user = users.findByEmail(email).filter(User::hasPassword);
     String hash = user.map(User::getPasswordHash).orElse(decoyHash);
     boolean matches = passwordEncoder.matches(password, hash);
     if (user.isEmpty() || !matches) {
       throw new InvalidCredentialsException();
     }
-    return Account.from(user.get());
+    loginAttempts.clear(email);
+    return user.get().tokenHolder();
   }
 
   /**

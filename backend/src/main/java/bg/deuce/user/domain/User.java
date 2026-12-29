@@ -31,6 +31,10 @@ public class User extends BaseEntity {
   @Column(name = "display_name", nullable = false)
   private String displayName;
 
+  // Every token carries this; raising it refuses all that were issued before.
+  @Column(name = "token_version", nullable = false)
+  private int tokenVersion;
+
   protected User() {
     // Required by JPA.
   }
@@ -57,19 +61,27 @@ public class User extends BaseEntity {
    * Attaches a Google account and removes the password. Sign-up never checks that the address is
    * the person's own, so whoever set the password may not own it; Google has now shown who does.
    * Keeping the password would let someone register a stranger's email in advance and still get in
-   * after the real owner links Google.
+   * after the real owner links Google. The tokens that password got are refused from now on too. An
+   * account without a password keeps its tokens: only Google could have issued them.
    */
   public void linkGoogle(String subject) {
     if (googleSubject != null && !googleSubject.equals(subject)) {
       throw new GoogleAccountMismatchException();
     }
     this.googleSubject = subject;
-    this.passwordHash = null;
+    if (hasPassword()) {
+      this.passwordHash = null;
+      this.tokenVersion++;
+    }
   }
 
   /** Surrounding spaces are dropped; the name must already be within the limits. */
   public void rename(String newDisplayName) {
     this.displayName = newDisplayName.strip();
+  }
+
+  public TokenHolder tokenHolder() {
+    return new TokenHolder(getId(), tokenVersion);
   }
 
   public String getEmail() {

@@ -37,6 +37,16 @@ class UserTest {
   }
 
   @Test
+  void linkGoogle_accountWithPassword_raisesTheTokenVersionOnce() {
+    User user = User.withPassword("ivan@example.com", "hash", "Ivan");
+
+    user.linkGoogle("sub-1");
+    user.linkGoogle("sub-1");
+
+    assertThat(user.tokenHolder().tokenVersion()).isEqualTo(1);
+  }
+
+  @Test
   void linkGoogle_otherSubject_throwsAndKeepsTheFirst() {
     User user = User.withGoogle("ivan@example.com", "sub-1", "Ivan");
 

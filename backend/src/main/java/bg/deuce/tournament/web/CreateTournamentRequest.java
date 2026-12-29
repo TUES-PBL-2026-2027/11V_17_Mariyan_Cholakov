@@ -11,7 +11,10 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 public record CreateTournamentRequest(
-    @NotBlank @Size(max = Tournament.NAME_MAX_LENGTH) @Pattern(regexp = Text.WITHOUT_NUL)
+    @NotBlank
+        @Size(max = Tournament.NAME_MAX_LENGTH)
+        @Pattern(regexp = Text.WITHOUT_NUL)
+        @Pattern(regexp = Text.VISIBLE_UNLESS_BLANK)
         String name,
     @NotNull TournamentFormatType format,
     @NotNull LocalDate startsOn) {

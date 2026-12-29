@@ -54,6 +54,7 @@
       }
     },
     "credentials": "Wrong email or password.",
+    "tooManyLogins": "Too many attempts. Try again in a few minutes.",
     "emailTaken": "An account with this email already exists.",
     "googleUnavailable": "Google sign-in isn't available right now. Use your email.",
     "googleRejected": "Google couldn't sign you in. Try again."
@@ -546,9 +547,9 @@
     "withdraw": "Withdraw",
     "draw": "Make the draw",
     "drawSubmit": "Make the draw",
-    "courts": "Courts",
     "startInPast": "The first match would start in the past. Pick a later date or time.",
     "startsOnRange": "Pick a day from today to a year ahead.",
+    "courts": "Courts",
     "firstMatch": "First match",
     "matchLength": "Match length",
     "minutes": "{count} minutes",

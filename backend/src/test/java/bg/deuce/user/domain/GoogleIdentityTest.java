@@ -23,6 +23,12 @@ class GoogleIdentityTest {
     assertThat(identity(name, EMAIL).displayName()).isEqualTo("ivan.petrov");
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"\u2003", "\u00a0", "\u200b\u200d", "\u3164"})
+  void displayName_nameThatDoesNotShow_usesTheEmailBeforeTheAt(String name) {
+    assertThat(identity(name, EMAIL).displayName()).isEqualTo("ivan.petrov");
+  }
+
   @Test
   void displayName_nameWithNul_dropsTheNul() {
     assertThat(identity("Iv\0an", EMAIL).displayName()).isEqualTo("Ivan");

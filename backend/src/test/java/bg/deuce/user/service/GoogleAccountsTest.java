@@ -8,7 +8,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import bg.deuce.user.domain.Account;
 import bg.deuce.user.domain.ConcurrentSignInException;
 import bg.deuce.user.domain.GoogleIdentity;
 import bg.deuce.user.domain.UnverifiedGoogleEmailException;
@@ -17,6 +16,7 @@ import bg.deuce.user.repository.UserRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
 
 class GoogleAccountsTest {
@@ -53,11 +53,12 @@ class GoogleAccountsTest {
   void resolve_newEmail_savesAGoogleOnlyUserWithNormalizedEmail() {
     when(users.saveAndFlush(any(User.class))).thenAnswer(call -> call.getArgument(0));
 
-    Account account =
-        accounts.resolve(new GoogleIdentity("sub-1", " Ivan@Example.COM ", true, "Ivan"));
+    accounts.resolve(new GoogleIdentity("sub-1", " Ivan@Example.COM ", true, "Ivan"));
 
-    assertThat(account.email()).isEqualTo("ivan@example.com");
-    assertThat(account.displayName()).isEqualTo("Ivan");
+    ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+    verify(users).saveAndFlush(saved.capture());
+    assertThat(saved.getValue().getEmail()).isEqualTo("ivan@example.com");
+    assertThat(saved.getValue().getDisplayName()).isEqualTo("Ivan");
   }
 
   private static GoogleIdentity identity(boolean verified) {

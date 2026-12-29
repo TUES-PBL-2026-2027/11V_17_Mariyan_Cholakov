@@ -32,6 +32,7 @@ CREATE TABLE users (
     password_hash  varchar(72),               -- BCrypt; null for Google-only accounts
     google_subject varchar(255) UNIQUE,       -- Google "sub" claim; null for password accounts
     display_name   varchar(60)  NOT NULL,
+    token_version  integer      NOT NULL DEFAULT 0,  -- raised to refuse the tokens issued before
     created_at     timestamptz  NOT NULL DEFAULT now(),
     CONSTRAINT users_has_sign_in CHECK (password_hash IS NOT NULL OR google_subject IS NOT NULL)
 );

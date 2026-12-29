@@ -1,5 +1,7 @@
 package bg.deuce.user.service;
 
+import bg.deuce.common.CurrentTokenVersionValidator;
+import bg.deuce.user.domain.TokenHolder;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -24,12 +26,16 @@ public class TokenService {
     this.clock = clock;
   }
 
-  /** The user id is the token subject, so later requests need no database lookup to know who. */
-  public String issueFor(Long userId) {
+  /**
+   * The user id is the token subject. The version lets a token be refused before it expires, when
+   * its user's version has been raised.
+   */
+  public String issueFor(TokenHolder holder) {
     Instant now = clock.instant();
     JwtClaimsSet claims =
         JwtClaimsSet.builder()
-            .subject(String.valueOf(userId))
+            .subject(String.valueOf(holder.userId()))
+            .claim(CurrentTokenVersionValidator.VERSION_CLAIM, holder.tokenVersion())
             .issuedAt(now)
             .expiresAt(now.plus(TOKEN_LIFETIME))
             .build();

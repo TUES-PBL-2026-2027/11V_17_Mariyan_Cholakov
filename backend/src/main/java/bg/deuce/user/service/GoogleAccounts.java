@@ -1,9 +1,9 @@
 package bg.deuce.user.service;
 
 import bg.deuce.common.Emails;
-import bg.deuce.user.domain.Account;
 import bg.deuce.user.domain.ConcurrentSignInException;
 import bg.deuce.user.domain.GoogleIdentity;
+import bg.deuce.user.domain.TokenHolder;
 import bg.deuce.user.domain.UnverifiedGoogleEmailException;
 import bg.deuce.user.domain.User;
 import bg.deuce.user.repository.UserRepository;
@@ -22,15 +22,15 @@ public class GoogleAccounts {
   }
 
   @Transactional
-  public Account resolve(GoogleIdentity identity) {
+  public TokenHolder resolve(GoogleIdentity identity) {
     // The subject never changes, but the email can; so the subject is tried first.
     return users
         .findByGoogleSubject(identity.subject())
-        .map(Account::from)
+        .map(User::tokenHolder)
         .orElseGet(() -> linkOrCreate(identity));
   }
 
-  private Account linkOrCreate(GoogleIdentity identity) {
+  private TokenHolder linkOrCreate(GoogleIdentity identity) {
     if (!identity.emailVerified()) {
       throw new UnverifiedGoogleEmailException();
     }
@@ -40,7 +40,7 @@ public class GoogleAccounts {
             .findByEmail(email)
             .map(existing -> link(existing, identity.subject()))
             .orElseGet(() -> User.withGoogle(email, identity.subject(), identity.displayName()));
-    return Account.from(save(user));
+    return save(user).tokenHolder();
   }
 
   private static User link(User existing, String subject) {

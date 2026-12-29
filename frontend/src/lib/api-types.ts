@@ -302,7 +302,8 @@ export interface GameResultRequest {
 }
 
 export interface RatingHistoryEntry {
-  matchId: number;
+  /** Null unless the history is the viewer's own. */
+  matchId: number | null;
   ratingBefore: number;
   ratingAfter: number;
   change: number;
@@ -575,9 +576,9 @@ export interface CreateTournamentRequest {
 
 /** `firstMatchAt` is Sofia's time of day, "HH:mm". */
 export interface DrawRequest {
-  courts: number;
   /** Becomes the tournament's date. Left out, that date stays. */
   startsOn?: string;
+  courts: number;
   firstMatchAt: string;
   matchMinutes: number;
 }

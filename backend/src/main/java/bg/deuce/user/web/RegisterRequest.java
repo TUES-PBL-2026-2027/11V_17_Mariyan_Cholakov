@@ -18,7 +18,10 @@ public record RegisterRequest(
         @Size(min = RegisterRequest.MIN_PASSWORD_LENGTH)
         @MaxBytes(RegisterRequest.MAX_PASSWORD_BYTES)
         String password,
-    @NotBlank @Size(max = User.DISPLAY_NAME_MAX_LENGTH) @Pattern(regexp = Text.WITHOUT_NUL)
+    @NotBlank
+        @Size(max = User.DISPLAY_NAME_MAX_LENGTH)
+        @Pattern(regexp = Text.WITHOUT_NUL)
+        @Pattern(regexp = Text.VISIBLE_UNLESS_BLANK)
         String displayName) {
 
   // The longest address the mail standard (RFC 5321) allows.

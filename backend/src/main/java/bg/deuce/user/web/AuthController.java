@@ -1,6 +1,7 @@
 package bg.deuce.user.web;
 
 import bg.deuce.user.domain.Account;
+import bg.deuce.user.domain.TokenHolder;
 import bg.deuce.user.service.GoogleSignInService;
 import bg.deuce.user.service.TokenService;
 import bg.deuce.user.service.UserService;
@@ -35,13 +36,13 @@ public class AuthController {
 
   @PostMapping("/login")
   public TokenResponse login(@Valid @RequestBody LoginRequest request) {
-    Account account = userService.authenticate(request.email(), request.password());
-    return new TokenResponse(tokenService.issueFor(account.id()));
+    TokenHolder holder = userService.authenticate(request.email(), request.password());
+    return new TokenResponse(tokenService.issueFor(holder));
   }
 
   @PostMapping("/google")
   public TokenResponse google(@Valid @RequestBody GoogleSignInRequest request) {
-    Account account = googleSignIn.signIn(request.idToken());
-    return new TokenResponse(tokenService.issueFor(account.id()));
+    TokenHolder holder = googleSignIn.signIn(request.idToken());
+    return new TokenResponse(tokenService.issueFor(holder));
   }
 }

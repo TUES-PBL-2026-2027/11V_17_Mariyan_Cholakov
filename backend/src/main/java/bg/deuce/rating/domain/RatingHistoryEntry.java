@@ -19,4 +19,8 @@ public record RatingHistoryEntry(
         row.getRatingAfter().subtract(row.getRatingBefore()),
         row.getCreatedAt());
   }
+
+  public RatingHistoryEntry withoutMatchId() {
+    return new RatingHistoryEntry(null, ratingBefore, ratingAfter, change, ratedAt);
+  }
 }

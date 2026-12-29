@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.deuce.TestcontainersConfiguration;
 import bg.deuce.user.repository.UserRepository;
+import java.util.Locale;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -103,6 +105,57 @@ class AuthControllerTest {
 
     assertThat(login("ivan@example.com", "wrong password")).hasStatus(401);
     assertThat(login("nobody@example.com", "correct horse")).hasStatus(401);
+  }
+
+  @Test
+  void login_passwordWithTheRightFirst72Bytes_isRefused() {
+    // BCrypt reads no further, so the longer text would pass as the password.
+    String password = "a".repeat(72);
+    register("long@example.com", password, "Ivan");
+
+    MvcTestResult response = login("long@example.com", password + "b");
+
+    assertThat(response).hasStatus(400);
+    assertThat(response).bodyJson().extractingPath("$.errors[0].code").isEqualTo("MaxBytes");
+    assertThat(login("long@example.com", password)).hasStatusOk();
+  }
+
+  @Test
+  void login_overlongEmail_returnsBadRequest() {
+    MvcTestResult response = login("a".repeat(250) + "@example.com", "correct horse");
+
+    assertThat(response).hasStatus(400);
+  }
+
+  // An em space, a no-break space and a zero-width space: none of them shows.
+  @ParameterizedTest
+  @ValueSource(strings = {"\\u2003", "\\u00a0", "\\u200b"})
+  void register_nameThatDoesNotShow_returnsBadRequest(String name) {
+    MvcTestResult response = register("a@example.com", "correct horse", name);
+
+    assertThat(response).hasStatus(400);
+    assertThat(response).bodyJson().extractingPath("$.errors[0].field").isEqualTo("displayName");
+  }
+
+  // These addresses are used nowhere else: the count outlives a test.
+  @ParameterizedTest
+  @CsvSource({"guessed@example.com, true", "no-account@example.com, false"})
+  void login_afterTooManyFailures_refusesEvenTheRightPassword(String email, boolean exists) {
+    if (exists) {
+      register(email, "correct horse", "Ivan");
+    }
+    for (int attempt = 0; attempt < 10; attempt++) {
+      assertThat(login(email, "wrong password")).hasStatus(401);
+    }
+
+    // Another spelling of the address is the same address.
+    MvcTestResult response = login(email.toUpperCase(Locale.ROOT), "correct horse");
+
+    assertThat(response).hasStatus(429);
+    assertThat(response)
+        .bodyJson()
+        .extractingPath("$.detail")
+        .isEqualTo("Too many failed sign-ins. Try again later");
   }
 
   private MvcTestResult register(String email, String password, String displayName) {

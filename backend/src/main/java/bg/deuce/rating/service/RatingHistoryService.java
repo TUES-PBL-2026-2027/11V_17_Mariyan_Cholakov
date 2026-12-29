@@ -20,10 +20,15 @@ public class RatingHistoryService {
     this.history = history;
   }
 
-  /** Throws {@link RatingNotFoundException} when the player has no rating. */
+  /**
+   * Throws {@link RatingNotFoundException} when the player has no rating. Only the player
+   * themselves gets the ids of the matches.
+   */
   @Transactional(readOnly = true)
-  public PlayerRatingHistory historyOf(Long userId) {
+  public PlayerRatingHistory historyOf(Long userId, Long viewerId) {
     Rating current = ratings.findByUserId(userId).orElseThrow(RatingNotFoundException::new);
-    return PlayerRatingHistory.of(current, history.findByUserIdOrderByIdAsc(userId));
+    PlayerRatingHistory full =
+        PlayerRatingHistory.of(current, history.findByUserIdOrderByIdAsc(userId));
+    return userId.equals(viewerId) ? full : full.withoutMatchIds();
   }
 }

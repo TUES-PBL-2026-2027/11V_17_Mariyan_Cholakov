@@ -1,5 +1,7 @@
 package bg.deuce.user.domain;
 
+import bg.deuce.common.Text;
+
 /** Who Google says the holder of an ID token is. Only what sign-in needs. */
 public record GoogleIdentity(String subject, String email, boolean emailVerified, String name) {
 
@@ -33,7 +35,8 @@ public record GoogleIdentity(String subject, String email, boolean emailVerified
     }
     // NUL cannot be stored in PostgreSQL text.
     String text = raw.replace("\0", "").strip();
-    return cut(text, User.DISPLAY_NAME_MAX_LENGTH).strip();
+    String name = cut(text, User.DISPLAY_NAME_MAX_LENGTH).strip();
+    return Text.hasVisibleCharacter(name) ? name : "";
   }
 
   private static String cut(String text, int maxLength) {

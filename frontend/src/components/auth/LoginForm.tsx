@@ -25,7 +25,7 @@ function EmailForm({ email }: { email: string }) {
   const { formRef, onSubmit, isPending, fieldErrors, formError } = useAuthForm({
     fields: FIELDS,
     send: signIn,
-    errorTexts: { 401: 'errors.credentials' },
+    errorTexts: { 401: 'errors.credentials', 429: 'errors.tooManyLogins' },
   });
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="grid gap-4">

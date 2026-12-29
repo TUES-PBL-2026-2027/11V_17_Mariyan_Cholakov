@@ -104,6 +104,14 @@ class MeControllerTest {
   }
 
   @Test
+  void me_signedTokenWithoutAVersion_returnsUnauthorized() {
+    Long id = idOf(register("ivan@example.com", "Ivan"));
+    String unversioned = signed(claims(String.valueOf(id), Duration.ofHours(1)).build(), secret);
+
+    assertThat(getMe("Bearer " + unversioned)).hasStatus(401);
+  }
+
+  @Test
   void me_validTokenForDeletedUser_returnsUnauthorized() {
     Long id = idOf(register("ivan@example.com", "Ivan"));
     String token = loginToken("ivan@example.com");
@@ -132,7 +140,7 @@ class MeControllerTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"", "   ", "{}"})
+  @ValueSource(strings = {"", "   ", "\\u2003", "\\u200b", "{}"})
   void rename_blankOrMissingName_returnsBadRequest(String name) {
     register("ivan@example.com", "Ivan");
     String token = "Bearer " + loginToken("ivan@example.com");
@@ -209,15 +217,21 @@ class MeControllerTest {
 
   /** Builds a token like TokenService does, but with a chosen secret and expiry. */
   private static String tokenForSubject(String subject, String signingSecret, Duration validFor) {
+    // Version 0 is what a new account has, so only what a test changes can refuse the token.
+    return signed(claims(subject, validFor).claim("ver", 0).build(), signingSecret);
+  }
+
+  private static JwtClaimsSet.Builder claims(String subject, Duration validFor) {
+    Instant expiresAt = Instant.now().plus(validFor);
+    return JwtClaimsSet.builder()
+        .subject(subject)
+        .issuedAt(expiresAt.minus(Duration.ofHours(24)))
+        .expiresAt(expiresAt);
+  }
+
+  private static String signed(JwtClaimsSet claims, String signingSecret) {
     var key = new SecretKeySpec(signingSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     var encoder = new NimbusJwtEncoder(new ImmutableSecret<>(key));
-    Instant expiresAt = Instant.now().plus(validFor);
-    JwtClaimsSet claims =
-        JwtClaimsSet.builder()
-            .subject(subject)
-            .issuedAt(expiresAt.minus(Duration.ofHours(24)))
-            .expiresAt(expiresAt)
-            .build();
     JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
     return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
   }

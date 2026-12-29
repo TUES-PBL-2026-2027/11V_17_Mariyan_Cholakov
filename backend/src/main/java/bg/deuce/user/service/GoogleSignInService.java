@@ -1,8 +1,8 @@
 package bg.deuce.user.service;
 
-import bg.deuce.user.domain.Account;
 import bg.deuce.user.domain.GoogleIdentity;
 import bg.deuce.user.domain.GoogleTokenVerifier;
+import bg.deuce.user.domain.TokenHolder;
 import org.springframework.stereotype.Service;
 
 /**
@@ -20,7 +20,7 @@ public class GoogleSignInService {
     this.accounts = accounts;
   }
 
-  public Account signIn(String idToken) {
+  public TokenHolder signIn(String idToken) {
     GoogleIdentity identity = verifier.verify(idToken);
     return accounts.resolve(identity);
   }

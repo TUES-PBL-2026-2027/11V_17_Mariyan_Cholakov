@@ -140,9 +140,30 @@ class RatingAfterConfirmationTest extends ScoreAnswerTestBase {
     assertThat(number(history, "$.entries[1].matchId")).isEqualTo(second);
   }
 
+  @Test
+  void ratingHistory_ofAnotherPlayer_leavesOutTheMatchIds() {
+    long match = singlesMatch(null);
+    assertThat(confirm(maria, match)).hasStatusOk();
+
+    MvcTestResult history = historyOf(ivan, maria);
+
+    assertThat(history).hasStatusOk();
+    assertThat(history)
+        .bodyJson()
+        .extractingPath("$.entries[0]")
+        .asMap()
+        .containsEntry("matchId", null)
+        .containsKeys("ratingBefore", "ratingAfter", "change", "ratedAt");
+    assertThat(number(history, "$.ratedMatches")).isEqualTo(1);
+  }
+
   private MvcTestResult historyOf(String player) {
+    return historyOf(player, player);
+  }
+
+  private MvcTestResult historyOf(String player, String viewer) {
     return fixture.send(
-        "GET", player, "/api/players/" + fixture.userId(player) + "/rating-history", null);
+        "GET", viewer, "/api/players/" + fixture.userId(player) + "/rating-history", null);
   }
 
   private int historyRows() {

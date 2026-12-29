@@ -5,15 +5,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import bg.deuce.user.domain.Account;
 import bg.deuce.user.domain.EmailTakenException;
 import bg.deuce.user.domain.InvalidCredentialsException;
+import bg.deuce.user.domain.TooManyLoginAttemptsException;
 import bg.deuce.user.domain.UnknownTokenUserException;
 import bg.deuce.user.domain.User;
 import bg.deuce.user.repository.UserRepository;
+import java.time.Clock;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,7 +36,7 @@ class UserServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new UserService(users, encoder);
+    service = new UserService(users, encoder, new LoginAttempts(Clock.systemUTC()));
     when(users.saveAndFlush(any(User.class))).thenAnswer(call -> call.getArgument(0));
   }
 
@@ -72,7 +75,7 @@ class UserServiceTest {
     var user = User.withPassword("ivan@example.com", encoder.encode(PASSWORD), "Ivan");
     when(users.findByEmail("ivan@example.com")).thenReturn(Optional.of(user));
 
-    assertThat(service.authenticate("Ivan@Example.com", PASSWORD)).isEqualTo(Account.from(user));
+    assertThat(service.authenticate("Ivan@Example.com", PASSWORD)).isEqualTo(user.tokenHolder());
   }
 
   @Test
@@ -102,6 +105,37 @@ class UserServiceTest {
     // The password behind the decoy hash must not open an account that has none of its own.
     assertThatThrownBy(() -> service.authenticate("g@example.com", UserService.DECOY_PASSWORD))
         .isInstanceOf(InvalidCredentialsException.class);
+  }
+
+  @Test
+  void authenticate_afterTooManyFailures_doesNotLookAtThePassword() {
+    when(users.findByEmail(any())).thenReturn(Optional.empty());
+    for (int attempt = 0; attempt < LoginAttempts.MAX_FAILURES; attempt++) {
+      assertThatThrownBy(() -> service.authenticate("ivan@example.com", PASSWORD))
+          .isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    assertThatThrownBy(() -> service.authenticate("ivan@example.com", PASSWORD))
+        .isInstanceOf(TooManyLoginAttemptsException.class);
+    verify(users, times(LoginAttempts.MAX_FAILURES)).findByEmail("ivan@example.com");
+  }
+
+  @Test
+  void authenticate_success_forgetsTheEarlierFailures() {
+    var user = User.withPassword("ivan@example.com", encoder.encode(PASSWORD), "Ivan");
+    when(users.findByEmail("ivan@example.com")).thenReturn(Optional.of(user));
+    failToSignIn(LoginAttempts.MAX_FAILURES - 1);
+
+    service.authenticate("ivan@example.com", PASSWORD);
+
+    failToSignIn(LoginAttempts.MAX_FAILURES);
+  }
+
+  private void failToSignIn(int times) {
+    for (int attempt = 0; attempt < times; attempt++) {
+      assertThatThrownBy(() -> service.authenticate("ivan@example.com", "nope"))
+          .isInstanceOf(InvalidCredentialsException.class);
+    }
   }
 
   @Test

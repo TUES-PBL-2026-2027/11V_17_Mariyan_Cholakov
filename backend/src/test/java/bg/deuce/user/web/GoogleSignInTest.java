@@ -126,6 +126,29 @@ class GoogleSignInTest {
     assertThat(signIn(validToken(SUBJECT, EMAIL))).hasStatusOk();
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"/api/me", "/api/districts"})
+  void signIn_linkingAnAccount_refusesTheTokensIssuedBefore(String uri) {
+    register(EMAIL);
+    String before = "Bearer " + tokenOf(login(EMAIL));
+    assertThat(get(uri, before)).hasStatusOk();
+
+    String linking = "Bearer " + tokenOf(signIn(validToken(SUBJECT, EMAIL)));
+
+    assertThat(get(uri, before)).hasStatus(401);
+    assertThat(get(uri, linking)).hasStatusOk();
+  }
+
+  @Test
+  void signIn_alreadyLinkedAccount_keepsTheEarlierTokensWorking() {
+    register(EMAIL);
+    String first = "Bearer " + tokenOf(signIn(validToken(SUBJECT, EMAIL)));
+
+    signIn(validToken(SUBJECT, EMAIL));
+
+    assertThat(getMe(first)).hasStatusOk();
+  }
+
   @Test
   void signIn_unverifiedEmail_isRefusedAndLinksNothing() {
     register(EMAIL);
@@ -233,6 +256,11 @@ class GoogleSignInTest {
   }
 
   @Test
+  void signIn_overlongIdToken_returnsBadRequest() {
+    assertThat(signIn("a".repeat(8_193))).hasStatus(400);
+  }
+
+  @Test
   void me_googleIdTokenAsBearer_returnsUnauthorized() {
     String idToken = validToken(SUBJECT, EMAIL);
     signIn(idToken);
@@ -308,7 +336,11 @@ class GoogleSignInTest {
   }
 
   private MvcTestResult getMe(String authorization) {
-    return mvc.get().uri("/api/me").header("Authorization", authorization).exchange();
+    return get("/api/me", authorization);
+  }
+
+  private MvcTestResult get(String uri, String authorization) {
+    return mvc.get().uri(uri).header("Authorization", authorization).exchange();
   }
 
   private String tokenOf(MvcTestResult response) {
