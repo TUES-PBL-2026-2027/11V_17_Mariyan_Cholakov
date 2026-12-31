@@ -87,7 +87,7 @@ Parts 0–10 are the core and are not dropped. If time runs short, the bonus goe
 
 - `V7__game_posts.sql`.
 - `POST /api/games` (club, start and end, level range, singles/doubles, optional group, court booked, note), `GET /api/games/{id}`, `POST /api/games/{id}/join`, `DELETE /api/games/{id}/join`, `POST /api/games/{id}/cancel`. All of them answer with the game and its players.
-- Rules in the domain: capacity 2 or 4, status becomes `FULL` when full and `OPEN` again when someone leaves, no joining twice, no two games at overlapping times for one player. Posting and joining need a profile, so every player has a rating. A game starts in the future, at most 30 days ahead, and lasts at most an hour. Once it has started, been played or been cancelled, nobody can join, leave or cancel.
+- Rules in the domain: capacity 2 or 4, status becomes `FULL` when full and `OPEN` again when someone leaves, no joining twice, no two games at overlapping times for one player. Posting and joining need a profile, so every player has a rating. A game starts in the future, at most 30 days ahead, and lasts at most 3 hours. Once it has started, been played or been cancelled, nobody can join, leave or cancel.
 - A group game exists only for its members and those already playing in it (so someone removed from the group can still leave or cancel); everyone else gets the same 404 as for a missing game.
 - The author is the first player, cannot leave and is the only one who can cancel. A player's level is not checked against the level range.
 - Leaving keeps the row and sets `left_at`; rejoining clears it. Join, leave and cancel lock the game row, so two players cannot take the last place.
@@ -101,13 +101,13 @@ No migration: the partial index on open games and the spatial index on clubs alr
 
 **Feed:** `GET /api/games?near=me&levelMin=&levelMax=&from=&to=&groupId=&maxDistanceKm=&page=&size=`
 
-- Open games that have not started, in the whole city, sorted by start time, then id. One query returns a whole page.
+- Open games that have not started, in the whole city, sorted by start time, then id. One query returns a whole page of games.
 - Public games and the games of the caller's groups. `groupId` narrows to one group; a non-member gets the same 404 as for the group itself. A club without a location is never in the feed.
 - `maxDistanceKm` (1–100) keeps the games at clubs that close to the centre of the player's district (PostGIS `ST_DWithin`). Left out, nothing is hidden: some districts have no club for 10 km, and their players would only see an empty list.
 - The caller's own games and the ones already joined are listed too. A player's level does not filter anything unless asked for.
 - `near` may be left out: `me` is the only mode. `levelMin`/`levelMax` (NTRP steps) keep games whose level range overlaps; `from`/`to` bound the start time, both ends included, within the years 2000–2100.
 - Pages count from 0; `size` is 20 by default and at most 50. The answer is `{items, page, size, hasNext}`.
-- Each item: id, club id and name, format, start, end, level range, free spots, capacity, group id, court booked, distance in km (one decimal).
+- Each item: id, club id and name, format, start, end, level range, free spots, capacity, group id, court booked, distance in km (one decimal), the note, and the players in the order they joined (id, name, NTRP level). The players of a whole page come from one second query.
 - A caller without a profile gets 404; a bad parameter gets 400.
 
 **Share card:** `GET /api/public/games/{shareCode}`, no token.
@@ -175,7 +175,7 @@ Pure domain and unit tests, no API yet.
 ## Part 11 – Google sign-in, my games, player page, API gaps
 
 - `POST /api/auth/google`: verify the Google ID token (at most 8,192 characters), create or link the user by `google_subject`. Linking an account that has a password removes it and raises `token_version`, so the tokens it got stop working; the linking sign-in's own token works. Signing in again changes nothing. A Google name that would not show is replaced by the part of the email before the @, or "Player". These sign-ins are not limited.
-- `GET /api/me/games` (upcoming and past), `GET /api/players/{id}` (profile, rating, `levelProgress` (the NTRP level the rating has reached, the next one and the percent of the way there; null while provisional), head-to-head with the caller, and `unagreedMatches`: how many of the player's matches ended voided, on either side and in any format, so that someone it keeps happening to shows).
+- `GET /api/me/games` (upcoming and past; a cancelled game stays in upcoming until its end time and is never in past), `GET /api/players/{id}` (profile, rating, `levelProgress` (the NTRP level the rating has reached, the next one and the percent of the way there; null while provisional), head-to-head with the caller, and `unagreedMatches`: how many of the player's matches ended voided, on either side and in any format, so that someone it keeps happening to shows).
 
 - What the screens need and no endpoint returns yet (see `docs/FRONTEND.md`):
   - the game behind a share code, for a signed-in player: its id, to open and join it;

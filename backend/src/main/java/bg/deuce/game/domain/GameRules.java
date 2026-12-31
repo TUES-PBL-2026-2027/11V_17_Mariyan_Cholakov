@@ -10,7 +10,7 @@ import java.time.temporal.ChronoUnit;
 public final class GameRules {
 
   public static final Duration MAX_ADVANCE = Duration.ofDays(30);
-  public static final Duration MAX_DURATION = Duration.ofHours(1);
+  public static final Duration MAX_DURATION = Duration.ofHours(3);
 
   private GameRules() {}
 
@@ -50,7 +50,7 @@ public final class GameRules {
       throw new InvalidGameException("A game must end after it starts");
     }
     if (endsAt.isAfter(startsAt.plus(MAX_DURATION))) {
-      throw new InvalidGameException("A game cannot be longer than an hour");
+      throw new InvalidGameException("A game cannot be longer than 3 hours");
     }
   }
 }

@@ -1,5 +1,6 @@
 package bg.deuce.game.repository;
 
+import bg.deuce.game.domain.FeedPlayerRow;
 import bg.deuce.game.domain.GameParticipant;
 import bg.deuce.game.domain.GamePlayerRow;
 import bg.deuce.game.domain.Player;
@@ -52,6 +53,18 @@ public interface GameParticipantRepository extends JpaRepository<GameParticipant
       ORDER BY p.createdAt, p.id
       """)
   List<GamePlayerRow> findPlayersOfGames(@Param("gameIds") Collection<Long> gameIds);
+
+  // As findPlayersOfGames, with each player's level. A player without a profile stays in the list.
+  @Query(
+      """
+      SELECT new bg.deuce.game.domain.FeedPlayerRow(p.gamePostId, p.userId, u.displayName, pr.ntrp)
+      FROM GameParticipant p
+        JOIN User u ON u.id = p.userId
+        LEFT JOIN PlayerProfile pr ON pr.userId = p.userId
+      WHERE p.gamePostId IN :gameIds AND p.leftAt IS NULL
+      ORDER BY p.createdAt, p.id
+      """)
+  List<FeedPlayerRow> findFeedPlayers(@Param("gameIds") Collection<Long> gameIds);
 
   // Held until the transaction ends. Without it, two requests from the same player could both find
   // the time free and put them in two games at once.

@@ -31,4 +31,6 @@ public interface FeedRow {
   boolean getJoined();
 
   double getDistanceMeters();
+
+  String getNote();
 }

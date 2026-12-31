@@ -78,6 +78,19 @@ class FeedControllerTest {
   }
 
   @Test
+  void feed_listsThePlayersWithTheirLevels() {
+    createGame(ivan, nearClub, start);
+
+    MvcTestResult response = feed(maria);
+
+    assertThat(response)
+        .bodyJson()
+        .extractingPath("$.items[0].players[*].displayName")
+        .isEqualTo(List.of("Ivan"));
+    assertThat(response).bodyJson().extractingPath("$.items[0].players[0].ntrp").isNotNull();
+  }
+
+  @Test
   void feed_maxDistanceKm_listsGameFourKilometresAwayButNotSix() {
     int near = createGame(ivan, nearClub, start);
     createGame(ivan, farClub, start.plus(Duration.ofHours(2)));

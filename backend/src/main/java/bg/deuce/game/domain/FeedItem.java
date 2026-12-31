@@ -3,8 +3,12 @@ package bg.deuce.game.domain;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.List;
 
-/** A game as the feed lists it. {@code joined} is whether the caller has a place in it. */
+/**
+ * A game as the feed lists it. {@code joined} is whether the caller has a place in it, and {@code
+ * players} are those in it, in the order they joined.
+ */
 public record FeedItem(
     Long id,
     Long clubId,
@@ -19,11 +23,13 @@ public record FeedItem(
     Long groupId,
     boolean courtBooked,
     boolean joined,
-    BigDecimal distanceKm) {
+    BigDecimal distanceKm,
+    String note,
+    List<FeedPlayer> players) {
 
   private static final int METERS_TO_KM_SHIFT = 3;
 
-  public static FeedItem from(FeedRow row) {
+  public static FeedItem from(FeedRow row, List<FeedPlayer> players) {
     GameFormat format = row.getFormat();
     return new FeedItem(
         row.getId(),
@@ -39,7 +45,9 @@ public record FeedItem(
         row.getGroupId(),
         row.getCourtBooked(),
         row.getJoined(),
-        kilometres(row.getDistanceMeters()));
+        kilometres(row.getDistanceMeters()),
+        row.getNote(),
+        players);
   }
 
   // One decimal is as precise as "the centre of your district" deserves.

@@ -37,7 +37,7 @@ public interface GamePostRepository extends JpaRepository<GamePost, Long> {
           SELECT g.id AS "id", c.id AS "clubId", c.name AS "clubName", g.format AS "format",
                  g.starts_at AS "startsAt", g.ends_at AS "endsAt",
                  g.level_min AS "levelMin", g.level_max AS "levelMax",
-                 g.group_id AS "groupId", g.court_booked AS "courtBooked",
+                 g.group_id AS "groupId", g.court_booked AS "courtBooked", g.note AS "note",
                  (SELECT count(*) FROM game_participants p
                    WHERE p.game_post_id = g.id AND p.left_at IS NULL) AS "players",
                  EXISTS (SELECT 1 FROM game_participants me
@@ -72,15 +72,16 @@ public interface GamePostRepository extends JpaRepository<GamePost, Long> {
       """)
   List<GamePost> findUpcomingOfGroup(@Param("groupId") Long groupId, @Param("now") Instant now);
 
-  // The games the user still has a place in that are not cancelled and have not ended, soonest
-  // first. The player's own row is looked up with EXISTS, so a game appears once however many
+  // The games the user still has a place in that have not ended, soonest first. Cancelled ones are
+  // kept, so that the player sees what became of a game they expected to play. The player's own row
+  // is looked up with EXISTS, so a game appears once however many
   // players it has.
   @Query(
       """
       SELECT new bg.deuce.game.domain.MyGameRow(g.id, g.authorId, g.groupId, g.clubId, c.name,
         g.format, g.startsAt, g.endsAt, g.courtBooked, g.status)
       FROM GamePost g JOIN Club c ON c.id = g.clubId
-      WHERE g.status <> bg.deuce.game.domain.GameStatus.CANCELLED AND g.endsAt > :now
+      WHERE g.endsAt > :now
         AND EXISTS (SELECT 1 FROM GameParticipant p
                     WHERE p.gamePostId = g.id AND p.userId = :userId AND p.leftAt IS NULL)
       ORDER BY g.startsAt, g.id
@@ -88,7 +89,8 @@ public interface GamePostRepository extends JpaRepository<GamePost, Long> {
   Slice<MyGameRow> findUpcomingOfPlayer(
       @Param("userId") Long userId, @Param("now") Instant now, Pageable page);
 
-  // As findUpcomingOfPlayer, for the games that have ended, the latest first.
+  // As findUpcomingOfPlayer, for the games that have ended and were not cancelled, the latest
+  // first.
   @Query(
       """
       SELECT new bg.deuce.game.domain.MyGameRow(g.id, g.authorId, g.groupId, g.clubId, c.name,

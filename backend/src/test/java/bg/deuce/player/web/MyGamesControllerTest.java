@@ -65,17 +65,19 @@ class MyGamesControllerTest extends PlayerApiTestBase {
   }
 
   @Test
-  void myGames_leavesOutCancelledGamesAndGamesTheCallerLeft() {
+  void myGames_keepsACancelledGameUntilItEndsAndLeavesOutGamesTheCallerLeft() {
     long cancelled = fixture.startedGame(ivan, "SINGLES", Duration.ofHours(-2), maria);
     long left = fixture.startedGame(petar, "SINGLES", Duration.ofHours(-3), ivan);
     long kept = fixture.startedGame(ivan, "SINGLES", Duration.ofHours(-4), maria);
-    jdbc.update("UPDATE game_posts SET status = 'CANCELLED' WHERE id = ?", cancelled);
+    long over = fixture.startedGame(ivan, "SINGLES", ENDED, maria);
+    jdbc.update("UPDATE game_posts SET status = 'CANCELLED' WHERE id IN (?, ?)", cancelled, over);
     jdbc.update(
         "UPDATE game_participants SET left_at = now() WHERE game_post_id = ? AND user_id = ?",
         left,
         ivanId);
 
-    assertThat(idsOf(get(ivan, UPCOMING))).containsExactly(kept);
+    assertThat(idsOf(get(ivan, UPCOMING))).containsExactly(cancelled, kept);
+    assertThat(idsOf(get(ivan, PAST))).isEmpty();
   }
 
   @Test
