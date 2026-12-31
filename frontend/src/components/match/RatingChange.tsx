@@ -7,7 +7,7 @@ import { t } from '@/lib/messages';
 import { useLoad } from '@/lib/useLoad';
 import { plateTone, ratingChange, signed } from './rating';
 
-const QUIET = 'mt-2 text-secondary text-ink-2';
+const QUIET = 'mt-2 text-secondary text-ink-2 tabular-nums';
 
 // Only the reader's own place is wanted, not the board it comes with.
 const readRankings = () => getRankings({ scope: 'city', page: 0, size: 1 });

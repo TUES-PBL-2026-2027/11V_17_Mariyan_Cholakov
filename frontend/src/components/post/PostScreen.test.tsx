@@ -89,13 +89,26 @@ function renderScreen() {
   );
 }
 
+const starts = () => screen.getByRole('button', { name: /^Start/ });
+const duration = () => screen.getByRole('button', { name: /^Duration/ });
+const groupButton = () => screen.getByRole('button', { name: /^Group/ });
+const openTimes = async () => {
+  await userEvent.click(starts());
+  return within(screen.getByRole('dialog'));
+};
+const pickStart = async (time: string) =>
+  userEvent.click((await openTimes()).getByRole('radio', { name: time }));
+const pickDuration = async (label: string) => {
+  await userEvent.click(duration());
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('radio', { name: label }));
+};
+const pickGroup = async (label: string) => {
+  await userEvent.click(await screen.findByRole('button', { name: /^Group/ }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('radio', { name: label }));
+};
 const post = () => userEvent.click(screen.getByRole('button', { name: 'Post game' }));
 const clubButton = () => screen.getByRole('button', { name: /^Club/ });
 const field = (label: string) => screen.getByLabelText(label);
-const options = (label: string) =>
-  within(field(label))
-    .getAllByRole('option')
-    .map((one) => one.textContent);
 const day = (name: string) => screen.getByRole('radio', { name });
 const slide = (name: string, value: number) =>
   fireEvent.change(screen.getByRole('slider', { name }), { target: { value: String(value) } });
@@ -124,15 +137,16 @@ async function refuse(error: ApiError) {
 }
 
 describe('PostScreen', () => {
-  it('starts with a singles game tomorrow at 18:00, at the level of the player', () => {
+  it('starts with a singles game tomorrow at 18:00 for 1 hour, open to any level', () => {
     renderScreen();
 
     expect(screen.getByRole('radio', { name: 'Singles' })).toBeChecked();
     expect(day('Tue 24 Nov')).toBeChecked();
-    expect(field('From')).toHaveDisplayValue('18:00');
-    expect(field('To')).toHaveDisplayValue('19:00');
-    expect(screen.getByRole('slider', { name: 'Lowest level' })).toHaveValue('3.5');
-    expect(screen.getByRole('slider', { name: 'Highest level' })).toHaveValue('4');
+    expect(starts()).toHaveAccessibleName('Start 18:00');
+    expect(duration()).toHaveAccessibleName('Duration 1 hour');
+    expect(screen.getByRole('slider', { name: 'Lowest level' })).toHaveValue('2.5');
+    expect(screen.getByRole('slider', { name: 'Highest level' })).toHaveValue('5');
+    expect(screen.getByText('Any level')).toBeInTheDocument();
   });
 
   it('sends what was filled in and moves to the game', async () => {
@@ -140,11 +154,12 @@ describe('PostScreen', () => {
     renderScreen();
     await userEvent.click(screen.getByRole('radio', { name: 'Doubles' }));
     await userEvent.click(day('Wed 25 Nov'));
-    await userEvent.selectOptions(field('From'), '19:30');
-    await userEvent.selectOptions(field('To'), '20:00');
+    await pickStart('19:30');
+    await pickDuration('2 hours');
     await pickClub();
+    slide('Lowest level', 3.5);
     slide('Highest level', 4.5);
-    await userEvent.selectOptions(await screen.findByLabelText('Group'), 'Friends');
+    await pickGroup('Friends');
     await userEvent.type(field('Note'), '  New balls.  ');
 
     await post();
@@ -154,7 +169,7 @@ describe('PostScreen', () => {
       groupId: 7,
       format: 'DOUBLES',
       startsAt: '2026-11-25T17:30:00.000Z',
-      endsAt: '2026-11-25T18:00:00.000Z',
+      endsAt: '2026-11-25T19:30:00.000Z',
       levelMin: 3.5,
       levelMax: 4.5,
       note: 'New balls.',
@@ -202,8 +217,8 @@ describe('PostScreen', () => {
   ])('shows a %i "%s" by the time', async (status, detail) => {
     await refuse(new ApiError(status, { detail }));
 
-    expect(field('From')).toHaveAccessibleDescription(`${detail}.`);
-    expect(field('From')).toHaveFocus();
+    expect(starts()).toHaveAccessibleDescription(`${detail}.`);
+    expect(starts()).toHaveFocus();
   });
 
   it('shows a refused note by the note', async () => {
@@ -229,25 +244,71 @@ describe('PostScreen', () => {
 
     await userEvent.click(day('Mon 23 Nov'));
 
-    expect(options('From')[0]).toBe('12:30');
-    expect(field('From')).toHaveDisplayValue('18:00');
+    expect(starts()).toHaveAccessibleName('Start 18:00');
+    const times = await openTimes();
+    expect(times.getAllByRole('radio')[0]).toBe(times.getByRole('radio', { name: '12:30' }));
+    expect(times.getByRole('radio', { name: '18:00' })).toBeChecked();
+    expect(screen.queryByRole('group', { name: 'Morning' })).not.toBeInTheDocument();
   });
 
   it('takes the first time of a day without the chosen one, and keeps the length', async () => {
     renderScreen();
-    await userEvent.selectOptions(field('From'), '07:00');
-    await userEvent.selectOptions(field('To'), '07:30');
+    await pickStart('07:00');
+    await pickDuration('3 hours');
 
     await userEvent.click(day('Mon 23 Nov'));
 
-    expect(field('From')).toHaveDisplayValue('12:30');
-    expect(field('To')).toHaveDisplayValue('13:00');
-    expect(options('To')).toEqual(['13:00', '13:30']);
+    expect(starts()).toHaveAccessibleName('Start 12:30');
+    expect(duration()).toHaveAccessibleName('Duration 3 hours');
+  });
+
+  it('closes the times once one is picked', async () => {
+    renderScreen();
+
+    await pickStart('09:30');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(starts()).toHaveAccessibleName('Start 09:30');
+  });
+
+  it('shows a month from Monday, with the days out of reach disabled', () => {
+    renderScreen();
+
+    expect(screen.getByText('November 2026')).toBeInTheDocument();
+    expect(day('Sun 22 Nov')).toBeDisabled();
+    expect(day('Mon 23 Nov')).toBeEnabled();
+    // 1 Nov 2026 is a Sunday, the last column.
+    expect(day('Sun 1 Nov').closest('label')).toHaveStyle({ gridColumnStart: '7' });
+  });
+
+  it('turns to the next month and no further than the days on offer', async () => {
+    renderScreen();
+    const next = screen.getByRole('button', { name: 'Next month' });
+    const previous = screen.getByRole('button', { name: 'Previous month' });
+    expect(previous).toHaveAttribute('aria-disabled', 'true');
+
+    await userEvent.click(next);
+    await userEvent.click(next);
+
+    expect(screen.getByText('December 2026')).toBeInTheDocument();
+    expect(next).toHaveAttribute('aria-disabled', 'true');
+    expect(day('Wed 23 Dec')).toBeEnabled();
+    expect(day('Thu 24 Dec')).toBeDisabled();
+  });
+
+  it('calls doubles friendly', async () => {
+    renderScreen();
+    expect(screen.queryByText('Unrated')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Doubles' }));
+
+    expect(screen.getByText('Unrated')).toBeInTheDocument();
   });
 
   it('does not let the two levels cross', () => {
     renderScreen();
 
+    slide('Highest level', 4);
     slide('Lowest level', 5);
     slide('Highest level', 2.5);
 
@@ -260,7 +321,7 @@ describe('PostScreen', () => {
     await userEvent.click(clubButton());
     await screen.findByRole('searchbox');
 
-    expect(screen.queryByLabelText('Group')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Group/ })).not.toBeInTheDocument();
   });
 
   it('can load the groups again after a failure', async () => {
@@ -271,7 +332,7 @@ describe('PostScreen', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 
-    expect(await screen.findByLabelText('Group')).toHaveDisplayValue('Everyone in Sofia');
+    expect(await screen.findByRole('button', { name: 'Group Everyone' })).toBeVisible();
   });
 });
 
@@ -361,7 +422,8 @@ describe('a post form opened from a group', () => {
   it('has the group chosen, sends it, and goes back to the group', async () => {
     await open();
 
-    expect(await screen.findByLabelText('Group')).toHaveDisplayValue('Friends');
+    expect(await screen.findByRole('button', { name: 'Group Friends' })).toBeVisible();
+    expect(groupButton()).toHaveAccessibleName('Group Friends');
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/groups/7');
     await post();
 
@@ -371,7 +433,7 @@ describe('a post form opened from a group', () => {
   it('can still be posted to everyone', async () => {
     await open();
 
-    await userEvent.selectOptions(await screen.findByLabelText('Group'), 'Everyone in Sofia');
+    await pickGroup('Everyone');
     await post();
 
     expect(sentGroup()).toBeUndefined();
@@ -384,7 +446,7 @@ describe('a post form opened from a group', () => {
     await post();
 
     expect(createGame).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent("Your groups haven't loaded");
+    expect(screen.getByRole('alert')).toHaveTextContent("Groups didn't load. Try again.");
   });
 
   it('sends nothing when the groups failed, until they load or everyone is chosen', async () => {
@@ -393,7 +455,7 @@ describe('a post form opened from a group', () => {
     await post();
     expect(createGame).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Post to everyone instead' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Post to everyone' }));
     await post();
 
     expect(sentGroup()).toBeUndefined();
@@ -407,7 +469,7 @@ describe('a post form opened from a group', () => {
     vi.mocked(listMyGroups).mockResolvedValue(groups);
     await open('group=99');
 
-    expect(await screen.findByText(/isn't one of yours/)).toBeInTheDocument();
+    expect(await screen.findByText(/Not your group/)).toBeInTheDocument();
     await post();
 
     expect(createGame).toHaveBeenCalledOnce();

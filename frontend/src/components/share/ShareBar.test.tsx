@@ -11,7 +11,7 @@ const router = { replace: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
 const fetchStub = vi.fn<typeof fetch>();
-const JOIN = { name: 'Join this game' };
+const JOIN = { name: 'Join game' };
 
 function respond(status: number, body: object = {}) {
   fetchStub.mockResolvedValueOnce(new Response(JSON.stringify(body), { status }));
@@ -54,13 +54,20 @@ describe('signed out', () => {
   });
 
   it.each([
-    ['full', 'This game is full.'],
-    ['started', 'This game has already started.'],
-    ['cancelled', 'Nobody can join a cancelled game.'],
+    ['full', 'Full'],
+    ['started', 'Already started'],
   ] as const)('says why a game that is %s cannot be joined', (state, sentence) => {
     render(bar(state));
 
     expect(screen.getByText(sentence)).toBeInTheDocument();
+    expect(screen.queryByRole('link', JOIN)).not.toBeInTheDocument();
+    const another = screen.getByRole('link', { name: 'Find another game' });
+    expect(another).toHaveAttribute('href', '/games');
+  });
+
+  it('only leads to other games when the game is cancelled', () => {
+    render(bar('cancelled'));
+
     expect(screen.queryByRole('link', JOIN)).not.toBeInTheDocument();
     const another = screen.getByRole('link', { name: 'Find another game' });
     expect(another).toHaveAttribute('href', '/games');

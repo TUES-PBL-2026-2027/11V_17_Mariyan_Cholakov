@@ -76,14 +76,14 @@ describe('an open tournament', () => {
 
     expect(await screen.findByRole('button', { name: 'Enter' })).toBeInTheDocument();
     expect(button('Withdraw')).not.toBeInTheDocument();
-    expect(button('Make the draw')).not.toBeInTheDocument();
+    expect(button('Make draw')).not.toBeInTheDocument();
     expect(button('Delete tournament')).not.toBeInTheDocument();
   });
 
   it('gives an admin the draw and deleting', async () => {
     show(tournament({ ...OPEN, canManage: true, canDelete: true }), EMPTY);
 
-    expect(await screen.findByRole('button', { name: 'Make the draw' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Make draw' })).toBeInTheDocument();
     expect(button('Delete tournament')).toBeInTheDocument();
     expect(button('Enter')).not.toBeInTheDocument();
   });
@@ -91,14 +91,14 @@ describe('an open tournament', () => {
   it('offers deleting by its own permission', async () => {
     show(tournament({ ...OPEN, canManage: true }), EMPTY);
 
-    await screen.findByRole('button', { name: 'Make the draw' });
+    await screen.findByRole('button', { name: 'Make draw' });
     expect(button('Delete tournament')).not.toBeInTheDocument();
   });
 
   it('says it is full where entering would be', async () => {
     show(tournament({ ...OPEN, full: true }), EMPTY);
 
-    expect(await screen.findByText('This tournament is full.')).toBeInTheDocument();
+    expect(await screen.findByText('Full')).toBeInTheDocument();
     expect(button('Enter')).not.toBeInTheDocument();
   });
 
@@ -107,9 +107,9 @@ describe('an open tournament', () => {
     show(tournament({ ...OPEN, canManage: true }), EMPTY);
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Make the draw' }));
+    await user.click(await screen.findByRole('button', { name: 'Make draw' }));
     const sheet = screen.getByRole('dialog');
-    await user.click(within(sheet).getByRole('button', { name: 'Make the draw' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Make draw' }));
 
     expect(await within(sheet).findByText('Not enough players.')).toBeInTheDocument();
     expect(getTournament).toHaveBeenCalledTimes(2);
@@ -120,12 +120,10 @@ describe('an open tournament', () => {
     show(tournament({ ...OPEN, canManage: true }), EMPTY);
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Make the draw' }));
+    await user.click(await screen.findByRole('button', { name: 'Make draw' }));
     vi.mocked(getTournament).mockResolvedValue(tournament());
     vi.mocked(getBracket).mockResolvedValue(fivePlayers());
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: 'Make the draw' }),
-    );
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Make draw' }));
 
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
   });
@@ -258,12 +256,12 @@ describe('a tournament match', () => {
 
     show(tournament(), bracket, 5, '4');
 
-    expect(await screen.findByRole('link', { name: 'Open the score' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'View score' })).toHaveAttribute(
       'href',
       '/matches/9',
     );
-    expect(screen.getByText('This score is waiting to be confirmed.')).toBeInTheDocument();
-    for (const name of ['Confirm score', 'Give a walkover', 'Change court or time']) {
+    expect(screen.getByText('Awaiting confirmation')).toBeInTheDocument();
+    for (const name of ['Confirm score', 'Walkover', 'Reschedule']) {
       expect(button(name)).not.toBeInTheDocument();
     }
   });
@@ -275,7 +273,7 @@ describe('a tournament match', () => {
     show(tournament(), bracket, 1, '4');
 
     await screen.findByRole('heading', { level: 1 });
-    expect(screen.queryByRole('link', { name: 'Open the score' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'View score' })).not.toBeInTheDocument();
   });
 
   it('can be sent again when the screen cannot be read after sending', async () => {
@@ -315,7 +313,7 @@ describe('a tournament match', () => {
     Object.assign(bracket.rounds[0]!.matches[0]!, { canMove: true });
     show(tournament(), bracket, 5, '4');
 
-    const move = await screen.findByRole('button', { name: 'Change court or time' });
+    const move = await screen.findByRole('button', { name: 'Reschedule' });
     const send = screen.getByRole('button', { name: 'Send to Georgi' });
 
     expect(move.closest('form')).toBeNull();
@@ -325,9 +323,7 @@ describe('a tournament match', () => {
   it('says so for a match that is not in the draw', async () => {
     show(tournament(), fivePlayers(), 1, '999');
 
-    expect(
-      await screen.findByRole('heading', { name: "This match isn't available" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Match unavailable' })).toBeInTheDocument();
   });
 });
 
@@ -351,7 +347,7 @@ describe("an admin's actions on a match", () => {
       flag: 'canGiveWalkover',
       call: giveWalkover,
       run: async (user: UserEvent) => {
-        await user.click(await screen.findByRole('button', { name: 'Give a walkover' }));
+        await user.click(await screen.findByRole('button', { name: 'Walkover' }));
         await user.click(screen.getByRole('radio', { name: 'Georgi' }));
         await user.click(screen.getByRole('button', { name: 'Give walkover' }));
       },
@@ -360,7 +356,7 @@ describe("an admin's actions on a match", () => {
       flag: 'canMove',
       call: moveTournamentMatch,
       run: async (user: UserEvent) => {
-        await user.click(await screen.findByRole('button', { name: 'Change court or time' }));
+        await user.click(await screen.findByRole('button', { name: 'Reschedule' }));
         await user.click(screen.getByRole('button', { name: 'Save' }));
       },
     },
@@ -400,7 +396,7 @@ describe("an admin's actions on a match", () => {
     show(tournament(), allowed('canMove'), 1, '4');
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Change court or time' }));
+    await user.click(await screen.findByRole('button', { name: 'Reschedule' }));
     await user.clear(screen.getByRole('textbox', { name: 'Court' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -421,7 +417,7 @@ describe('a refused action', () => {
     show(tournament(), movable(), 1, '4');
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Change court or time' }));
+    await user.click(await screen.findByRole('button', { name: 'Reschedule' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     const said = await screen.findByText('That court is taken at that time.');
@@ -481,9 +477,9 @@ describe('the date of the draw', () => {
     vi.setSystemTime(new Date(today));
     show(tournament({ ...OPEN, canManage: true, startsOn }), EMPTY);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Make the draw' }));
+    await user.click(await screen.findByRole('button', { name: 'Make draw' }));
     const sheet = within(screen.getByRole('dialog'));
-    const submit = () => user.click(sheet.getByRole('button', { name: 'Make the draw' }));
+    const submit = () => user.click(sheet.getByRole('button', { name: 'Make draw' }));
     return { sheet, submit };
   }
 
@@ -513,7 +509,7 @@ describe('the date of the draw', () => {
 
     fireEvent.change(sheet.getByLabelText('Start date'), { target: { value: '' } });
 
-    expect(sheet.getByRole('button', { name: 'Make the draw' })).toBeDisabled();
+    expect(sheet.getByRole('button', { name: 'Make draw' })).toBeDisabled();
   });
 
   it('says what to change when the first match would be in the past', async () => {

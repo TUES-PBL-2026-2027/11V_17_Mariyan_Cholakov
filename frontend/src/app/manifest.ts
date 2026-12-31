@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { t } from '@/lib/messages';
 
 // A manifest cannot use the design tokens: this is the light --ground from globals.css.
-const GROUND = '#F7F3EB';
+const GROUND = '#F4F3EF';
 
 const icon = (file: string, size: number) => ({
   src: `/icons/${file}`,

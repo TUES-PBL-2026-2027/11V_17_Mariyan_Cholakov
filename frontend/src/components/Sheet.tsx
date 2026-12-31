@@ -41,7 +41,7 @@ export function Sheet({ isOpen, onClose, title, children }: SheetProps) {
         isPressOnBackdrop.current = isOnBackdrop(event);
       }}
       onClick={closeOnBackdropTap}
-      className="inset-0 mx-auto mt-auto mb-0 max-h-[88dvh] w-full max-w-column overflow-y-auto overscroll-contain rounded-t-sheet bg-sheet p-0 text-ink shadow-sheet backdrop:bg-scrim open:animate-sheet-up"
+      className="inset-0 mx-auto mt-auto mb-0 max-h-[88dvh] w-full max-w-column overflow-y-auto overscroll-contain rounded-t-sheet bg-sheet p-0 text-ink shadow-sheet backdrop:bg-scrim open:animate-sheet-up open:backdrop:animate-fade-in"
     >
       <div className="px-4 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+16px)]">
         <div

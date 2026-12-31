@@ -23,7 +23,6 @@ function AdminsOnly({ group }: { group: GroupDetails }) {
       header={t('pastResult.title')}
       backTo={playersPath(group.id)}
       title={t('pastResult.adminsOnlyTitle')}
-      text={t('pastResult.adminsOnlyText')}
       action={<Button href={playersPath(group.id)}>{t('pastResult.backToGroup')}</Button>}
     />
   );
@@ -32,11 +31,7 @@ function AdminsOnly({ group }: { group: GroupDetails }) {
 function Screen({ group, children }: { group: GroupDetails; children: ReactNode }) {
   return (
     <>
-      <Header
-        title={t('pastResult.title')}
-        sub={t('pastResult.sub')}
-        back={backTarget(playersPath(group.id))}
-      />
+      <Header title={t('pastResult.title')} back={backTarget(playersPath(group.id))} />
       <main className="flex flex-1 flex-col">{children}</main>
     </>
   );

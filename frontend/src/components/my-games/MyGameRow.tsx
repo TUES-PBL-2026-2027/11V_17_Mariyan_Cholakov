@@ -17,8 +17,8 @@ export function MyGameRow({ game, isUpcoming }: MyGameRowProps) {
     <ListRow
       href={myGameHref(game)}
       leading={
-        <span aria-hidden="true" className="block min-w-[3.875rem]">
-          <span className="block text-time tabular-nums">{time}</span>
+        <span aria-hidden="true" className="block min-w-[5.25rem] tabular-nums">
+          <span className="block text-time">{time}</span>
           <span className="mt-1 block text-[0.8125rem] text-ink-2">{day}</span>
         </span>
       }

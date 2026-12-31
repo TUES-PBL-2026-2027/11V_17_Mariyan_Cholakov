@@ -16,15 +16,15 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 async function stubShareSheet(page: Page) {
   await page.addInitScript(() => {
     navigator.share = async (data) => {
-      document.documentElement.dataset.shared = JSON.stringify(data);
+      sessionStorage.setItem('shared', JSON.stringify(data));
     };
   });
 }
 
 async function sharedBy(page: Page): Promise<Shared> {
-  const html = page.locator('html');
-  await expect(html).toHaveAttribute('data-shared');
-  return JSON.parse((await html.getAttribute('data-shared'))!) as Shared;
+  const read = () => page.evaluate(() => sessionStorage.getItem('shared'));
+  await expect.poll(read).not.toBeNull();
+  return JSON.parse((await read())!) as Shared;
 }
 
 async function removeShareSheet(page: Page) {
@@ -48,17 +48,19 @@ test('the author shares a link that shows a stranger the same game', async ({
   await logIn(page, author);
   await page.goto(`/games/${id}`);
 
-  await button(page, 'Share this game').click();
+  await button(page, 'Share').click();
   const { text, url } = await sharedBy(page);
+  // The link is on its way, so the author is back among the games.
+  await expect(page).toHaveURL(/\/games$/);
 
   const day = `${shortWeekday(dayOf(startsAt))} ${dateText(dayOf(startsAt))}`;
-  expect(text).toBe(`Singles on ${day} at ${timeText(startsAt)}, anyone 3.5?`);
+  expect(text).toBe(`Singles on ${day} at ${timeText(startsAt)}. Intermediate. Anyone?`);
   expect(url).toBe(`${baseURL}/g/${shareCode}`);
   const stranger = await (await browser.newContext()).newPage();
   await stranger.goto(url);
   const title = `${day} · ${timeText(startsAt)}`;
   await expect(stranger.getByRole('heading', { level: 1 })).toHaveText(title);
-  await expect(stranger.getByRole('link', { name: 'Join this game' })).toBeVisible();
+  await expect(stranger.getByRole('link', { name: 'Join game' })).toBeVisible();
   await stranger.context().close();
 });
 
@@ -87,10 +89,10 @@ test("the author's bar fits a narrow screen, with the link to copy by hand", asy
   await page.setViewportSize(NARROW);
   await logIn(page, author);
   await page.goto(`/games/${id}`);
-  await expect(button(page, 'Share this game')).toBeVisible();
+  await expect(button(page, 'Share')).toBeVisible();
   await expectNoOverflow(page);
 
-  await button(page, 'Share this game').click();
+  await button(page, 'Share').click();
 
   await expect(page.getByText(`${baseURL}/g/${shareCode}`)).toBeVisible();
   await expectNoOverflow(page);

@@ -14,11 +14,14 @@ interface RowProps {
 function Row({ match, entry, isNewestRated }: RowProps) {
   return (
     <li className="border-b border-line last:border-b-0">
-      <Link href={`/matches/${match.matchId}`} className="flex min-h-11 items-center gap-3 py-3">
+      <Link
+        href={`/matches/${match.matchId}`}
+        className="-mx-2 flex min-h-11 items-center gap-3 rounded-small px-2 py-3 transition-colors hover:bg-fill/60 active:bg-fill"
+      >
         <Result won={match.won} />
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5">
           <span className="min-w-0 flex-[1_1_8rem]">
-            <b className="block font-[650]">{chartDate(match.playedAt, new Date())}</b>
+            <b className="block font-[650] tabular-nums">{chartDate(match.playedAt, new Date())}</b>
             <span className="block text-secondary text-ink-2 tabular-nums">
               {scoreText(match.sets)}
             </span>

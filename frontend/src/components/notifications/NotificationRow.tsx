@@ -20,7 +20,7 @@ export function NotificationRow({ described, createdAt, isUnread, onOpen }: Noti
         href={href}
         onClick={onOpen}
         className={cx(
-          'grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-3 px-4 py-3.5',
+          'grid cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-3 px-4 py-3.5 transition-colors hover:bg-fill/60 active:bg-fill',
           isUnread && 'bg-card',
         )}
       >
@@ -32,13 +32,13 @@ export function NotificationRow({ described, createdAt, isUnread, onOpen }: Noti
         >
           <Icon name={icon} size="small" />
         </span>
-        <span className="block wrap-anywhere">
+        <span className="block min-w-0 wrap-anywhere">
           <span className="block text-secondary leading-[1.35]">
             {before}
             {name && <b className="font-bold">{name}</b>}
             {after}
           </span>
-          <span className="mt-0.5 block text-[0.8125rem] text-ink-2">
+          <span className="mt-0.5 block text-[0.8125rem] text-ink-2 tabular-nums">
             {agoText(createdAt, new Date())}
           </span>
         </span>

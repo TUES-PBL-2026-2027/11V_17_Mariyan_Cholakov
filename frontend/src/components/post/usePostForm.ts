@@ -5,10 +5,10 @@ import { firstDraft, toRequest, type Draft } from './draft';
 import { useGroupChoice } from './useGroupChoice';
 import { useSendGame } from './useSendGame';
 
-export function usePostForm(ntrp: number, askedGroupId: number | null) {
+export function usePostForm(askedGroupId: number | null) {
   // Taken once, so the times on offer do not change under the player's hand.
   const [now] = useState(() => new Date());
-  const [draft, setDraft] = useState(() => ({ ...firstDraft(ntrp, now), groupId: askedGroupId }));
+  const [draft, setDraft] = useState(() => ({ ...firstDraft(now), groupId: askedGroupId }));
   const groups = useGroupChoice(draft.groupId);
   const { send, setFailure, ...state } = useSendGame();
 

@@ -27,9 +27,9 @@ function Line({ row, isOwn }: { row: TableRow; isOwn: boolean }) {
   return (
     <tr className={cx('border-t border-line', isOwn && 'bg-board')}>
       <td className="py-2.5 pl-2 text-ink-2">{row.position}</td>
-      <th scope="row" className="w-full min-w-24 px-2 py-2.5 text-left font-[650]">
+      <th scope="row" className="w-full min-w-24 px-2 py-2.5 text-left font-[650] wrap-anywhere">
         <span className="flex flex-wrap items-center gap-x-1.5">
-          {row.displayName}
+          <span className="min-w-0">{row.displayName}</span>
           {isOwn && <YouTag />}
         </span>
       </th>

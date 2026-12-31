@@ -15,6 +15,8 @@ interface HeaderProps {
   /** Takes the place of the logo on a screen that has no way back. */
   leading?: ReactNode;
   actions?: ReactNode;
+  /** For a screen whose content runs on from the title, with no line between. */
+  isBare?: boolean;
   /** Tabs, a segmented control or a scoreboard, flush with the bottom edge. */
   children?: ReactNode;
   /** A progress bar between the top bar and the title. */
@@ -27,7 +29,7 @@ function Bar({ back, leading, actions }: Pick<HeaderProps, 'back' | 'leading' | 
   const logo = leading ?? <Logo className="ml-2 h-6 w-auto" />;
   return (
     // At a large text size on a narrow screen the actions move to a line of their own.
-    <div className="-mr-1.5 -ml-2 flex min-h-14 flex-wrap items-center gap-1 pt-2">
+    <div className="-mr-1.5 -ml-2 flex min-h-12 flex-wrap items-center gap-1 pt-1.5">
       {back ? <BackButton href={back.href} /> : logo}
       <div className="ml-auto flex items-center gap-1">{actions}</div>
     </div>
@@ -53,27 +55,30 @@ function Title({ title, eyebrow, sub, titleRef }: TitleProps) {
 }
 
 export function Header(props: HeaderProps) {
-  const { portrait, children, progress } = props;
+  const { portrait, children, progress, isBare } = props;
   return (
     <header
       className={cx(
-        'border-b border-line bg-header px-4 pt-[env(safe-area-inset-top)]',
-        !children && 'pb-5',
+        'bg-header px-4 pt-[calc(env(safe-area-inset-top)+10px)]',
+        !isBare && 'border-b border-line',
+        !children && 'pb-3.5',
       )}
     >
       <Bar {...props} />
       {progress}
       {portrait ? (
-        <div className="mt-1 flex flex-wrap items-center gap-x-3.5 gap-y-2">
+        <div className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-2">
           {portrait}
           <div className="min-w-0 flex-[1_1_9rem]">
             <Title {...props} />
           </div>
         </div>
       ) : (
-        <Title {...props} />
+        <div className="mt-3">
+          <Title {...props} />
+        </div>
       )}
-      {children && <div className="mt-4">{children}</div>}
+      {children && <div className="mt-3">{children}</div>}
     </header>
   );
 }

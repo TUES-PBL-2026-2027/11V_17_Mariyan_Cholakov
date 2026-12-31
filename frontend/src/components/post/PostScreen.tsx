@@ -10,8 +10,10 @@ import { toId } from '@/lib/route-id';
 import { ClubField } from './ClubField';
 import { FormatField } from './FormatField';
 import { GroupField } from './GroupField';
-import { LevelRangeField } from './LevelRangeField';
+import { LevelRangeField } from '@/components/level-range/LevelRangeField';
 import { NoteField } from './NoteField';
+import { SECTION } from './sections';
+import { useClubs } from './useClubs';
 import { usePostForm } from './usePostForm';
 import { WhenField } from './WhenField';
 
@@ -20,28 +22,40 @@ type FieldsProps = Pick<Form, 'now' | 'draft' | 'groups' | 'edit' | 'failure'>;
 
 function Fields({ now, draft, groups, edit, failure }: FieldsProps) {
   const { fieldErrors } = failure;
+  const clubs = useClubs();
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-[22px] px-4 pt-[22px] pb-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] divide-y divide-line pb-2">
       <FormatField value={draft.format} onChange={(format) => edit({ format })} />
       <WhenField now={now} draft={draft} edit={edit} error={fieldErrors.startsAt} />
-      <ClubField
-        value={draft.clubId}
-        onChange={(clubId) => edit({ clubId })}
-        error={fieldErrors.clubId}
-      />
-      <LevelRangeField levels={draft.levels} onChange={(levels) => edit({ levels })} />
+      <div className={SECTION}>
+        <ClubField
+          clubs={clubs}
+          value={draft.clubId}
+          onChange={(clubId) => edit({ clubId })}
+          error={fieldErrors.clubId}
+        />
+      </div>
+      <div className={SECTION}>
+        <LevelRangeField levels={draft.levels} onChange={(levels) => edit({ levels })} />
+      </div>
       <GroupField
         groups={groups}
         onChange={(groupId) => edit({ groupId })}
         error={fieldErrors.groupId}
       />
-      <NoteField value={draft.note} onChange={(note) => edit({ note })} error={fieldErrors.note} />
+      <div className={SECTION}>
+        <NoteField
+          value={draft.note}
+          onChange={(note) => edit({ note })}
+          error={fieldErrors.note}
+        />
+      </div>
     </div>
   );
 }
 
-function PostForm({ ntrp, groupId }: { ntrp: number; groupId: number | null }) {
-  const { formRef, onSubmit, isPending, ...fields } = usePostForm(ntrp, groupId);
+function PostForm({ groupId }: { groupId: number | null }) {
+  const { formRef, onSubmit, isPending, ...fields } = usePostForm(groupId);
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-1 flex-col">
       <Fields {...fields} />
@@ -62,7 +76,7 @@ export function PostScreen() {
       />
       <main className="flex flex-1 flex-col">
         {/* The gate above lets nobody in without a profile; this tells the compiler. */}
-        {profile && <PostForm ntrp={profile.ntrp} groupId={groupId} />}
+        {profile && <PostForm groupId={groupId} />}
       </main>
     </>
   );

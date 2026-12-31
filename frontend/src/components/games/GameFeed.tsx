@@ -14,6 +14,8 @@ interface GameFeedProps {
   toRequest: (now: Date) => FeedFilter;
   /** Takes the list's place when there is no game to show. */
   empty: ReactNode;
+  /** Games shown elsewhere on the screen, so left out here. */
+  hidden?: number[];
 }
 
 /** The moment the list counts its days from. It moves on only once that day is over. */
@@ -34,7 +36,7 @@ export function GameFeed(props: GameFeedProps) {
   return <DayFeed key={dayOf(now)} now={now} {...props} />;
 }
 
-function DayFeed({ now, toRequest, empty }: GameFeedProps & { now: Date }) {
+function DayFeed({ now, toRequest, empty, hidden = [] }: GameFeedProps & { now: Date }) {
   const [request] = useState(() => toRequest(now));
   const feed = useFeed(request);
   if (!feed.items) {
@@ -45,11 +47,13 @@ function DayFeed({ now, toRequest, empty }: GameFeedProps & { now: Date }) {
       </div>
     );
   }
-  if (feed.items.length === 0 && !feed.hasNext) return empty;
+  const games = feed.items.filter((game) => !hidden.includes(game.id));
+  // With nothing but what is shown above, there is nothing to say.
+  if (games.length === 0 && !feed.hasNext) return feed.items.length === 0 ? empty : null;
   return (
     <>
-      <DayList games={feed.items} now={now} onJoined={feed.markJoined} onGone={feed.reread} />
-      <MoreItems {...feed} moreLabel={t('games.more')} endText={t('games.end')} />
+      <DayList games={games} now={now} onJoined={feed.markJoined} onGone={feed.reread} />
+      <MoreItems {...feed} moreLabel={t('games.more')} />
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { stateText } from '@/components/share/share-text';
-import { levelText } from '@/components/games/game-text';
+import { levelRange } from '@/components/games/game-text';
 import type { PublicGame } from '@/lib/api';
 import type { ShareState } from '@/lib/share-state';
 import { CARD_COLORS } from './card-colors';
@@ -11,7 +11,7 @@ const tag = {
   fontSize: 26,
   fontWeight: 700,
   background: CARD_COLORS.white,
-  color: CARD_COLORS.green,
+  color: CARD_COLORS.ink,
   padding: '10px 18px',
   borderRadius: 14,
 } as const;
@@ -30,8 +30,8 @@ const plate = {
   display: 'flex',
   fontSize: 40,
   fontWeight: 800,
-  background: CARD_COLORS.peach,
-  color: CARD_COLORS.ink,
+  background: CARD_COLORS.clay,
+  color: CARD_COLORS.white,
   padding: '12px 28px',
   borderRadius: 16,
 } as const;
@@ -82,7 +82,7 @@ export function CardFooter({ game, state }: { game: PublicGame; state: ShareStat
         minHeight: SPOT_SIZE + 4,
       }}
     >
-      <div style={tag}>{levelText(game.levelMin, game.levelMax)}</div>
+      <div style={tag}>{levelRange(game.levelMin, game.levelMax)}</div>
       <Availability game={game} state={state} />
     </div>
   );

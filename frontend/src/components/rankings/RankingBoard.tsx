@@ -8,12 +8,12 @@ import { ApiError, NOT_FOUND_STATUS, type RankingEntry, type RankingQuery } from
 import { cx } from '@/lib/class-names';
 import { PROVISIONAL_MATCHES } from '@/lib/limits';
 import { t } from '@/lib/messages';
-import { RankingRow } from './RankingRow';
+import { PodiumItem, RankingRow } from './RankingRow';
 import { useRanking } from './useRanking';
 
-// Just above the tab bar and its hairline.
+// Just above the tab bar and its hairline. It only fades in, as rising would show it behind the bar.
 const PINNED =
-  'sticky bottom-[calc(var(--tab-bar-height)+1px+env(safe-area-inset-bottom))] border-t bg-ground';
+  'sticky animate-fade-in bottom-[calc(var(--tab-bar-height)+var(--tab-bar-gap)+1px)] border-t bg-card shadow-[0_-4px_16px_rgb(15_17_16/0.06)]';
 
 interface RankingBoardProps {
   scope: RankingQuery['scope'];
@@ -51,7 +51,7 @@ function OwnLine({ me, entries, isMember, isPinned }: OwnLineProps) {
     <div className={cx('border-line', isPinned ? PINNED : 'mt-4 border-y')}>
       <p className="sr-only">{t('ranking.yourPlace')}</p>
       <ul>
-        <RankingRow entry={me} isOwn />
+        <RankingRow entry={me} isOwn isPinned />
       </ul>
     </div>
   );
@@ -63,6 +63,15 @@ function useReportMissing(error: unknown, onMissing: () => void) {
   useEffect(() => {
     if (error instanceof ApiError && error.status === NOT_FOUND_STATUS) report();
   }, [error]);
+}
+
+function hasPodium(entries: RankingEntry[]): boolean {
+  return (
+    entries.length >= 3 &&
+    entries[0]?.position === 1 &&
+    entries[1]?.position === 2 &&
+    entries[2]?.position === 3
+  );
 }
 
 export function RankingBoard(props: RankingBoardProps) {
@@ -79,15 +88,35 @@ export function RankingBoard(props: RankingBoardProps) {
     );
   }
   if (list.items.length === 0 && !list.me && !list.hasNext) return <NobodyRanked />;
+  const showPodium = hasPodium(list.items);
+  const podium = showPodium ? list.items.slice(0, 3) : [];
+  const rest = showPodium ? list.items.slice(3) : list.items;
   return (
     <>
-      <ol>
-        {list.items.map((entry) => (
-          <RankingRow key={entry.userId} entry={entry} isOwn={entry.userId === myId} />
+      <ol
+        data-cascade
+        className={cx(
+          'mx-4',
+          showPodium
+            ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)_minmax(0,1fr)] items-end gap-x-2'
+            : 'border-t border-line',
+        )}
+      >
+        {podium.map((entry) => (
+          <PodiumItem key={entry.userId} entry={entry} isOwn={entry.userId === myId} />
+        ))}
+        {rest.map((entry, index) => (
+          <RankingRow
+            key={entry.userId}
+            entry={entry}
+            isOwn={entry.userId === myId}
+            inGrid={showPodium}
+            isFirstInCard={index === 0}
+          />
         ))}
       </ol>
       <OwnLine me={list.me} entries={list.items} isMember={isMember} isPinned={isPinned} />
-      <MoreItems {...list} moreLabel={t('ranking.more')} endText={t('ranking.end')} />
+      <MoreItems {...list} moreLabel={t('ranking.more')} />
     </>
   );
 }

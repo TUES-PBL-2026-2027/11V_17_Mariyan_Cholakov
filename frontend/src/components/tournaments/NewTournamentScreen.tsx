@@ -70,6 +70,7 @@ function Form({ groupId }: { groupId: number }) {
     <form ref={formRef} onSubmit={submit} noValidate className="flex flex-1 flex-col">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-[22px] px-4 pt-[22px] pb-6">
         <TextField
+          name="name"
           label={t('tournaments.name')}
           error={failure.fieldErrors.name}
           maxLength={TOURNAMENT_NAME_MAX_LENGTH}
@@ -85,8 +86,10 @@ function Form({ groupId }: { groupId: number }) {
         />
         <TextField
           type="date"
+          name="startsOn"
           label={t('tournaments.startsOn')}
           error={failure.fieldErrors.startsOn}
+          autoComplete="off"
           {...dayRange()}
           value={draft.startsOn}
           onChange={(event) => edit({ startsOn: event.target.value })}
@@ -105,7 +108,6 @@ function ForRole({ group }: { group: GroupDetails }) {
         header={t('tournaments.new')}
         backTo={back}
         title={t('tournaments.adminsOnlyTitle')}
-        text={t('tournaments.adminsOnlyText')}
         action={<Button href={back}>{t('tournaments.backToGroup')}</Button>}
       />
     );

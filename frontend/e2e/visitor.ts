@@ -30,7 +30,7 @@ export async function fillRegistration(page: Page) {
 export async function finishOnboarding(page: Page) {
   await page.getByRole('radio', { name: DISTRICT }).check();
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('radio', { name: /Club player/ }).check();
+  await page.getByRole('radio', { name: /Intermediate/ }).check();
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Year of birth').selectOption('1990');
   await page.getByRole('button', { name: 'Finish' }).click();

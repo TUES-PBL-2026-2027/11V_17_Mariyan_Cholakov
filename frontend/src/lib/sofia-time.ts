@@ -23,6 +23,7 @@ const WALL_CLOCK = new Intl.DateTimeFormat('en-GB', {
 const WEEKDAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long' });
 const SHORT_WEEKDAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short' });
 const DATE = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+const MONTH = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' });
 
 function wallClock(instant: Date) {
   const parts = WALL_CLOCK.formatToParts(instant);
@@ -102,6 +103,11 @@ export function pastDateText(instant: string, now: Date): string {
   const year = day.slice(0, YEAR_LENGTH_IN_TEXT);
   if (dayOf(now).startsWith(year)) return dateText(day);
   return t('days.withYear', { date: dateText(day), year });
+}
+
+/** A month is written as "2026-11". */
+export function monthText(month: string): string {
+  return MONTH.format(utcMidnight(`${month}-01`));
 }
 
 export function shortWeekday(day: string): string {

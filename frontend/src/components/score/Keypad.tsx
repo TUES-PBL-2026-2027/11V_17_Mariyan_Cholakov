@@ -17,7 +17,10 @@ function CellLabel({ id, name, number }: { id: string; name: string; number: num
       <p id={id} aria-live="polite" className="sr-only">
         {t('score.keypad', { name, number })}
       </p>
-      <p aria-hidden="true" className="flex gap-1 text-secondary font-[650] whitespace-nowrap">
+      <p
+        aria-hidden="true"
+        className="flex justify-center gap-1 text-secondary font-semibold whitespace-nowrap text-ink-2"
+      >
         <span className="min-w-0 truncate @max-[14em]:whitespace-normal">{name}</span>
         <span>{t('score.keypadSet', { number })}</span>
       </p>
@@ -41,7 +44,7 @@ export function Keypad({ name, number, onDigit }: KeypadProps) {
             key={digit}
             type="button"
             onClick={() => onDigit(digit)}
-            className="min-h-14 scroll-mb-28 touch-manipulation rounded-large bg-control text-[min(1.5rem,32px)] font-bold tabular-nums ring-1 ring-line-strong ring-inset active:bg-tint"
+            className="min-h-14 cursor-pointer scroll-mb-28 touch-manipulation rounded-large bg-control text-[min(1.5rem,32px)] font-semibold tabular-nums shadow-[0_1px_2px_rgb(15_17_16/0.14)] transition-colors hover:bg-fill active:bg-fill"
           >
             {digit}
           </button>

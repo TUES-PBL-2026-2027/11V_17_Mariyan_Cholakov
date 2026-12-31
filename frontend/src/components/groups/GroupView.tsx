@@ -26,7 +26,7 @@ function GroupHeader({ state, tab, onTab }: HeaderProps) {
   return (
     <Header
       title={group.name}
-      sub={<span className="wrap-anywhere">{summary}</span>}
+      sub={<span className="wrap-anywhere tabular-nums">{summary}</span>}
       back={backTarget('/groups')}
     >
       <Tabs

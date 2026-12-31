@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Button } from '@/components/Button';
 import { useAccount } from '@/components/account/AccountContext';
 import { FactsSkeleton } from '@/components/FactsSkeleton';
-import { Hint } from '@/components/Hint';
 import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
 import type { Member } from '@/lib/api';
@@ -50,11 +49,6 @@ function Members({ state }: { state: GroupState }) {
           <MemberList members={members} myId={myId} onChoose={isAdmin ? choose : undefined} />
         )}
       </div>
-      {members && isAdmin && (
-        <div className="px-4 pt-3">
-          <Hint>{t('members.hint')}</Hint>
-        </div>
-      )}
       {chosen && <MemberSheet chosen={chosen} state={state} myId={myId} onClose={close} />}
     </>
   );

@@ -36,6 +36,7 @@ export function PointsField({
         hint={result}
         errorElsewhere={isInError ? SCORE_ERROR_ID : undefined}
         inputMode="numeric"
+        name={place}
         autoComplete="off"
         value={value}
         data-place={place}

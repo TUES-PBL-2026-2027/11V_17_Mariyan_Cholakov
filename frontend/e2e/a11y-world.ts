@@ -174,7 +174,7 @@ function onboardingScreens({ fresh }: World): Screen[] {
   };
   const toYear = async (page: Page) => {
     await toLevel(page);
-    await page.getByRole('radio', { name: /Club player/ }).check();
+    await page.getByRole('radio', { name: /Intermediate/ }).check();
     await step(page);
   };
   return [
@@ -202,6 +202,7 @@ function gameScreens({ me, other, score, game, loner, doubles }: World): Screen[
     { name: 'games, nothing matches', path: '/games?levelMin=5&levelMax=5', as: loner },
     { name: 'post a game', path: '/games/new', as },
     { name: 'post a game, clubs', path: '/games/new', as, open: sheet(/^Club/) },
+    { name: 'post a game, times', path: '/games/new', as, open: sheet(/^Start/) },
     { name: 'post a game refused', path: '/games/new', as, open: press('Post game') },
     { name: 'own game', path: `/games/${game.mine}`, as },
     { name: 'own game, cancel', path: `/games/${game.mine}`, as, open: sheet('Cancel game') },
@@ -216,7 +217,7 @@ function gameScreens({ me, other, score, game, loner, doubles }: World): Screen[
       as,
       open: async (page) => {
         await keys('6446')(page);
-        await press(/match tiebreak/i)(page);
+        await page.locator('label', { hasText: 'Match tiebreak' }).click();
       },
     },
     { name: 'enter score refused', path: entry, as, open: press(/^Send/) },
@@ -276,7 +277,7 @@ function tournamentScreens({ cup }: World): Screen[] {
       name: 'tournament draw sheet',
       path: `/tournaments/${open.id}`,
       as: admin,
-      open: sheet('Make the draw'),
+      open: sheet('Make draw'),
     },
     {
       name: 'tournament delete sheet',
@@ -290,12 +291,12 @@ function tournamentScreens({ cup }: World): Screen[] {
     { name: 'round robin', path: `/tournaments/${league.id}`, as: league.players[0]! },
     { name: 'tournament match', path: match, as: drawn },
     { name: 'tournament match, enter score', path: match, as: knockout.players[3]! },
-    { name: 'tournament walkover sheet', path: match, as: drawn, open: sheet('Give a walkover') },
+    { name: 'tournament walkover sheet', path: match, as: drawn, open: sheet('Walkover') },
     {
       name: 'tournament move sheet',
       path: match,
       as: drawn,
-      open: sheet('Change court or time'),
+      open: sheet('Reschedule'),
     },
   ];
 }

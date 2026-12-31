@@ -35,6 +35,8 @@ function EmailForm({ email }: { email: string }) {
         type="email"
         inputMode="email"
         autoComplete="email"
+        spellCheck={false}
+        autoCapitalize="none"
         enterKeyHint="next"
         defaultValue={email}
         error={fieldErrors.email}
@@ -61,11 +63,6 @@ export function LoginForm() {
   useEffect(() => newAccount.forget, []);
   return (
     <>
-      <SwitchLine
-        text={t('auth.login.switch')}
-        linkText={t('auth.login.switchLink')}
-        href={withNext('/register', next)}
-      />
       {readyEmail !== null && (
         <p role="status" className="mb-4 text-secondary font-semibold">
           {t('auth.login.ready')}
@@ -73,6 +70,11 @@ export function LoginForm() {
       )}
       <GoogleSection />
       <EmailForm email={readyEmail ?? ''} />
+      <SwitchLine
+        text={t('auth.login.switch')}
+        linkText={t('auth.login.switchLink')}
+        href={withNext('/register', next)}
+      />
     </>
   );
 }

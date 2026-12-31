@@ -39,15 +39,15 @@ test('a level filter hides other levels and survives a reload', async ({ page, b
   await findRow(page, beginners);
 
   await page.getByRole('button', { name: 'Level' }).click();
-  await page.getByRole('dialog').getByLabel('From').selectOption('3.5');
-  await page.getByRole('dialog').getByLabel('To').selectOption('4.5');
+  await page.getByRole('dialog').getByLabel('Lowest level').fill('3.5');
+  await page.getByRole('dialog').getByLabel('Highest level').fill('4.5');
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page).toHaveURL('/games?levelMin=3.5&levelMax=4.5');
   await page.reload();
 
   await findRow(page, solid);
   await expect(rowOf(page, beginners)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Level: 3.5–4.5' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Level: Intermediate to Advanced' })).toBeVisible();
 });
 
 test('the games and the filter sheets do not overflow sideways at 320px', async ({

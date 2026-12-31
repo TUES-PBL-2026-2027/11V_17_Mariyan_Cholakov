@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 
-/** `manual` is for a device that can neither share nor copy, where the link is shown instead. */
-export type ShareOutcome = 'idle' | 'copied' | 'manual';
+/** `shared` went through the phone's share sheet. `manual` is for a device that can neither share nor copy, where the link is shown instead. */
+export type ShareOutcome = 'idle' | 'shared' | 'copied' | 'manual';
 
 interface SharedLink {
   text: string;
@@ -26,7 +26,7 @@ async function shareOrCopy(link: SharedLink): Promise<ShareOutcome> {
   if (!navigator.share) return copyLink(link.url);
   try {
     await navigator.share(link);
-    return 'idle';
+    return 'shared';
   } catch (error) {
     // Any other failure still leaves the player wanting the link, so it is copied instead.
     return isClosedByPlayer(error) ? 'idle' : copyLink(link.url);
@@ -46,8 +46,10 @@ export function useShareLink() {
     isBusy.current = true;
     // Emptied first, so that the same answer is read out again.
     setShared({ outcome: 'idle', url });
-    setShared({ outcome: await send(), url });
+    const outcome = await send();
+    setShared({ outcome, url });
     isBusy.current = false;
+    return outcome;
   };
   const share = (link: SharedLink) => deliver(link.url, () => shareOrCopy(link));
   const copy = (url: string) => deliver(url, () => copyLink(url));

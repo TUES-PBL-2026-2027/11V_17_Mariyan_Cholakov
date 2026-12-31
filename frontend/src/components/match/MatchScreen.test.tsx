@@ -69,7 +69,7 @@ function show(shown: MatchDetails, viewer = SENDER, id = '9') {
   );
 }
 
-const WHEN = 'Thu 24 Dec at 18:00';
+const WHEN = 'Thu 24 Dec · 18:00';
 
 describe('MatchScreen', () => {
   it('shows the board, the date and the club, and who won', async () => {
@@ -89,44 +89,29 @@ describe('MatchScreen', () => {
   });
 
   it.each<[string, Partial<MatchDetails>, number, string]>([
-    ['its sender', {}, SENDER, `Sent to Stefan for an answer. Without one, it counts on ${WHEN}.`],
-    [
-      'a member of the group',
-      {},
-      8,
-      `Waiting for Stefan to answer. If they don't, it counts on ${WHEN}.`,
-    ],
-    [
-      'a confirmed one, to who did not play',
-      { status: 'CONFIRMED' },
-      8,
-      'Confirmed. It counts toward ratings.',
-    ],
+    ['its sender', {}, SENDER, `Sent to Stefan · auto-confirms ${WHEN}`],
+    ['a member of the group', {}, 8, `Waiting for Stefan · auto-confirms ${WHEN}`],
+    ['a confirmed one, to who did not play', { status: 'CONFIRMED' }, 8, 'Confirmed · rated'],
     [
       'confirmed doubles',
       { status: 'CONFIRMED', format: 'DOUBLES' },
       SENDER,
-      "Doubles don't change ratings.",
+      'Confirmed · unrated',
     ],
-    [
-      'a settled one',
-      { status: 'RESOLVED' },
-      SENDER,
-      'A dispute was settled. This is the score that counts.',
-    ],
-    ['a voided one', { status: 'VOIDED' }, SENDER, "This match doesn't count."],
+    ['a settled one', { status: 'RESOLVED' }, SENDER, 'Settled'],
+    ['a voided one', { status: 'VOIDED' }, SENDER, 'Not counted'],
   ])('says where the score stands to %s', async (_, more, viewer, text) => {
     show(match(more), viewer);
 
-    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect((await screen.findAllByText(text)).length).toBeGreaterThanOrEqual(1);
   });
 
   // A group admin added it, so only the side that lost is asked.
   it.each<[string, 1 | 2, number, string]>([
-    ['its winner', 1, SENDER, 'Waiting for Stefan to answer.'],
-    ['the winner on the second side', 2, OPPONENT, 'Waiting for Ana to answer.'],
-    ['a member of the group', 1, 8, 'Waiting for Stefan to answer.'],
-    ['the admin', 1, 7, 'Sent to Stefan for an answer.'],
+    ['its winner', 1, SENDER, 'Waiting for Stefan'],
+    ['the winner on the second side', 2, OPPONENT, 'Waiting for Ana'],
+    ['a member of the group', 1, 8, 'Waiting for Stefan'],
+    ['the admin', 1, 7, 'Sent to Stefan'],
   ])('says who is asked about an added result to %s', async (_, winnerSide, viewer, text) => {
     show(match({ enteredBy: 7, winnerSide }), viewer);
 
@@ -145,8 +130,9 @@ describe('MatchScreen', () => {
     show(match(), OPPONENT);
 
     expect(await screen.findByText('Ana wins', { exact: false })).toHaveTextContent('Ana wins 1–0');
-    const names = screen.getAllByRole('rowheader').map((one) => one.textContent);
-    expect(names).toEqual(['You', 'Ana']);
+    const [upper, lower] = screen.getAllByRole('rowheader');
+    expect(upper).toHaveAccessibleName('You');
+    expect(lower).toHaveAccessibleName('Ana');
   });
 
   it.each(['9', 'abc'])('knows no match "%s" of other players', async (id) => {
@@ -159,7 +145,7 @@ describe('MatchScreen', () => {
       </PlayerProvider>,
     );
 
-    expect(await screen.findByText("This match isn't available")).toBeInTheDocument();
+    expect(await screen.findByText('Match unavailable')).toBeInTheDocument();
   });
 
   it('can load again after a failure', async () => {
@@ -194,7 +180,7 @@ describe('a tournament match', () => {
       '/tournaments/8',
     );
     expect(getMatchTournament).toHaveBeenCalledWith(9);
-    expect(screen.queryByRole('link', { name: 'Post a rematch' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Rematch' })).not.toBeInTheDocument();
   });
 
   it('has no link without an answer', async () => {
@@ -203,7 +189,7 @@ describe('a tournament match', () => {
 
     expect(await screen.findByRole('table')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /tournament|Winter Cup/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Post a rematch' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Rematch' })).not.toBeInTheDocument();
   });
 });
 

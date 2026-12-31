@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 test.use({ serviceWorkers: 'allow' });
 
 const THEMES = [
-  { theme: 'light', ground: 'rgb(247, 243, 235)', themeColor: '#f7f3eb' },
-  { theme: 'dark', ground: 'rgb(21, 19, 15)', themeColor: '#1d1b17' },
+  { theme: 'light', ground: 'rgb(244, 243, 239)', themeColor: '#f4f3ef' },
+  { theme: 'dark', ground: 'rgb(11, 12, 11)', themeColor: '#0b0c0b' },
 ];
 
 /** Every address the worker has stored. */

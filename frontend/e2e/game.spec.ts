@@ -31,13 +31,27 @@ test('a player joins from the game page, leaves, and the feed follows', async ({
 
   await openFromFeed(page, id);
   await button(page, 'Leave').click();
-  await expect(dialog(page).getByText('Your place opens up for someone else.')).toBeVisible();
+  await expect(dialog(page).getByText('Your spot opens up.')).toBeVisible();
   await dialog(page).getByRole('button', { name: 'Leave game' }).click();
   await expect(button(page, 'Join doubles')).toBeFocused();
   await page.getByRole('button', { name: 'Back' }).click();
 
   await expect(page).toHaveURL(FILTERED);
   await expect((await findRow(page, id)).getByRole('button', { name: /^Join/ })).toBeVisible();
+});
+
+test('a game cancelled by its author is marked so among the games', async ({ page, baseURL }) => {
+  const { author } = await postGame(baseURL!);
+  await logIn(page, author);
+  const own = page.getByRole('region', { name: 'Hosting' });
+  await own.getByRole('link').click();
+  await button(page, 'Cancel game').click();
+  await dialog(page).getByRole('button', { name: 'Cancel game' }).click();
+  await expect(page.getByText('Cancelled', { exact: true })).toBeFocused();
+
+  await page.getByRole('button', { name: 'Back' }).click();
+
+  await expect(own.getByRole('listitem').getByText('Cancelled', { exact: true })).toBeVisible();
 });
 
 test('the author cancels, and another player sees the game cancelled', async ({
@@ -49,9 +63,9 @@ test('the author cancels, and another player sees the game cancelled', async ({
   await logIn(page, author);
   await page.goto(`/games/${id}`);
   await button(page, 'Cancel game').click();
-  await expect(dialog(page).getByRole('button', { name: 'Keep the game' })).toBeVisible();
+  await expect(dialog(page).getByRole('button', { name: 'Keep' })).toBeVisible();
   await dialog(page).getByRole('button', { name: 'Cancel game' }).click();
-  await expect(page.getByText('Nobody can join a cancelled game.')).toBeFocused();
+  await expect(page.getByText('Cancelled', { exact: true })).toBeFocused();
 
   const context = await browser.newContext({ baseURL });
   await logIn(await context.newPage(), await createUser(baseURL!, { district: DISTRICT }));
@@ -59,7 +73,7 @@ test('the author cancels, and another player sees the game cancelled', async ({
   const other = await context.newPage();
   await other.goto(`/games/${id}`);
 
-  await expect(other.getByText('This game was cancelled.')).toBeVisible();
+  await expect(other.getByText('Cancelled', { exact: true })).toBeVisible();
   await expect(other.getByRole('button', { name: /Join/ })).toHaveCount(0);
   // Opened from its address, so there is nothing of the app's to go back to.
   await expect(other.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/games');

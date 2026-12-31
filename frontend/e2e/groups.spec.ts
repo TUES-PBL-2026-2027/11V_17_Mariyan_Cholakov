@@ -49,7 +49,7 @@ test('a new group is shown with its invite, and is in the list', async ({ page, 
   await page.getByRole('button', { name: 'Create group' }).click();
 
   await expect(page).toHaveURL(/\/groups\/\d+\/invite$/);
-  await expect(page.getByText('Group created. You are the admin.')).toBeVisible();
+  await expect(page.getByText('Group created.')).toBeVisible();
   await expect(page.getByText(/localhost:\d+\/j\/[A-Za-z0-9]+/)).toBeVisible();
   await page.reload();
   await expect(page.getByText('1 player', { exact: true })).toBeVisible();
@@ -116,7 +116,7 @@ test('a group of others and an unknown code are not found', async ({ page, baseU
   const group = await makeGroup(baseURL!);
   await logIn(page, await createUser(baseURL!));
   await page.goto(`/groups/${group.id}`);
-  await expect(page.getByRole('heading', { name: "This group isn't available" })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Group unavailable' })).toBeVisible();
 
   const response = await page.goto('/j/unknown0000');
 
@@ -286,7 +286,7 @@ test('a new group has nobody on its leaderboard yet', async ({ page, baseURL }) 
 
   await page.goto(group.path);
 
-  await expect(page.getByRole('heading', { name: 'Nobody is ranked yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No rankings yet' })).toBeVisible();
 });
 
 /** A leaderboard that no test can play its way to, with one long name and the player far down. */
@@ -304,11 +304,11 @@ test('a game posted in a group is under Games, and Back returns to that tab', as
   const group = await makePair(baseURL!);
   await logIn(page, group.member);
   await page.goto(group.path);
-  await page.getByRole('link', { name: 'Post a game in this group' }).click();
-  await expect(page.getByRole('combobox', { name: /^Group/ })).toHaveValue(String(group.id));
+  await page.getByRole('link', { name: 'Post group game' }).click();
+  await expect(page.getByRole('button', { name: 'Group E2E pair' })).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page).toHaveURL(group.path);
-  await page.getByRole('link', { name: 'Post a game in this group' }).click();
+  await page.getByRole('link', { name: 'Post group game' }).click();
   await pickClub(page);
   await page.getByRole('button', { name: 'Post game' }).click();
   await expect(page).toHaveURL(/\/games\/\d+$/);

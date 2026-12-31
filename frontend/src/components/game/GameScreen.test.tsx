@@ -121,7 +121,7 @@ const dialog = () => screen.getByRole('dialog');
 
 describe('GameScreen', () => {
   it.each<[string, Partial<GameDetails>, string]>([
-    ['the player can join', {}, 'Join this game'],
+    ['the player can join', {}, 'Join game'],
     ['the player is in', JOINED, 'Leave'],
     ['the player is the author', MINE, 'Cancel game'],
   ])('offers what fits when %s', async (_, more, name) => {
@@ -140,9 +140,9 @@ describe('GameScreen', () => {
   });
 
   it.each<[string, Partial<GameDetails>, string]>([
-    ['full', { status: 'FULL' }, 'This game is full.'],
-    ['cancelled', { status: 'CANCELLED' }, 'Nobody can join a cancelled game.'],
-    ['started', { ...JOINED, startsAt: inHours(-1) }, 'This game has already started.'],
+    ['full', { status: 'FULL' }, 'Full'],
+    ['cancelled', { status: 'CANCELLED' }, 'Cancelled'],
+    ['started', { ...JOINED, startsAt: inHours(-1) }, 'Already started'],
   ])('has no button when the game is %s', async (_, more, sentence) => {
     renderGame(game(more));
     await loaded();
@@ -161,7 +161,7 @@ describe('GameScreen', () => {
     await userEvent.dblClick(within(dialog()).getByRole('button', { name: 'Leave game' }));
 
     expect(leaveGame).toHaveBeenCalledExactlyOnceWith(5);
-    expect(button('Join this game')).toHaveFocus();
+    expect(button('Join game')).toHaveFocus();
     expect(screen.getByText('You left the game.')).toBeInTheDocument();
   });
 
@@ -175,7 +175,8 @@ describe('GameScreen', () => {
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Cancel game' }));
 
     expect(cancelGame).toHaveBeenCalledExactlyOnceWith(5);
-    expect(screen.getByText('The game was cancelled.')).toBeInTheDocument();
+    expect(screen.getByText('Game cancelled.')).toBeInTheDocument();
+    expect(screen.getByText('Cancelled')).toHaveFocus();
   });
 
   it('says why a cancel was refused and shows the game as it now is', async () => {
@@ -191,7 +192,7 @@ describe('GameScreen', () => {
     expect(within(dialog()).getByRole('alert')).toHaveTextContent(`${detail}.`);
     expect(within(dialog()).queryByRole('button', { name: 'Cancel game' })).not.toBeInTheDocument();
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Close' }));
-    expect(screen.getByText(`${detail}.`, { selector: '[data-focus]' })).toBeVisible();
+    expect(screen.getByText('Already started', { selector: '[data-focus]' })).toBeVisible();
   });
 
   it('shows why a join was refused and reads the game again', async () => {
@@ -201,12 +202,12 @@ describe('GameScreen', () => {
     await loaded();
     vi.mocked(getGame).mockResolvedValue(game({ status: 'FULL', freeSpots: 0 }));
 
-    await press('Join this game');
+    await press('Join game');
 
     expect(screen.getByRole('alert')).toHaveTextContent(`${detail}.`);
     expect(getGame).toHaveBeenCalledTimes(2);
     expect(screen.queryByText('1 spot open')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Join this game' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Join game' })).not.toBeInTheDocument();
   });
 
   it('keeps the game and the reason when it cannot be read again', async () => {
@@ -215,7 +216,7 @@ describe('GameScreen', () => {
     await loaded();
     vi.mocked(getGame).mockRejectedValue(new ApiError(0, {}));
 
-    await press('Join this game');
+    await press('Join game');
 
     expect(screen.getByRole('alert')).toHaveTextContent("Can't reach the server.");
     expect(screen.getByRole('heading', { name: 'Players' })).toBeVisible();
@@ -247,7 +248,7 @@ describe('GameScreen', () => {
 
     expect(link).toHaveAttribute('href', 'https://example.com/b');
     expect(link).toHaveAttribute('target', '_blank');
-    expect(link).toHaveAttribute('rel', 'noopener');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   it('does not link a booking address that is not a web address', async () => {
@@ -261,14 +262,14 @@ describe('GameScreen', () => {
   it('says that a missing game is not available', async () => {
     renderGame(new ApiError(404, {}));
 
-    expect(await screen.findByRole('heading', { name: "This game isn't available" })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Game unavailable' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Go to games' })).toHaveAttribute('href', '/games');
   });
 
   it.each(['abc', '0', '-1', '1.5'])('does not ask the server about the id %s', (id) => {
     renderGame(game(), id);
 
-    expect(screen.getByRole('heading', { name: "This game isn't available" })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Game unavailable' })).toBeVisible();
     expect(getGame).not.toHaveBeenCalled();
   });
 });
@@ -312,16 +313,13 @@ describe('coming back to the app', () => {
 
     await comeBack();
 
-    expect(screen.getByRole('link', { name: 'See the score' })).toHaveAttribute(
-      'href',
-      '/matches/9',
-    );
+    expect(screen.getByRole('link', { name: 'See score' })).toHaveAttribute('href', '/matches/9');
   });
 });
 
 describe('the court booking', () => {
-  const booking = () => screen.queryByRole('button', { name: /^(Mark as booked|Undo)/ });
-  const court = () => screen.getByText(/^Court (booked|not booked yet)$/, { selector: 'div' });
+  const booking = () => screen.queryByRole('button', { name: /^(Mark booked|Undo)/ });
+  const court = () => screen.getByText(/^(Court booked|Not booked)$/, { selector: 'div' });
   const answerAsAsked = () =>
     vi
       .mocked(setCourtBooked)
@@ -336,14 +334,14 @@ describe('the court booking', () => {
 
     expect(setCourtBooked).toHaveBeenLastCalledWith(5, true);
     expect(court()).toHaveTextContent('Court booked');
-    expect(booking()).toHaveAccessibleName('Undo: mark the court as not booked');
+    expect(booking()).toHaveAccessibleName('Undo: unmark court');
     expect(booking()).toHaveFocus();
     expect(screen.getByText('Court booked', { selector: '[role="status"]' })).toBeInTheDocument();
 
     await userEvent.click(booking()!);
 
     expect(setCourtBooked).toHaveBeenLastCalledWith(5, false);
-    expect(booking()).toHaveAccessibleName('Mark as booked: the court');
+    expect(booking()).toHaveAccessibleName('Mark booked: court');
     expect(booking()).toHaveFocus();
   });
 
@@ -396,7 +394,7 @@ describe('the court booking', () => {
     await userEvent.click(booking()!);
 
     expect(screen.getByRole('alert')).toHaveTextContent("Can't reach the server.");
-    expect(court()).toHaveTextContent('Court not booked yet');
+    expect(court()).toHaveTextContent('Not booked');
     expect(booking()).toHaveFocus();
   });
 });
@@ -404,14 +402,14 @@ describe('the court booking', () => {
 describe("the score of a started game, in its player's bar", () => {
   const PLAYED: Partial<GameDetails> = { ...JOINED, startsAt: inHours(-2) };
   const link = (name: string) => screen.findByRole('link', { name });
-  const sentence = () => screen.getByText('This game has already started.');
+  const sentence = () => screen.getByText('Already started');
 
   it('offers to enter it', async () => {
     vi.mocked(getGameResult).mockResolvedValue({ matchId: null, canEnterResult: true });
     renderGame(game(PLAYED));
 
     expect(await link('Enter score')).toHaveAttribute('href', '/games/5/score');
-    expect(screen.queryByText('This game has already started.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Already started')).not.toBeInTheDocument();
     expect(getGameResult).toHaveBeenCalledWith(5);
   });
 
@@ -419,7 +417,7 @@ describe("the score of a started game, in its player's bar", () => {
     vi.mocked(getGameResult).mockResolvedValue({ matchId: 9, canEnterResult: false });
     renderGame(game(PLAYED));
 
-    expect(await link('See the score')).toHaveAttribute('href', '/matches/9');
+    expect(await link('See score')).toHaveAttribute('href', '/matches/9');
   });
 
   it('says only that it has started when neither is possible, or while asking', async () => {

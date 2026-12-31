@@ -30,16 +30,16 @@ test('a posted game has its own page and is in the feed, and Back skips the form
   await pickClub(page);
   await highest(page).press('End');
   await lowest(page).press('End');
-  const chosen = (label: string) => page.getByLabel(label).locator('option:checked').innerText();
-  const [from, to] = [await chosen('From'), await chosen('To')];
+  // What a new form starts with.
+  const [from, to] = ['18:00', '19:00'];
 
   await postButton(page).click();
 
   await expect(page).toHaveURL(GAME_PAGE);
   const id = Number(page.url().split('/').pop());
   await expect(page.getByRole('heading', { level: 1 })).toContainText(from);
-  await expect(page.getByText(`${from} to ${to}`)).toBeVisible();
-  await expect(page.getByText('Level 5.0')).toBeVisible();
+  await expect(page.getByText(`${from} – ${to}`)).toBeVisible();
+  await expect(page.getByText('Level: Expert')).toBeVisible();
   await expect(page.getByText(CLUB)).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page).toHaveURL('/games');
@@ -62,7 +62,7 @@ test('a second game at the same time is refused by the time field', async ({ pag
 
   await postButton(page).click();
 
-  const from = page.getByLabel('From');
+  const from = page.getByRole('button', { name: /^Start/ });
   await expect(from).toHaveAccessibleDescription('You already have a game at that time.');
   await expect(from).toBeFocused();
   await expect(page).toHaveURL('/games/new');
@@ -93,7 +93,7 @@ test('the author marks the court as booked, and others are only told', async ({
   await logIn(page, author);
   await page.goto(`/games/${id}`);
 
-  await page.getByRole('button', { name: /^Mark as booked/ }).click();
+  await page.getByRole('button', { name: /^Mark booked/ }).click();
 
   await expect(page.getByRole('button', { name: /^Undo/ })).toBeFocused();
   await page.reload();
@@ -113,10 +113,10 @@ test('the page of the author does not overflow sideways at 320px', async ({ page
   await page.setViewportSize({ width: 320, height: 568 });
   await logIn(page, author);
   await page.goto(`/games/${id}`);
-  await expect(page.getByRole('button', { name: /^Mark as booked/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Mark booked/ })).toBeVisible();
   await expectNoOverflow(page);
 
-  await page.getByRole('button', { name: /^Mark as booked/ }).click();
+  await page.getByRole('button', { name: /^Mark booked/ }).click();
   await expect(page.getByRole('button', { name: /^Undo/ })).toBeVisible();
   await expectNoOverflow(page);
 });

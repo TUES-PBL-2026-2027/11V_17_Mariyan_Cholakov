@@ -26,8 +26,9 @@ function DayField({ form }: { form: Form }) {
   return (
     <TextField
       type="date"
+      name="playedAt"
+      autoComplete="off"
       label={t('pastResult.date')}
-      note={t('pastResult.dateNote')}
       data-place={DAY_PLACE}
       error={failure?.place === DAY_PLACE ? failure.message : undefined}
       {...dayRange(new Date())}

@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { Button } from '@/components/Button';
 import { PinnedBar } from '@/components/PinnedBar';
-import { RadioRow } from '@/components/RadioRow';
+import { Segmented } from '@/components/Segmented';
 import { SCORE_ERROR_ID } from '@/components/score/check';
 import { EntryBoard } from '@/components/score/EntryBoard';
 import { EntryControls } from '@/components/score/EntryControls';
@@ -31,19 +31,14 @@ function holdEnter(event: KeyboardEvent) {
 
 function Reasons({ reason, choose }: Pick<Form, 'reason' | 'choose'>) {
   return (
-    <fieldset className="px-4 pt-2" onKeyDown={holdEnter}>
-      <legend className="sr-only">{t('dispute.why')}</legend>
-      {REASONS.map(([value, label]) => (
-        <RadioRow
-          key={value}
-          name="reason"
-          isChecked={reason === value}
-          onChange={() => choose(value)}
-        >
-          {t(label)}
-        </RadioRow>
-      ))}
-    </fieldset>
+    <div className="px-4 pt-4" onKeyDown={holdEnter}>
+      <Segmented
+        legend={t('dispute.why')}
+        options={REASONS.map(([value, label]) => ({ value, label: t(label) }))}
+        value={reason}
+        onChange={choose}
+      />
+    </div>
   );
 }
 

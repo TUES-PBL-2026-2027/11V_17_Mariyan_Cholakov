@@ -20,12 +20,16 @@ function withOthers({ players }: MyGame): string | false {
 
 /** The quiet line under a club's name. Free places and the court only matter before the game. */
 export function myGameMeta(game: MyGame, isUpcoming: boolean): string {
+  const isCancelled = game.status === 'CANCELLED';
+  // Places and the court no longer matter once it is off.
+  const isStillOn = isUpcoming && !isCancelled;
   return [
+    isCancelled && t('games.cancelled'),
     game.hosting && t('myGames.host'),
     withOthers(game),
     game.format === 'DOUBLES' && t('games.doubles'),
-    isUpcoming && game.freeSpots > 0 && spotsText(game.freeSpots),
-    isUpcoming && game.courtBooked && t('game.booked'),
+    isStillOn && game.freeSpots > 0 && spotsText(game.freeSpots),
+    isStillOn && game.courtBooked && t('game.booked'),
     scoreAction(game),
   ]
     .filter(Boolean)

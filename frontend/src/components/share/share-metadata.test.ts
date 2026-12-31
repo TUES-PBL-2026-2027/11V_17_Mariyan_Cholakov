@@ -13,7 +13,7 @@ const GAME: PublicGame = {
   freeSpots: 1,
   status: 'OPEN',
 };
-const ABOUT = 'СОК УМБАЛ Лозенец · Level 3.5–4.0';
+const ABOUT = 'СОК УМБАЛ Лозенец · Intermediate to Skilled';
 
 describe('shareMetadata', () => {
   it("names the format and Sofia's day and time", () => {

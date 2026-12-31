@@ -8,7 +8,7 @@ export function Schedule({ context }: { context: CardContext }) {
     <div className="px-4">
       {scheduleOf(context.bracket).map(({ day, matches }) => (
         <section key={day} aria-labelledby={`day-${day}`} className="pt-5">
-          <h2 id={`day-${day}`} className="text-section">
+          <h2 id={`day-${day}`} className="text-section tabular-nums">
             {dayText(day)}
           </h2>
           <MatchRows matches={matches} context={context} withTitle />

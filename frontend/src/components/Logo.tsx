@@ -16,15 +16,13 @@ const VIEW_BOXES = {
 interface LogoProps {
   variant?: keyof typeof VIEW_BOXES;
   className?: string;
-  /** `onPhoto` is white letters with a peach segment, for the court photo. */
+  /** `onPhoto` is white letters, for a dark photo. The segment is clay on every ground. */
   tone?: keyof typeof TONES;
 }
 
 const TONES = {
-  default: { svg: '', segment: 'fill-logo-seg' },
-  onPhoto: { svg: 'text-on-photo', segment: 'fill-accent' },
-  /** A green ball with a peach segment, for the stone ground. */
-  ball: { svg: 'text-btn', segment: 'fill-accent' },
+  default: '',
+  onPhoto: 'text-on-photo',
 };
 
 export function Logo({
@@ -37,10 +35,10 @@ export function Logo({
       role="img"
       aria-label={t('app.name')}
       viewBox={VIEW_BOXES[variant]}
-      className={cx(TONES[tone].svg, className)}
+      className={cx(TONES[tone], className)}
     >
       <g transform={LOGO_TRANSFORM} fill="currentColor">
-        <path d={SEGMENT_PATH} className={TONES[tone].segment} />
+        <path d={SEGMENT_PATH} className="fill-logo-seg" />
         <path d={LETTER_D_PATH} fillRule="evenodd" />
         {variant === 'wordmark' && <path d={LETTERS_EUCE_PATH} />}
       </g>

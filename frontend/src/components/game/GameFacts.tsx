@@ -1,5 +1,6 @@
 import { useProfile } from '@/components/account/AccountContext';
-import { hoursText, levelText } from '@/components/games/game-text';
+import { hoursText } from '@/components/games/game-text';
+import { LevelWords } from '@/components/games/LevelWords';
 import { Fact } from '@/components/Fact';
 import { listClubs, type ClubSummary, type GameDetails } from '@/lib/api';
 import { t } from '@/lib/messages';
@@ -13,14 +14,11 @@ function LevelFact({ game }: { game: GameDetails }) {
   const ntrp = useProfile().profile?.ntrp;
   const isFit = ntrp !== undefined && ntrp >= game.levelMin && ntrp <= game.levelMax;
   const fits = isFit && (
-    <span className="flex items-center gap-2 text-[0.8125rem] font-[650] text-green">
-      <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
-      {t('game.fits')}
-    </span>
+    <span className="text-[0.8125rem] font-[650] text-green">{t('game.fits')}</span>
   );
   return (
     <Fact icon="rankings" aside={fits}>
-      {levelText(game.levelMin, game.levelMax)}
+      <LevelWords min={game.levelMin} max={game.levelMax} />
     </Fact>
   );
 }
@@ -36,13 +34,13 @@ function ClubFact({ club }: { club: ClubSummary }) {
   const link = bookingLink(club);
   return (
     <Fact icon="pin">
-      {club.address}
+      <span className="block">{club.address}</span>
       {link && (
         <a
           href={link.url}
           target="_blank"
-          rel="noopener"
-          className="flex min-h-11 items-center text-secondary font-semibold text-green underline"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center text-secondary font-semibold text-green underline underline-offset-2 transition-colors hover:text-green/80"
         >
           {t(link.label)}
         </a>
@@ -61,7 +59,9 @@ export function GameFacts(props: CourtFactProps) {
     <div className="px-4 pt-1.5">
       <ul>
         <LevelFact game={game} />
-        <Fact icon="clock">{hoursText(game.startsAt, game.endsAt)}</Fact>
+        <Fact icon="clock">
+          <span className="tabular-nums">{hoursText(game.startsAt, game.endsAt)}</span>
+        </Fact>
         {club && <ClubFact club={club} />}
         <CourtFact {...props} />
       </ul>

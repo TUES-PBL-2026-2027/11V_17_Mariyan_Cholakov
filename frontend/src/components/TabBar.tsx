@@ -32,8 +32,8 @@ function activeHref(pathname: string): string | undefined {
 function TabIcon({ tab }: { tab: Tab }) {
   if (tab.id !== 'post') return <Icon name={tab.icon} />;
   return (
-    <span className="grid h-9 w-11 place-items-center rounded-large bg-btn text-on-btn">
-      <Icon name={tab.icon} />
+    <span className="grid size-10 place-items-center rounded-full bg-gradient-to-b from-ink-btn-top to-ink-btn text-on-ink-btn shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_2px_6px_rgb(15_17_16/0.18)]">
+      <Icon name={tab.icon} size="small" />
     </span>
   );
 }
@@ -45,20 +45,20 @@ interface TabLinkProps {
 }
 
 function TabLink({ tab, isActive, badgeLabel }: TabLinkProps) {
+  const isPost = tab.id === 'post';
   return (
     <Link
       href={tab.href}
       aria-current={isActive ? 'page' : undefined}
       className={cx(
-        'relative flex min-h-(--tab-bar-height) flex-col items-center gap-[3px] pt-[9px] pb-1.5 text-label tracking-[0.01em]',
-        isActive ? 'font-bold text-green' : 'font-semibold text-ink-2',
+        'relative flex min-h-13 flex-col items-center justify-center gap-1 py-1 text-[0.72rem] leading-none tracking-[0.01em] transition-[color,transform] active:scale-95',
+        isActive ? 'font-bold text-green' : 'font-medium text-ink-2 hover:text-ink',
       )}
     >
-      {isActive && <span className="absolute inset-x-[28%] -top-px h-0.5 bg-btn" />}
       <TabIcon tab={tab} />
-      {t(`nav.${tab.id}`)}
+      <span className={isPost ? 'sr-only' : undefined}>{t(`nav.${tab.id}`)}</span>
       {badgeLabel && (
-        <span className="absolute top-2 left-[calc(50%+6px)] size-[9px] rounded-full bg-accent ring-2 ring-card">
+        <span className="absolute top-1.5 left-[calc(50%+8px)] size-[7px] rounded-full bg-btn ring-2 ring-card">
           <span className="sr-only">{badgeLabel}</span>
         </span>
       )}
@@ -74,20 +74,22 @@ interface TabBarViewProps {
 export function TabBarView({ pathname, badge }: TabBarViewProps) {
   const active = activeHref(pathname);
   return (
-    <nav
-      data-tab-bar
-      aria-label={t('nav.label')}
-      className="sticky bottom-0 mt-auto grid grid-cols-5 border-t border-line bg-bar px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-180"
-    >
-      {TABS.map((tab) => (
-        <TabLink
-          key={tab.id}
-          tab={tab}
-          isActive={tab.href === active}
-          badgeLabel={badge?.tab === tab.id ? badge.label : undefined}
-        />
-      ))}
-    </nav>
+    <div className="pointer-events-none sticky bottom-0 mt-auto px-4 pt-1.5 pb-(--tab-bar-gap)">
+      <nav
+        data-tab-bar
+        aria-label={t('nav.label')}
+        className="pointer-events-auto grid grid-cols-5 items-center rounded-full bg-bar px-1.5 py-1 shadow-[0_6px_24px_rgb(15_17_16/0.1),0_1px_3px_rgb(15_17_16/0.05)] backdrop-blur-xl backdrop-saturate-180"
+      >
+        {TABS.map((tab) => (
+          <TabLink
+            key={tab.id}
+            tab={tab}
+            isActive={tab.href === active}
+            badgeLabel={badge?.tab === tab.id ? badge.label : undefined}
+          />
+        ))}
+      </nav>
+    </div>
   );
 }
 

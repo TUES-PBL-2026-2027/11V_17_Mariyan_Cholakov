@@ -9,7 +9,7 @@ describe('toPostFailure', () => {
     [400, 'A game must start in the future', 'startsAt'],
     [400, 'A game can be posted at most 30 days ahead', 'startsAt'],
     [400, 'A game must end after it starts', 'startsAt'],
-    [400, 'A game cannot be longer than an hour', 'startsAt'],
+    [400, 'A game cannot be longer than 3 hours', 'startsAt'],
     [409, 'You already have a game at that time', 'startsAt'],
     [400, 'Club 999999 does not exist', 'clubId'],
     [404, 'This group does not exist', 'groupId'],

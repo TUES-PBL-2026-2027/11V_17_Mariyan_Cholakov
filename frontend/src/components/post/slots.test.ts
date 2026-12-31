@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { dayOf, instantAt, timeText } from '@/lib/sofia-time';
-import { offeredDays, startTimes, timeOn } from './slots';
+import {
+  monthAfter,
+  monthBefore,
+  monthDays,
+  offeredDays,
+  partsOfDay,
+  startTimes,
+  timeOn,
+  weekColumn,
+} from './slots';
 
 const at = (day: string, time: number) => instantAt(day, time);
 const HOUR = 60;
@@ -55,5 +64,29 @@ describe('the times a game can start', () => {
 
     expect(timeOn('2026-11-23', 18 * HOUR, now)).toBe(18 * HOUR);
     expect(timeOn('2026-11-23', 7 * HOUR, now)).toBe(12.5 * HOUR);
+  });
+});
+
+describe('the month of the calendar', () => {
+  it('turns over the year, and knows a leap February', () => {
+    expect(monthAfter('2026-12')).toBe('2027-01');
+    expect(monthBefore('2027-01')).toBe('2026-12');
+    expect(monthDays('2028-02')).toHaveLength(29);
+  });
+
+  it('counts its columns from Monday', () => {
+    expect([weekColumn('2026-11-23'), weekColumn('2026-11-29')]).toEqual([1, 7]);
+  });
+});
+
+describe('the parts of a day', () => {
+  it('starts the afternoon at noon and the evening at five', () => {
+    const times = [11.5, 12, 16.5, 17].map((hour) => hour * HOUR);
+
+    expect(partsOfDay(times)).toEqual({
+      morning: [11.5 * HOUR],
+      afternoon: [12 * HOUR, 16.5 * HOUR],
+      evening: [17 * HOUR],
+    });
   });
 });

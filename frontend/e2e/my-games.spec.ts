@@ -15,7 +15,7 @@ const SIX_FOUR = {
 
 const panel = (page: Page) => page.getByRole('tabpanel');
 const rowTo = (page: Page, href: string) => panel(page).locator(`a[href="${href}"]`);
-const todos = (page: Page) => page.getByRole('region', { name: 'Waiting for you' });
+const todos = (page: Page) => page.getByRole('region', { name: 'Action needed' });
 
 test('a game moves from upcoming to played, and its score from one player to the other', async ({
   page,
@@ -40,7 +40,7 @@ test('a game moves from upcoming to played, and its score from one player to the
   await page.reload();
 
   await expect(page.getByRole('heading', { name: 'No upcoming games' })).toBeVisible();
-  await expect(todos(page)).toContainText('Score to enter');
+  await expect(todos(page)).toContainText('Enter score');
   await page.getByRole('tab', { name: 'Played' }).click();
   await expect(page).toHaveURL('/me/games?tab=played');
   await expect(rowTo(page, `/games/${game.id}/score`)).toContainText('Enter score');
@@ -51,12 +51,11 @@ test('a game moves from upcoming to played, and its score from one player to the
   await page.reload();
 
   // Waited for first: until it is there, the other to-do would be missing whatever the case.
-  await expect(todos(page)).toContainText('Score to confirm');
-  await expect(todos(page)).not.toContainText('Score to enter');
-  await expect(todos(page).getByRole('link', { name: /^Confirm, vs E2E player/ })).toHaveAttribute(
-    'href',
-    `/matches/${id}`,
-  );
+  await expect(todos(page)).toContainText('Confirm score');
+  await expect(todos(page)).not.toContainText('Enter score');
+  await expect(
+    todos(page).getByRole('link', { name: /^Confirm score vs E2E player/ }),
+  ).toHaveAttribute('href', `/matches/${id}`);
   await expect(rowTo(page, `/matches/${id}`)).toContainText('See score');
   await expectNoOverflow(page);
 });

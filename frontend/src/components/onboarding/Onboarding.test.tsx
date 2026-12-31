@@ -65,7 +65,7 @@ const press = (name: string) => userEvent.click(screen.getByRole('button', { nam
 async function answerAll() {
   await userEvent.click(await screen.findByRole('radio', { name: 'Лозенец' }));
   await press('Continue');
-  await userEvent.click(screen.getByRole('radio', { name: /Solid/ }));
+  await userEvent.click(screen.getByRole('radio', { name: /Skilled/ }));
   await press('Continue');
   await userEvent.selectOptions(screen.getByLabelText('Year of birth'), '1990');
 }
@@ -121,7 +121,7 @@ describe('Onboarding', () => {
     renderAt(null);
     await userEvent.click(await screen.findByRole('radio', { name: 'Лозенец' }));
     await press('Continue');
-    await userEvent.click(screen.getByRole('radio', { name: /Solid/ }));
+    await userEvent.click(screen.getByRole('radio', { name: /Skilled/ }));
     await press('Continue');
 
     await press('Finish');

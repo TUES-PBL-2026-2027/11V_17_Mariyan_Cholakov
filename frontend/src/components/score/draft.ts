@@ -1,11 +1,5 @@
 import type { SetScore } from '@/lib/api';
-import {
-  GAMES_IN_TIEBREAK_SET,
-  MATCH_TIEBREAK_POINTS,
-  MAX_SETS,
-  MIN_POINT_LEAD,
-  TIEBREAK_POINTS,
-} from '@/lib/limits';
+import { GAMES_IN_TIEBREAK_SET, MAX_SETS, MIN_POINT_LEAD, TIEBREAK_POINTS } from '@/lib/limits';
 import { otherSide, setWinner, SIDES, type Side } from './board';
 
 export interface DraftSet {
@@ -18,8 +12,8 @@ export interface DraftSet {
 export interface Draft {
   sets: readonly DraftSet[];
   isMatchTiebreak: boolean;
-  matchWinner: Side | null;
-  matchPoints: string;
+  /** Both players' points in the match tiebreak, as typed. */
+  matchPoints: readonly [string, string];
   selected: { set: number; side: Side };
   partnerId: number | null;
 }
@@ -30,8 +24,7 @@ const EMPTY_SET: DraftSet = { games: [null, null], points: '' };
 export const EMPTY_DRAFT: Draft = {
   sets: Array.from({ length: MAX_SETS }, () => EMPTY_SET),
   isMatchTiebreak: false,
-  matchWinner: null,
-  matchPoints: '',
+  matchPoints: ['', ''],
   selected: { set: 0, side: 0 },
   partnerId: null,
 };
@@ -48,8 +41,9 @@ export function draftFrom(sets: readonly SetScore[]): Draft {
     ...EMPTY_DRAFT,
     sets: EMPTY_DRAFT.sets.map((empty, index) => plain[index] ?? empty),
     isMatchTiebreak: decider !== null,
-    matchWinner: decider && setWinner(decider),
-    matchPoints: decider ? draftSet(decider).points : '',
+    matchPoints: decider
+      ? [String(decider.tiebreak1), String(decider.tiebreak2)]
+      : EMPTY_DRAFT.matchPoints,
   };
 }
 
@@ -71,12 +65,12 @@ export function isTiebreakSet({ games: [first, second] }: DraftSet): boolean {
   return (first === high && second === low) || (first === low && second === high);
 }
 
-/** Both players' points from the loser's, the winner's row first where it says so. */
-function bothPoints(text: string, winner: Side | null, target: number) {
+/** Both players' points of a set's tiebreak from its loser's, where the games name the winner. */
+function bothPoints(text: string, winner: Side | null) {
   const loser = toPoints(text);
   if (loser === null || winner === null) return [null, null] as const;
   const points = [loser, loser] as [number, number];
-  points[winner] = winnerPoints(loser, target);
+  points[winner] = winnerPoints(loser, TIEBREAK_POINTS);
   return points;
 }
 
@@ -84,12 +78,12 @@ function playedSet(set: DraftSet): SetScore {
   const [games1, games2] = set.games;
   const plain = { games1, games2, tiebreak1: null, tiebreak2: null, matchTiebreak: false };
   if (!isTiebreakSet(set)) return plain;
-  const [tiebreak1, tiebreak2] = bothPoints(set.points, setWinner(plain), TIEBREAK_POINTS);
+  const [tiebreak1, tiebreak2] = bothPoints(set.points, setWinner(plain));
   return { ...plain, tiebreak1, tiebreak2 };
 }
 
-function matchTiebreak({ matchPoints, matchWinner }: Draft): SetScore {
-  const [tiebreak1, tiebreak2] = bothPoints(matchPoints, matchWinner, MATCH_TIEBREAK_POINTS);
+function matchTiebreak({ matchPoints }: Draft): SetScore {
+  const [tiebreak1, tiebreak2] = [toPoints(matchPoints[0]), toPoints(matchPoints[1])];
   return { games1: null, games2: null, tiebreak1, tiebreak2, matchTiebreak: true };
 }
 
@@ -109,7 +103,7 @@ export const offeredSets = (draft: Draft) => (hasThirdSet(draft) ? MAX_SETS : DE
 
 function isStarted(draft: Draft, set: number) {
   if (isDeciderTiebreak(draft, set)) {
-    return draft.matchWinner !== null || draft.matchPoints !== '';
+    return draft.matchPoints.some((points) => points !== '');
   }
   return draft.sets[set]!.games.some((games) => games !== null);
 }
@@ -129,8 +123,7 @@ function cells(draft: Draft) {
 }
 
 /*
- * A match tiebreak is never moved to by itself: the choice of its winner would appear under a
- * finger that is about to press a key again.
+ * A match tiebreak is never moved to by itself: its fields would appear under a finger that is about to press a key again.
  */
 function isEmpty(draft: Draft, { set, side }: Draft['selected']) {
   return !isDeciderTiebreak(draft, set) && draft.sets[set]!.games[side] === null;

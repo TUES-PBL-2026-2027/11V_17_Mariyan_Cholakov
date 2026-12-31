@@ -17,11 +17,10 @@ export function LevelRangeField({ levels, onChange }: LevelRangeFieldProps) {
         <span id={labelId} className="text-secondary font-[650]">
           {t('post.level')}
         </span>
-        <span className="text-secondary text-ink-2 tabular-nums">
+        <span className="text-secondary text-ink-2">
           {levelRange(levels.levelMin, levels.levelMax)}
         </span>
       </div>
-      <p className="text-secondary text-ink-2">{t('post.levelHint')}</p>
       <RangeSlider levels={levels} onChange={onChange} />
     </div>
   );

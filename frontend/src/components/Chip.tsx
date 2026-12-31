@@ -23,15 +23,20 @@ export function Chip(props: ChipProps) {
       onClick={onClick}
       aria-pressed={isPressed}
       aria-expanded={isExpanded}
-      className={cx(
-        'inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-secondary font-[550] whitespace-nowrap ring-inset',
-        (isPressed ?? isOn)
-          ? 'bg-tint text-green ring-[1.5px] ring-green'
-          : 'ring-1 ring-line-strong',
-      )}
+      // The button is a finger tall; the pill drawn in it is smaller.
+      className="group inline-flex min-h-11 cursor-pointer items-center text-[0.8125rem] font-[550] whitespace-nowrap"
     >
-      {children}
-      {hasChevron && <Icon name="down" size="small" className="opacity-70" />}
+      <span
+        className={cx(
+          'inline-flex min-h-8.5 items-center gap-1.5 rounded-full px-3 transition-colors ring-inset [&_svg]:size-3.5',
+          (isPressed ?? isOn)
+            ? 'bg-tint text-green ring-[1.5px] ring-green'
+            : 'ring-1 ring-line-strong group-hover:bg-fill group-active:bg-fill',
+        )}
+      >
+        {children}
+        {hasChevron && <Icon name="down" size="small" className="shrink-0 opacity-70" />}
+      </span>
     </button>
   );
 }

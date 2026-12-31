@@ -22,7 +22,7 @@ test('a notification leads to its game and counts as read', async ({ page, baseU
 
   await bell(page, 'Notifications, 1 new').click();
   const row = page.getByRole('region', { name: 'New' }).getByRole('link');
-  await expect(row).toContainText('Stefan K joined your game.');
+  await expect(row).toContainText('Stefan K joined your game');
   const marked = page.waitForResponse((response) => response.url().endsWith('/read'));
   await row.click();
 
@@ -47,7 +47,7 @@ test('all notifications can be marked as read at once', async ({ page, baseURL }
   await expect(page.getByRole('region', { name: 'New' }).getByRole('link')).toHaveCount(2);
   await expectNoOverflow(page);
 
-  await page.getByRole('button', { name: 'Mark all as read' }).click();
+  await page.getByRole('button', { name: 'Mark all read' }).click();
 
   const earlier = page.getByRole('region', { name: 'Earlier' }).getByRole('link');
   await expect(earlier).toHaveCount(2);

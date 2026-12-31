@@ -46,7 +46,7 @@ function Winner({ tournament }: { tournament: TournamentDetails }) {
   const { winner } = tournament;
   if (!winner) return null;
   return (
-    <div className="mx-4 mt-4 rounded-group bg-board p-3.5">
+    <div className="mx-4 border-b border-line py-3.5">
       <span className="block text-label text-green uppercase">{t('tournaments.winner')}</span>
       <p className="flex flex-wrap items-center gap-x-2 text-section wrap-anywhere">
         {winner.displayName}
@@ -94,7 +94,7 @@ export function DrawnView(props: Loaded & TitleProps & DeleteRefusal) {
       <Header
         title={tournament.name}
         titleRef={titleRef}
-        sub={metaText(tournament)}
+        sub={<span className="tabular-nums">{metaText(tournament)}</span>}
         back={backTarget(`/groups/${tournament.groupId}?tab=tournaments`)}
         actions={isLive && <LiveMark />}
       >

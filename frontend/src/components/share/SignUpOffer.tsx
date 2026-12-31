@@ -14,7 +14,6 @@ export function SignUpOffer({ next, label }: { next: string; label: string }) {
         text={t('auth.register.switch')}
         linkText={t('auth.register.switchLink')}
         href={withNext('/login', next)}
-        isCentered
       />
     </>
   );

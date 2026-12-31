@@ -32,7 +32,7 @@ async function everyScreen(
 async function axe(page: Page) {
   // A list longer than the window always has a row half under the tab bar, which only says
   // where the page is scrolled to. Keyboard focus under the bar is checked in a11y-keyboard.spec.ts.
-  await page.addStyleTag({ content: 'nav { position: static !important }' });
+  await page.addStyleTag({ content: ':has(> [data-tab-bar]) { position: static !important }' });
   const scan = () => new AxeBuilder({ page });
   const results = [
     await scan().withTags(TAGS).analyze(),

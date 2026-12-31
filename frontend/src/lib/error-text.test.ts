@@ -15,7 +15,7 @@ describe('errorText', () => {
     [
       'a text of its own when no answer arrived',
       new ApiError(NETWORK_ERROR_STATUS, { title: 'Server unreachable' }),
-      "Can't reach the server. Check your connection and try again.",
+      "Can't reach the server. Try again.",
     ],
     ['the generic text without a detail', new ApiError(500, {}), UNKNOWN],
     ['the generic text for anything else', new TypeError('x is undefined'), UNKNOWN],

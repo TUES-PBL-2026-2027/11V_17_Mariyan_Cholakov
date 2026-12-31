@@ -144,11 +144,12 @@ describe('a ranked player', () => {
     expect(getPlayer).toHaveBeenCalledWith(ME);
     expect(screen.getByText('Lozenets · #37 in Sofia')).toBeInTheDocument();
     expect(screen.getByText('1642')).toBeInTheDocument();
-    expect(screen.getByText('NTRP 4.0')).toBeInTheDocument();
+    expect(screen.getByText('Skilled')).toBeInTheDocument();
     expect(screen.getByText('22 rated matches')).toBeInTheDocument();
     expect(
-      screen.getByRole('img', { name: '70 percent of the way to NTRP 4.5' }),
-    ).toHaveTextContent('to 4.5');
+      screen.getByRole('img', { name: '70 percent of the way to Advanced' }),
+    ).toHaveTextContent('70%');
+    expect(screen.getByText('to Advanced')).toBeInTheDocument();
   });
 
   it('has a full ring at the top level', async () => {
@@ -157,13 +158,15 @@ describe('a ranked player', () => {
 
     await show();
 
-    expect(screen.getByRole('img', { name: 'Top level, NTRP 5.0' })).toHaveTextContent('top level');
+    const ring = screen.getByRole('img', { name: 'Top level, Expert' });
+    expect(ring).toHaveTextContent('Toplevel');
+    expect(screen.queryByText(/^to /)).not.toBeInTheDocument();
     expect(screen.getByText('1 rated match')).toBeInTheDocument();
   });
 
   it.each([
-    [1, '1 match without an agreed score'],
-    [2, '2 matches without an agreed score'],
+    [1, '1 unagreed'],
+    [2, '2 unagreed'],
   ])('is told of %i unagreed', async (unagreedMatches, text) => {
     vi.mocked(getPlayer).mockResolvedValue(player({ unagreedMatches }));
 
@@ -175,7 +178,7 @@ describe('a ranked player', () => {
   it('is told of no unagreed matches when there are none', async () => {
     await show();
 
-    expect(screen.queryByText(/without an agreed score/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/unagreed/)).not.toBeInTheDocument();
   });
 });
 
@@ -187,7 +190,7 @@ describe('a provisional player', () => {
 
     expect(screen.getByText('Lozenets · Provisional')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '2 of 3 rated matches' })).toBeInTheDocument();
-    expect(screen.getByText('2 of 3 rated matches · ranked after 3')).toBeInTheDocument();
+    expect(screen.getByText('2/3 matches to rank')).toBeInTheDocument();
     expect(screen.queryByText(/in Sofia/)).not.toBeInTheDocument();
     expect(screen.queryByRole('img', { name: /percent of the way/ })).not.toBeInTheDocument();
   });
@@ -246,7 +249,7 @@ describe('recent matches', () => {
     await show();
 
     expect(screen.getByRole('heading', { name: 'No matches yet' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Find a game' })).toHaveAttribute('href', '/games');
+    expect(screen.getByRole('link', { name: 'Find game' })).toHaveAttribute('href', '/games');
     expect(screen.queryByText(/^Last/)).not.toBeInTheDocument();
   });
 });

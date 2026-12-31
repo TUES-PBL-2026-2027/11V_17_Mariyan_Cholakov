@@ -2,42 +2,26 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import courtTall from '@/assets/court-tall.jpg';
 import { Button } from '@/components/Button';
 import { Logo } from '@/components/Logo';
 import { boot } from '@/lib/boot';
 import { cx } from '@/lib/class-names';
 import { t } from '@/lib/messages';
-import { CourtPhoto } from './CourtPhoto';
+import { BallPhoto } from './BallPhoto';
 import { Splash } from './Splash';
-
-function Backdrop({ isCold }: { isCold: boolean }) {
-  return (
-    <>
-      <CourtPhoto
-        src={courtTall}
-        sizes="150vh"
-        className="-top-[95px] -bottom-11"
-        motion={isCold ? 'animate-court' : 'animate-court-still'}
-        isPreloaded
-      />
-      <div className="absolute inset-0 -z-10 bg-(image:--photo-scrim-welcome)" />
-      <div className="absolute inset-0 -z-10 court-grain" />
-    </>
-  );
-}
+import { WelcomeStage } from './WelcomeStage';
 
 function Actions() {
   return (
     <>
-      <Button href="/register" variant="onPhoto" size="large">
+      <Button href="/register" size="large">
         {t('welcome.start')}
       </Button>
-      <p className="mt-3.5 flex min-h-11 items-center justify-center gap-1.5 text-secondary">
+      <p className="mt-3.5 flex min-h-11 flex-wrap items-center justify-center gap-x-1.5 text-secondary text-on-photo/80">
         {t('welcome.haveAccount')}
         <Link
           href="/login"
-          className="inline-flex min-h-11 items-center px-1 font-bold text-accent underline underline-offset-3"
+          className="inline-flex min-h-11 items-center px-1 font-semibold text-on-photo underline decoration-on-photo/55 underline-offset-4 transition-opacity hover:opacity-80"
         >
           {t('welcome.logIn')}
         </Link>
@@ -52,20 +36,23 @@ export function Welcome() {
   return (
     <main
       data-theme="light"
-      className="relative isolate flex flex-1 flex-col overflow-clip px-5 pt-[calc(env(safe-area-inset-top)+18px)] pb-[calc(env(safe-area-inset-bottom)+16px)] tracking-normal text-on-photo"
+      className="relative isolate flex flex-1 flex-col overflow-clip bg-photo-ground px-5 pt-[calc(env(safe-area-inset-top)+18px)] pb-[calc(env(safe-area-inset-bottom)+16px)] tracking-normal text-on-photo"
     >
       {isCold && <Splash />}
-      <Backdrop isCold={isCold} />
+      <BallPhoto motion={isCold ? 'animate-court' : 'animate-court-still'} />
       <div className="flex min-h-11 items-center">
-        <Logo tone="onPhoto" className="h-[26px] w-auto" />
+        <Logo tone="onPhoto" className="h-[25px] w-auto" />
       </div>
-      <div className={cx('mt-auto pt-8 pb-[26px] text-shadow-photo', isCold && 'animate-rise')}>
-        <h1 className="text-[3.25rem] leading-[0.98] font-extrabold tracking-[-0.038em] text-balance wrap-break-word">
+      <WelcomeStage isCold={isCold} />
+      <div
+        className={cx(
+          'pt-2 pb-7 text-shadow-photo [@media(max-height:780px)]:mt-auto',
+          isCold && 'animate-rise',
+        )}
+      >
+        <h1 className="text-[2.875rem] leading-[0.96] font-[820] tracking-[-0.04em] text-balance wrap-break-word">
           {t('welcome.title')}
         </h1>
-        <p className="mt-4 max-w-[28ch] text-[1.1875rem] leading-[1.4] text-pretty">
-          {t('welcome.text')}
-        </p>
       </div>
       <div className={cx(isCold && 'animate-rise-late')}>
         <Actions />

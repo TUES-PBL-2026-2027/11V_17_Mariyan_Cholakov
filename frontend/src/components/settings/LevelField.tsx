@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Field, type FieldControl } from '@/components/Field';
 import { Icon } from '@/components/Icon';
-import { levelTitle } from '@/components/profile/LevelPicker';
 import { cx } from '@/lib/class-names';
+import { levelName } from '@/lib/level';
 import { t } from '@/lib/messages';
 import { LevelSheet } from './LevelSheet';
 
@@ -23,9 +23,14 @@ function LevelButton({ labelId, value, onOpen, className, ...control }: LevelBut
       aria-haspopup="dialog"
       aria-labelledby={`${labelId} ${valueId}`}
       onClick={onOpen}
-      className={cx(className, 'flex items-center justify-between gap-3 text-left')}
+      className={cx(
+        className,
+        'flex cursor-pointer items-center justify-between gap-3 text-left transition-colors hover:bg-fill/80 active:bg-fill',
+      )}
     >
-      <span id={valueId}>{levelTitle(value)}</span>
+      <span id={valueId} className="min-w-0 wrap-anywhere">
+        {levelName(value)}
+      </span>
       <Icon name="chevron" size="small" />
     </button>
   );
@@ -37,7 +42,7 @@ export function LevelField({ value, onChange, error }: LevelFieldProps) {
   const open = () => setOpen(true);
   return (
     <>
-      <Field label={t('settings.level')} note={t('settings.levelNote')} error={error}>
+      <Field label={t('settings.level')} error={error}>
         {(control, labelId) => (
           <LevelButton {...control} labelId={labelId} value={value} onOpen={open} />
         )}

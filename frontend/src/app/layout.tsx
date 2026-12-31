@@ -11,7 +11,7 @@ import './globals.css';
 const geist = Geist({ variable: '--font-geist', subsets: ['latin', 'cyrillic'] });
 
 // The browser reads theme-color before any CSS, so this repeats the light --ground from globals.css.
-const THEME_COLOR = '#F7F3EB';
+const THEME_COLOR = '#F4F3EF';
 
 export const metadata: Metadata = {
   // Chat apps only follow absolute addresses, such as the preview image's.

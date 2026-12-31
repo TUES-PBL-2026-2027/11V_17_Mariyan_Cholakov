@@ -97,19 +97,21 @@ describe('a tiebreak', () => {
 
   it('sends a match tiebreak as points alone, whatever games the set had', () => {
     const three = typed([6, 4, 3, 6, 7, 5]);
-    const tiebreak = { ...toggleMatchTiebreak(three), matchWinner: 1 as const, matchPoints: '9' };
+    const tiebreak = { ...toggleMatchTiebreak(three), matchPoints: ['9', '11'] as const };
 
     expect(enteredSets(tiebreak)[2]).toEqual(
       set(null, null, { tiebreak1: 9, tiebreak2: 11, matchTiebreak: true }),
     );
   });
 
-  it('wants both the winner and the points of a match tiebreak', () => {
+  it('wants the points of both players in a match tiebreak', () => {
     const chosen = toggleMatchTiebreak(typed([6, 4, 3, 6]));
 
-    expect(missing({ ...chosen, matchWinner: 0 }, false)).toMatchObject({ place: 'match-points' });
-    expect(missing({ ...chosen, matchPoints: '8' }, false)).toMatchObject({
-      place: 'match-winner',
+    expect(missing({ ...chosen, matchPoints: ['10', ''] }, false)).toMatchObject({
+      place: 'match-points-1',
+    });
+    expect(missing({ ...chosen, matchPoints: ['', '8'] }, false)).toMatchObject({
+      place: 'match-points-0',
     });
   });
 });

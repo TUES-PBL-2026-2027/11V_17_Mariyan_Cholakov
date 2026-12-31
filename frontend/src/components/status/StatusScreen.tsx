@@ -32,12 +32,12 @@ export function StatusScreen({ mark, title, text, actions, hasTabBar }: StatusSc
       <div className="px-5 pt-[calc(env(safe-area-inset-top)+14px)]">
         <Logo className="h-[26px] w-auto" />
       </div>
-      <div className="flex flex-1 flex-col justify-center px-5 py-6">
+      <div className="flex min-w-0 flex-1 flex-col justify-center px-5 py-6">
         {mark}
         <h1 className="mt-7 text-[2rem] leading-[1.08] font-extrabold tracking-[-0.025em] text-balance wrap-break-word">
           {title}
         </h1>
-        <p className="mt-2 max-w-[32ch] text-base text-pretty text-ink-2">{text}</p>
+        <p className="mt-2 max-w-[32ch] text-base text-pretty wrap-break-word text-ink-2">{text}</p>
       </div>
       <div
         className={cx(

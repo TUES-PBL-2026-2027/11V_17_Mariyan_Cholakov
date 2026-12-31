@@ -69,7 +69,7 @@ export function FilterBar({ ref, filters, onChange }: FilterBarProps) {
   });
   return (
     <>
-      <div ref={ref} className="flex gap-2.5 overflow-x-auto px-4 pt-4 pb-1.5">
+      <div ref={ref} className="flex gap-2 overflow-x-auto px-4 pt-3 tabular-nums">
         {chipsFor(filters).map(({ sheet: name, ...chip }) => (
           <FilterChip key={name} {...chip} isOpen={open === name} onOpen={() => setOpen(name)} />
         ))}

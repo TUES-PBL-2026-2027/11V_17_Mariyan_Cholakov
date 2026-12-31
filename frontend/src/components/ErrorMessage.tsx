@@ -12,7 +12,7 @@ export function ErrorMessage({ id, children }: ErrorMessageProps) {
     <p
       id={id}
       role="alert"
-      className="flex items-start gap-2 text-secondary font-semibold text-error"
+      className="flex animate-appear items-start gap-2 text-secondary font-semibold text-error"
     >
       <Icon name="warning" size="small" className="mt-0.5" />
       {children}

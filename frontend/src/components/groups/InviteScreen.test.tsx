@@ -71,7 +71,7 @@ describe('InviteScreen', () => {
   it('says the group was created only on the first showing after creating it', async () => {
     newGroup.remember(8);
     const first = renderScreen();
-    expect(await screen.findByText('Group created. You are the admin.')).toBeInTheDocument();
+    expect(await screen.findByText('Group created.')).toBeInTheDocument();
     first.unmount();
 
     renderScreen();
@@ -117,7 +117,7 @@ describe('InviteScreen', () => {
 
     renderScreen();
 
-    const title = "This group isn't available";
+    const title = 'Group unavailable';
     expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to groups' })).toHaveAttribute('href', '/groups');
   });

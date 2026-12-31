@@ -29,7 +29,10 @@ function Row({ lead, children, isHeading }: RowProps) {
   return (
     <div
       role="row"
-      className={cx('flex flex-wrap items-center gap-x-1.5 gap-y-1', isHeading && 'min-h-[28px]')}
+      className={cx(
+        'flex flex-wrap items-center gap-x-1.5 gap-y-1',
+        isHeading ? 'min-h-[28px]' : 'min-h-[72px] border-b border-line py-2.5',
+      )}
     >
       {lead}
       <div role="presentation" className="ml-auto flex gap-1.5">
@@ -46,7 +49,7 @@ function Heading({ column, number }: { column: Column | null; number: number }) 
     <span
       role="columnheader"
       aria-label={isMatchTiebreak ? t('score.matchTiebreak') : t('score.set', { number })}
-      className="w-[clamp(44px,13vw,52px)] text-center text-label text-ink-2"
+      className="w-[clamp(44px,13vw,52px)] text-center text-label text-ink-2 tabular-nums"
     >
       {isMatchTiebreak ? t('score.matchTiebreakShort') : number}
     </span>
@@ -56,11 +59,11 @@ function Heading({ column, number }: { column: Column | null; number: number }) 
 function PlayerRow({ side, ...board }: ScoreboardProps & { side: Side }) {
   const { names, columns, entry, avatars } = board;
   const lead = (
-    <span role="rowheader" className="flex min-w-0 flex-[1_1_auto] items-center gap-2.5 pl-1.5">
+    <span role="rowheader" className="flex min-w-0 flex-[1_1_auto] items-center gap-3">
       {/* The narrowest phones have room for the name or the avatar beside three sets. */}
       {avatars && (
         <span className="max-[359px]:hidden">
-          <Avatar name={avatars[side]} size="tiny" />
+          <Avatar name={avatars[side]} size="tiny" tone="header" />
         </span>
       )}
       <span className="min-w-0 font-[650] wrap-anywhere">{names[side]}</span>
@@ -92,7 +95,7 @@ export function Scoreboard(props: ScoreboardProps) {
     <div
       role="table"
       aria-label={t('score.board')}
-      className="mx-4 mt-5 grid grid-cols-[minmax(0,1fr)] gap-1.5 rounded-group bg-board px-2 pt-1.5 pb-2"
+      className="mx-4 mt-4 grid grid-cols-[minmax(0,1fr)]"
     >
       <Row lead={lead} isHeading>
         {props.columns.map((column, set) => (

@@ -14,11 +14,11 @@ export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
   return (
     <fieldset className="min-w-0">
       <legend className="sr-only">{legend}</legend>
-      <div className="grid auto-cols-fr grid-flow-col gap-1 rounded-large bg-segment p-1">
+      <div className="grid auto-cols-fr grid-flow-col gap-2.5">
         {options.map((option) => (
           <label
             key={option.value}
-            className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-small px-1 text-center text-secondary font-[650] text-ink-2 has-checked:bg-segment-on has-checked:text-ink has-checked:shadow-segment has-focus-visible:outline-3 has-focus-visible:outline-ink"
+            className="relative flex min-h-[46px] cursor-pointer items-center justify-center rounded-large bg-fill px-2 py-2 text-center text-secondary font-medium text-ink-2 ring-1 ring-line ring-inset transition-colors hover:text-ink has-checked:bg-tint has-checked:font-[650] has-checked:text-green has-checked:ring-[1.5px] has-checked:ring-green has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
           >
             <input
               type="radio"
@@ -28,7 +28,7 @@ export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
               onChange={() => onChange(option.value)}
               className="sr-only"
             />
-            {option.label}
+            <span className="wrap-break-word">{option.label}</span>
           </label>
         ))}
       </div>

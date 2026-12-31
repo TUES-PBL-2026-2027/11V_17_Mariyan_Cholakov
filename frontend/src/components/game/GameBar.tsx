@@ -22,7 +22,13 @@ function useBarFocus() {
   const [requests, setRequests] = useState(0);
   useEffect(() => {
     const bar = ref.current;
-    if (!requests || !bar || bar.contains(document.activeElement)) return;
+    if (!requests) return;
+    // A cancelled game has no bar, so the notice that says so takes the focus.
+    if (!bar) {
+      document.querySelector<HTMLElement>('[data-cancelled]')?.focus();
+      return;
+    }
+    if (bar.contains(document.activeElement)) return;
     const targets = bar.querySelectorAll<HTMLElement>('[data-focus], button');
     // Sharing is never what took the place of Join, Leave or Cancel.
     [...targets].find((target) => !target.closest('[data-share]'))?.focus();
@@ -84,11 +90,18 @@ export function GameBar(props: GameBarProps) {
   const join = useBarJoin(props, keepFocus, announce);
   const { question, ask, finish, dismiss } = useSheet(props, focusBar, announce);
   const onAsk = () => ask(state === 'author' ? 'cancel' : 'leave');
+  // Only a refusal that has yet to be read keeps a bar under a cancelled game.
+  const effect = join.refusal?.effect;
+  const hasBar = state !== 'cancelled' || effect === 'full' || effect === 'closed';
   return (
-    <PinnedBar>
-      <div ref={ref} className="grid gap-3">
-        <BarContent {...{ game, state, join, onAsk, isPlaying }} />
-      </div>
+    <>
+      {hasBar && (
+        <PinnedBar>
+          <div ref={ref} className="grid gap-2.5">
+            <BarContent {...{ game, state, join, onAsk, isPlaying }} />
+          </div>
+        </PinnedBar>
+      )}
       <span role="status" className="sr-only">
         {announcement}
       </span>
@@ -100,6 +113,6 @@ export function GameBar(props: GameBarProps) {
         onRefused={reload}
         onClose={dismiss}
       />
-    </PinnedBar>
+    </>
   );
 }

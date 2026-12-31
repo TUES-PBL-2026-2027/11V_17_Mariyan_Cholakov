@@ -5,7 +5,7 @@ The Next.js app in `frontend/`. It shows data and calls the Spring Boot API; it 
 - **Pace:** no fixed schedule. Parts are done in order. A part is finished when its screens work against the real backend, in light and dark, and its tests pass. It usually ends up as several commits (see the Git rules in `CLAUDE.md`).
 - **Order of work inside every part:**
   `API types + client functions → components → screen → loading, empty and error states → tests`
-- **Rules:** `docs/CODING.md` §7 for the code, `DESIGN.md` for the look. Each screen has a mock in `docs/design/`; the mock is the target. Where a mock and the backend disagree on a rule, the backend wins.
+- **Rules:** `docs/CODING.md` §7 for the code, `DESIGN.md` for the look. Each screen has a mock in `docs/design/`, which sets what is on it. The mocks still show the first, green look; where they differ from `DESIGN.md` on colour, type or shape, `DESIGN.md` wins. Where a mock and the backend disagree on a rule, the backend wins.
 - **Stack:** Next.js (App Router), TypeScript `strict`, Tailwind, Geist. Vitest with Testing Library for components, Playwright for the main flows.
 
 ## Overview
@@ -36,7 +36,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 **Goal:** an empty app that starts, talks to the backend and already looks like Deuce.
 
 - Next.js project in `frontend/` with ESLint, Prettier, Vitest and Playwright; `npm run lint`, `npm test` and `npm run build` all pass.
-- Colours, type, spacing and radii from `docs/design/deuce.css` as Tailwind tokens, light and dark. Light is the default whatever the device is set to. No hex values in components.
+- Colours, type, spacing and radii as Tailwind tokens in `src/app/globals.css`, light and dark. Light is the default whatever the device is set to. No hex values in components.
 - `lib/api.ts`: the one typed client. It adds the token, reads `ProblemDetail` errors into one `ApiError` type (with the `errors` list of `{field, code, message}` that a 400 for a bad form carries, so each field shows its own message, translated by `code`), and handles a 401 in one place.
 - `messages/en.json`: every UI text lives here.
 - `/api` on the same origin as the app: a Next.js rewrite locally, the ingress in Kubernetes. The backend needs no CORS setup.
@@ -46,7 +46,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 
 ## Part 1 – Welcome and sign-in
 
-- Welcome screen with the court photo; sign in and create account with email and password.
+- Welcome screen with the ball photo; sign in and create account with email and password.
 - The token is kept across reloads. An expired one leads back to sign-in and then to the page that was asked for.
 - Every screen except welcome, sign-in and share links needs a session.
 - The Google button is drawn by Google and shows only when `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set.
@@ -62,7 +62,8 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 
 ## Part 3 – Games feed and game page
 
-- Feed grouped by day, with filters for level, date and distance (the whole city until narrowed), and more games loading on scroll.
+- Tasks waiting for the player and the games they host on top, then the feed grouped by day. Filters for level, date and distance (the whole city until narrowed), and more games loading on scroll.
+- A card in the feed shows who is in, with their levels in words, and the host's note.
 - Game page: players, free spots, level, club with its Click&Play link; join, leave and cancel. Leaving or cancelling asks first.
 - States: open, full, you're in, cancelled; an empty feed offers to post a game.
 
@@ -70,7 +71,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 
 ## Part 4 – Post a game
 
-- Singles or doubles, day, start and end time, club, level range, group (optional), note (optional).
+- Singles or doubles, day, start time and duration (one to three hours), club, level range, group (optional), note (optional).
 - The club picker is searchable and grouped by district.
 - After posting, the game page opens. The author can mark the court as booked there.
 
@@ -118,7 +119,7 @@ Parts 0–9 are the core. They cover the whole loop: sign in → find or post a 
 
 ## Part 10 – My games and player page
 
-- Upcoming and played games, with "score to enter" and "score to confirm" on top.
+- Upcoming and played games, with "Action needed" on top: the scores to enter, confirm or answer. A cancelled game stays among the upcoming ones until its time has passed.
 - Another player's page: rating, head-to-head with you, shared history.
 - From `unagreedMatches`, shown only when it isn't 0: "{n} matches without an agreed score".
 
@@ -188,7 +189,7 @@ These are in the mocks and are not built:
 | Game page | the distance to the club | the game's own data does not have it, so the address stands there |
 | Link preview | the distance, the host, their rating and their avatar | anyone with the link sees it, so only the public preview's data is on it |
 | Game page, group created | the preview of what the chat sees | the share sheet and the chat show it |
-| Post a game | a game longer than an hour (the mock shows 18:00 – 19:30) | the backend's limit is one hour |
+| Post a game | an end time (the mock shows 18:00 – 19:30) | a game lasts one, two or three hours, picked as a duration |
 | Choose club | nearest first with distances, Click&Play links | clubs come grouped by district, the API has no distance here; the booking link is on the game page |
 | Rankings, group leaderboard | each player's district and last rating change | not needed for the core loop |
 | Rankings | the "All time" filter | there are no seasons, so there is nothing to choose |

@@ -5,7 +5,7 @@ import { t } from '@/lib/messages';
 import type { ClubGroup } from './club-groups';
 
 const ROW_CLASSES =
-  'relative flex min-h-13 cursor-pointer items-center justify-between gap-3 border-b border-line py-3 wrap-anywhere has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-ink';
+  'relative flex min-h-13 cursor-pointer items-center justify-between gap-3 border-b border-line py-3 transition-colors wrap-anywhere hover:bg-fill/50 active:bg-fill has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-ink';
 
 interface ClubListProps {
   groups: ClubGroup[];

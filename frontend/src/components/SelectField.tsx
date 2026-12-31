@@ -26,7 +26,7 @@ export function SelectField(props: SelectFieldProps) {
           <select
             {...select}
             {...control}
-            className={cx(control.className, 'appearance-none pr-11')}
+            className={cx(control.className, 'cursor-pointer appearance-none pr-11 text-ink')}
           >
             {children}
           </select>

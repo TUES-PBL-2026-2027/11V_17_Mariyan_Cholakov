@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { cx } from '@/lib/class-names';
 import { xOf, yOf, type Scale } from './chart-geometry';
 
@@ -37,9 +38,15 @@ function Crosshair({ x }: { x: number }) {
 }
 
 function Line({ values, scale, active }: PlotProps) {
-  const points = values.map(
-    (value, index) => `${xOf(index, values.length) * VIEW},${yOf(value, scale) * VIEW}`,
-  );
+  const gradId = useId();
+  const coords = values.map((value, index) => ({
+    x: xOf(index, values.length) * VIEW,
+    y: yOf(value, scale) * VIEW,
+  }));
+  const points = coords.map(({ x, y }) => `${x},${y}`);
+  const first = coords[0];
+  const last = coords.at(-1);
+  const area = first && last ? `${points.join(' ')} ${last.x},${VIEW} ${first.x},${VIEW}` : '';
   return (
     <svg
       aria-hidden="true"
@@ -48,7 +55,14 @@ function Line({ values, scale, active }: PlotProps) {
       fill="none"
       className="absolute inset-0 size-full overflow-visible"
     >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--green)" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="var(--green)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
       <Gridlines scale={scale} />
+      {area && <polygon points={area} fill={`url(#${gradId})`} />}
       {active !== null && <Crosshair x={xOf(active, values.length) * VIEW} />}
       <polyline
         points={points.join(' ')}

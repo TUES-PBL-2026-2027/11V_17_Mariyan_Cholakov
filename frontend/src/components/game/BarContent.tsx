@@ -25,7 +25,6 @@ interface BarContentProps {
 }
 
 const SENTENCES = {
-  cancelled: 'game.cancelledBar',
   started: 'game.started',
   full: 'game.full',
 } as const;
@@ -46,7 +45,7 @@ function JoinOffer({ game, join }: Pick<BarContentProps, 'game' | 'join'>) {
 function Joined({ game, onLeave }: { game: GameDetails; onLeave: () => void }) {
   return (
     <WithShareLink game={game}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <JoinedStatus data-focus tabIndex={-1} />
         <Button variant="secondary" onClick={onLeave}>
           {t('game.leave')}
@@ -83,5 +82,7 @@ export function BarContent({ game, state, join, onAsk, isPlaying }: BarContentPr
   if (state === 'joined') return <Joined game={game} onLeave={onAsk} />;
   if (state === 'author') return <Hosting game={game} onCancel={onAsk} />;
   if (state === 'started' && isPlaying) return <ResultOffer gameId={game.id} />;
+  // The notice above the facts says a cancelled game is one.
+  if (state === 'cancelled') return null;
   return <Sentence>{t(SENTENCES[state])}</Sentence>;
 }

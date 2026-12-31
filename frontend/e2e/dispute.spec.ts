@@ -5,6 +5,7 @@ import { expectNoOverflow, logIn } from './feed';
 import { seedGroup } from './group';
 import { playedGame } from './played-game';
 import { actAs, type Credentials } from './users';
+import { scoreRows } from './score-rows';
 
 const NARROW = { width: 320, height: 568 };
 const REQUEST_WAIT_MS = 200;
@@ -54,7 +55,7 @@ async function openDispute(page: Page) {
   const spot = await middle(page.getByRole('link', { name: 'Dispute score' }));
   await page.mouse.click(...spot);
   await page.mouse.click(...spot);
-  await expect(title(page, 'Dispute this score?')).toBeVisible();
+  await expect(title(page, 'Dispute score?')).toBeVisible();
 }
 
 /** Corrects the sent score on the second player's board, where their own row is on top. */
@@ -69,10 +70,10 @@ async function correct(page: Page, sender: string) {
   }
 }
 
-/** Takes "Not yet" once the question takes an answer at all. */
+/** Takes "Cancel" once the question takes an answer at all. */
 async function shut(page: Page) {
   await expect(async () => {
-    await button(page, 'Not yet').click({ timeout: 500 });
+    await button(page, 'Cancel').click({ timeout: 500 });
     await expect(sheet(page)).toBeHidden({ timeout: 100 });
   }).toPass();
 }
@@ -98,9 +99,9 @@ async function disputed(page: Page, baseUrl: string) {
   await logIn(page, match.other);
   await page.goto(match.path);
   await openDispute(page);
-  await expect(rows(page)).toHaveText(['Player123', 'VYou465', 'BBobi637']);
+  await expect(rows(page)).toHaveText(scoreRows(['Player123', 'VYou465', 'BBobi637']));
   await correct(page, 'Bobi');
-  await expect(page.getByText(/^Bobi has 48 hours to accept or reject your score/)).toBeVisible();
+  await expect(page.getByText(/^Bobi has 48h to answer/)).toBeVisible();
   await button(page, 'Send dispute').click();
   await expect(title(page, 'Score disputed')).toBeVisible();
   return match;
@@ -109,7 +110,7 @@ async function disputed(page: Page, baseUrl: string) {
 test('the other side accepts the proposed score', async ({ page, browser, baseURL }) => {
   const match = await disputed(page, baseURL!);
   await expect(page.getByText('Waiting for Bobi')).toBeVisible();
-  await expect(page.getByText(/^Only Bobi can accept or reject the new score/)).toBeVisible();
+  await expect(page.getByText(/^Waiting on Bobi/)).toBeVisible();
   await expect(page.getByRole('button', { name: /^(Accept|Reject)/ })).toHaveCount(0);
   const waiting = await statusOf(baseURL!, match.other, match.id);
   expect(waiting.dispute?.proposedSets).toEqual(PROPOSED);
@@ -120,7 +121,7 @@ test('the other side accepts the proposed score', async ({ page, browser, baseUR
 
   const sender = await signedIn(browser, baseURL!, match.sender);
   await sender.goto(match.path);
-  await expect(title(sender, 'Answer a dispute')).toBeVisible();
+  await expect(title(sender, 'Answer dispute')).toBeVisible();
   const theirs = sender.locator('section').filter({ hasText: 'Vera says' });
   await expect(theirs).toContainText(/6\u2060?–\u2060?4.+2\u2060?–\u2060?6.+5\u2060?–\u2060?7/);
   await expect(theirs).toContainText('Vera wins 2');
@@ -133,13 +134,13 @@ test('the other side accepts the proposed score', async ({ page, browser, baseUR
   }
   expect((await statusOf(baseURL!, match.sender, match.id)).status).toBe('DISPUTED');
 
-  await answer(sender, "Accept Vera's score", 'Accept this score');
+  await answer(sender, "Accept Vera's score", 'Accept');
 
   await expect(title(sender, 'Score confirmed')).toBeVisible();
-  await expect(rows(sender)).toHaveText(['Player123', 'You625', 'Vera467']);
+  await expect(rows(sender)).toHaveText(scoreRows(['Player123', 'You625', 'Vera467']));
   await page.goto(match.path);
-  await expect(rows(page)).toHaveText(['Player123', 'You467', 'Bobi625']);
-  await expect(page.getByText('The score was corrected after a dispute.')).toBeVisible();
+  await expect(rows(page)).toHaveText(scoreRows(['Player123', 'You467', 'Bobi625']));
+  await expect(page.getByText('Score corrected.')).toBeVisible();
   await sender.context().close();
 });
 
@@ -148,15 +149,15 @@ test('the other side rejects the proposed score', async ({ page, browser, baseUR
   const sender = await signedIn(browser, baseURL!, match.sender);
   await sender.goto(match.path);
   await button(sender, "Reject Vera's score").click();
-  await expect(sheet(sender)).toContainText('without an agreed score');
+  await expect(sheet(sender)).toContainText('unagreed');
 
   await shut(sender);
-  await answer(sender, "Reject Vera's score", 'Reject this score');
+  await answer(sender, "Reject Vera's score", 'Reject');
 
-  const voided = "The players didn't agree on a score, so the match doesn't count.";
+  const voided = 'No agreed score — not counted.';
   for (const screen of [sender, page]) {
     if (screen === page) await page.reload();
-    await expect(title(screen, 'Match not counted')).toBeVisible();
+    await expect(title(screen, 'Not counted')).toBeVisible();
     await expect(screen.getByText(voided)).toBeVisible();
     await expect(screen.getByText(/wins/)).toHaveCount(0);
   }
@@ -171,20 +172,19 @@ test('a match not played is voided at once', async ({ page, baseURL }) => {
   await logIn(page, game.players[1]!);
   await page.goto(`/matches/${id}`);
   await openDispute(page);
-  const radio = page.getByRole('radio', { name: "We didn't play" });
-  await radio.check();
+  const radio = page.getByRole('radio', { name: "Didn't play" });
+  await page.getByText("Didn't play", { exact: true }).click();
+  await expect(radio).toBeChecked();
   await radio.press('Enter');
   await page.waitForTimeout(REQUEST_WAIT_MS);
   expect((await statusOf(baseURL!, game.players[1]!, id)).status).toBe('AWAITING_CONFIRMATION');
-  await expect(page.getByText("The match won't count and nobody's rating changes.")).toBeVisible();
+  await expect(page.getByText("Match won't count.")).toBeVisible();
 
-  await button(page, 'Void the match').click();
+  await button(page, 'Void match').click();
 
   await expect(page).toHaveURL(`/matches/${id}`);
-  await expect(title(page, 'Match not counted')).toBeVisible();
-  await expect(
-    page.getByText("You said the match wasn't played, so it doesn't count."),
-  ).toBeVisible();
+  await expect(title(page, 'Not counted')).toBeVisible();
+  await expect(page.getByText('Marked as not played.')).toBeVisible();
 });
 
 test('disputing and answering fit a narrow screen with long names', async ({
@@ -207,7 +207,7 @@ test('disputing and answering fit a narrow screen with long names', async ({
   const sender = await signedIn(browser, baseURL!, match.sender);
   await sender.setViewportSize(NARROW);
   await sender.goto(match.path);
-  await expect(title(sender, 'Answer a dispute')).toBeVisible();
+  await expect(title(sender, 'Answer dispute')).toBeVisible();
   await expectNoOverflow(sender);
   await sender.getByRole('button', { name: /^Reject/ }).click();
   await expect(sheet(sender)).toBeVisible();

@@ -1,6 +1,7 @@
 import { Segmented } from '@/components/Segmented';
 import type { GameFormat } from '@/lib/api';
 import { t } from '@/lib/messages';
+import { SECTION } from './sections';
 
 interface FormatFieldProps {
   value: GameFormat;
@@ -9,7 +10,7 @@ interface FormatFieldProps {
 
 export function FormatField({ value, onChange }: FormatFieldProps) {
   return (
-    <div className="grid gap-2">
+    <div className={SECTION}>
       <Segmented
         legend={t('post.format')}
         options={[
@@ -19,7 +20,7 @@ export function FormatField({ value, onChange }: FormatFieldProps) {
         value={value}
         onChange={onChange}
       />
-      <p className="text-secondary text-ink-2">{t('post.doublesHint')}</p>
+      {value === 'DOUBLES' && <p className="text-secondary text-ink-2">{t('post.friendly')}</p>}
     </div>
   );
 }

@@ -96,7 +96,7 @@ test('confirming changes both ratings, and each player reads their own', async (
   expect(winner.rating).toBeGreaterThan(winnerBefore);
   expect(loser.rating).toBeLessThan(loserBefore);
   await expect(page.getByText(changeText(loser, match.id))).toBeAttached();
-  await expect(page.getByText('Ranked after 2 more rated singles matches')).toBeVisible();
+  await expect(page.getByText('Ranked after 2 more matches')).toBeVisible();
   await sender.reload();
   await expect(title(sender, 'Score confirmed')).toBeVisible();
   await expect(sender.getByText(changeText(winner, match.id))).toBeAttached();
@@ -111,7 +111,7 @@ test('confirming a score that is already confirmed says so', async ({ page, base
   await actAs(baseURL!, match.answering);
   await confirmMatch(match.id);
 
-  await pressTwice(page, page.getByText('This score was already confirmed.'));
+  await pressTwice(page, page.getByText('Already confirmed.'));
 
   await expect(title(page, 'Score confirmed')).toBeVisible();
   await expect(confirm(page)).toHaveCount(0);
@@ -131,9 +131,9 @@ test('confirmed doubles leave the ratings alone', async ({ page, baseURL }) => {
   await confirm(page).click();
 
   await expect(title(page, 'Score confirmed')).toBeVisible();
-  await expect(page.getByText("Doubles don't change ratings.")).toBeVisible();
+  await expect(page.getByText('Confirmed · unrated')).toBeVisible();
   await expect(page.getByText('Your rating', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Post a rematch' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Rematch' })).toBeVisible();
   const after = await historyOf(baseURL!, game.players[2]!);
   expect(after).toEqual(before);
 });
@@ -173,7 +173,7 @@ test('a result the admin added is confirmed by a player, who is ranked after thr
   await confirmMatch(matches[1]!);
   await logIn(page, player);
   await page.goto(`/matches/${matches[2]}`);
-  await expect(page.getByText('A group admin added this score.')).toBeVisible();
+  await expect(page.getByText('Added by admin')).toBeVisible();
 
   await confirm(page).click();
 

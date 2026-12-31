@@ -8,7 +8,7 @@ import { PlayersTab } from './PlayersTab';
 import type { GroupState } from './useGroupState';
 
 function NoGames() {
-  return <EmptyState title={t('group.noGamesTitle')} text={t('group.noGamesText')} />;
+  return <EmptyState title={t('group.noGamesTitle')} />;
 }
 
 /** The content of the chosen tab; each is read when it is first shown. */

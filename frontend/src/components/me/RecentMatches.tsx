@@ -15,7 +15,6 @@ function NoMatches() {
   return (
     <EmptyState
       title={t('me.noMatchesTitle')}
-      text={t('me.noMatchesText')}
       action={<Button href="/games">{t('match.findGame')}</Button>}
     />
   );
@@ -27,9 +26,9 @@ export function RecentMatches({ matches, playerId, history }: RecentMatchesProps
     history?.entries.find((entry) => entry.matchId === match.id);
   const newestRated = matches.find(entryOf);
   return (
-    <section className="px-4 pt-9">
-      <h2 className="text-section">{t('me.recent')}</h2>
-      <ul className="mt-1">
+    <section className="pt-6">
+      <h2 className="px-4 pb-2 text-section text-ink">{t('me.recent')}</h2>
+      <ul className="border-y border-line">
         {matches.map((match) => (
           <MatchRow
             key={match.id}

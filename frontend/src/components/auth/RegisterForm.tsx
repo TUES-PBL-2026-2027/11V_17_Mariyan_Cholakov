@@ -51,6 +51,8 @@ function Fields({ errors }: { errors: Partial<Record<string, string>> }) {
         type="email"
         inputMode="email"
         autoComplete="email"
+        spellCheck={false}
+        autoCapitalize="none"
         enterKeyHint="next"
         maxLength={EMAIL_MAX_LENGTH}
         error={errors.email}
@@ -78,11 +80,6 @@ export function RegisterForm() {
   });
   return (
     <>
-      <SwitchLine
-        text={t('auth.register.switch')}
-        linkText={t('auth.register.switchLink')}
-        href={loginHref}
-      />
       <GoogleSection />
       <form ref={formRef} onSubmit={onSubmit} noValidate className="grid gap-4">
         <Fields errors={fieldErrors} />
@@ -91,6 +88,11 @@ export function RegisterForm() {
           {t('auth.register.submit')}
         </Button>
       </form>
+      <SwitchLine
+        text={t('auth.register.switch')}
+        linkText={t('auth.register.switchLink')}
+        href={loginHref}
+      />
     </>
   );
 }

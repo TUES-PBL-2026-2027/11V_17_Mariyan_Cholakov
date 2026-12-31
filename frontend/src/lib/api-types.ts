@@ -100,6 +100,15 @@ export interface FeedItem {
   courtBooked: boolean;
   joined: boolean;
   distanceKm: number;
+  note: string | null;
+  /** Those in the game, in the order they joined. */
+  players: FeedPlayer[];
+}
+
+export interface FeedPlayer {
+  userId: number;
+  displayName: string;
+  ntrp: number | null;
 }
 
 export interface FeedPage {

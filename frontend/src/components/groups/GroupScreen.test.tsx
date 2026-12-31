@@ -156,7 +156,7 @@ describe('the header', () => {
     expect(await screen.findByText('3 players · admin Ana')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Office Friday');
     expect(screen.getByText('Fridays at six.')).toBeInTheDocument();
-    const post = screen.getByRole('link', { name: 'Post a game in this group' });
+    const post = screen.getByRole('link', { name: 'Post group game' });
     expect(post).toHaveAttribute('href', '/games/new?group=8');
   });
 
@@ -196,7 +196,7 @@ describe('the tabs', () => {
       'aria-selected',
       'true',
     );
-    expect(await screen.findByText('Nobody is ranked yet')).toBeInTheDocument();
+    expect(await screen.findByText('No rankings yet')).toBeInTheDocument();
   });
 
   it('are kept in the address without adding to the history', async () => {
@@ -216,7 +216,7 @@ describe('the leaderboard', () => {
   it('says what makes people appear when nobody is rated', async () => {
     renderScreen();
 
-    const text = 'Players appear here after 3 rated singles matches.';
+    const text = 'Needs 3 singles matches.';
     expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
@@ -235,7 +235,7 @@ describe('the leaderboard', () => {
 
     renderScreen();
 
-    const text = "You'll appear here after 3 rated singles matches.";
+    const text = 'Ranked after 3 singles matches.';
     expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
@@ -274,7 +274,7 @@ describe('the leaderboard', () => {
 
     renderScreen();
 
-    expect(await screen.findByText("This group isn't available")).toBeInTheDocument();
+    expect(await screen.findByText('Group unavailable')).toBeInTheDocument();
   });
 });
 
@@ -289,7 +289,7 @@ describe('the players, for a plain member', () => {
     expect(within(list).getByText('Admin')).toBeInTheDocument();
     const controls = within(list).getAllByRole('button');
     expect(controls.map((one) => one.textContent)).toEqual(['Leave group']);
-    expect(within(list).queryByRole('link', { name: 'Add a past result' })).not.toBeInTheDocument();
+    expect(within(list).queryByRole('link', { name: 'Add result' })).not.toBeInTheDocument();
   });
 
   it('leads from the other players’ rows to their pages, and not from their own', async () => {
@@ -303,7 +303,7 @@ describe('the players, for a plain member', () => {
 });
 
 describe('the players, for an admin', () => {
-  const addResult = () => screen.queryByRole('link', { name: 'Add a past result' });
+  const addResult = () => screen.queryByRole('link', { name: 'Add result' });
 
   it('offers a past result once there is a second player', async () => {
     await openPlayers();
@@ -375,7 +375,7 @@ describe('the players, for an admin', () => {
     await openMember('Bobi');
     await pressInDialog('Remove from the group');
     expect(removeMember).not.toHaveBeenCalled();
-    expect(within(dialog()).getByText(/can come back only with an invite link/)).toHaveFocus();
+    expect(within(dialog()).getByText(/make a new invite link/)).toHaveFocus();
 
     await pressInDialog('Remove from the group');
 
@@ -438,7 +438,7 @@ describe('the players, for an admin', () => {
 
     await pressInDialog('Make admin');
 
-    expect(await screen.findByText("This group isn't available")).toBeInTheDocument();
+    expect(await screen.findByText('Group unavailable')).toBeInTheDocument();
   });
 
   it('sends once when pressed twice', async () => {
@@ -457,7 +457,7 @@ describe('the group itself', () => {
     vi.mocked(removeMember).mockResolvedValue();
     await openPlayers();
     await press('Leave group');
-    expect(within(dialog()).getByText(/Games you already joined stay yours/)).toBeInTheDocument();
+    expect(within(dialog()).getByText(/Games you joined stay/)).toBeInTheDocument();
 
     await pressInDialog('Leave group');
 
@@ -517,6 +517,6 @@ describe('the group itself', () => {
 
     await pressInDialog('Delete group');
 
-    expect(await screen.findByText("This group isn't available")).toBeInTheDocument();
+    expect(await screen.findByText('Group unavailable')).toBeInTheDocument();
   });
 });

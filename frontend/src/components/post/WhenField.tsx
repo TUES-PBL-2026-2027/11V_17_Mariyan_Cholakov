@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
-import { SelectField } from '@/components/SelectField';
-import { t } from '@/lib/messages';
-import { instantAt, timeText } from '@/lib/sofia-time';
-import { DayStrip } from './DayStrip';
+import { useId, useMemo } from 'react';
+import { ErrorMessage } from '@/components/ErrorMessage';
+import { Calendar } from './Calendar';
 import type { Draft } from './draft';
-import { GAME_LENGTHS, offeredDays, startTimes, timeOn } from './slots';
+import { DurationField } from './DurationField';
+import { SECTION } from './sections';
+import { offeredDays, startTimes, timeOn } from './slots';
+import { TimeField } from './TimeField';
 
 interface WhenFieldProps {
   now: Date;
@@ -13,64 +14,27 @@ interface WhenFieldProps {
   error?: string;
 }
 
-interface TimeSelectProps {
-  label: string;
-  value: number;
-  options: { value: number; text: string }[];
-  onChange: (value: number) => void;
-  error?: string;
-}
-
-function TimeSelect({ label, value, options, onChange, error }: TimeSelectProps) {
-  return (
-    <SelectField
-      label={label}
-      value={value}
-      onChange={(event) => onChange(Number(event.target.value))}
-      error={error}
-    >
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.text}
-        </option>
-      ))}
-    </SelectField>
-  );
-}
-
-function TimeSelects({ now, draft, edit, error }: WhenFieldProps) {
-  const { day, start, length } = draft;
-  const option = (value: number, minutes: number) => ({
-    value,
-    text: timeText(instantAt(day, minutes)),
-  });
-  return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] items-start gap-3">
-      <TimeSelect
-        label={t('post.from')}
-        value={start}
-        options={startTimes(day, now).map((minutes) => option(minutes, minutes))}
-        onChange={(next) => edit({ start: next })}
-        error={error}
-      />
-      <TimeSelect
-        label={t('post.to')}
-        value={length}
-        options={GAME_LENGTHS.map((minutes) => option(minutes, start + minutes))}
-        onChange={(next) => edit({ length: next })}
-      />
-    </div>
-  );
-}
-
-export function WhenField(props: WhenFieldProps) {
-  const { now, draft, edit } = props;
+export function WhenField({ now, draft, edit, error }: WhenFieldProps) {
+  const errorId = useId();
   const days = useMemo(() => offeredDays(now), [now]);
-  const pickDay = (day: string) => edit({ day, start: timeOn(day, draft.start, now) });
+  const { day, start, length } = draft;
+  const pickDay = (next: string) => edit({ day: next, start: timeOn(next, start, now) });
   return (
-    <div className="grid min-w-0 gap-1">
-      <DayStrip days={days} value={draft.day} onChange={pickDay} />
-      <TimeSelects {...props} />
-    </div>
+    <>
+      <Calendar days={days} value={day} onChange={pickDay} />
+      <div className={SECTION}>
+        <div className="grid grid-cols-2 gap-3">
+          <TimeField
+            day={day}
+            times={startTimes(day, now)}
+            value={start}
+            onChange={(next) => edit({ start: next })}
+            errorElsewhere={error ? errorId : undefined}
+          />
+          <DurationField value={length} onChange={(next) => edit({ length: next })} />
+        </div>
+        {error && <ErrorMessage id={errorId}>{error}</ErrorMessage>}
+      </div>
+    </>
   );
 }

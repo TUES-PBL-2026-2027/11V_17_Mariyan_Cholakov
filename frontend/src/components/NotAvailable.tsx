@@ -6,7 +6,7 @@ import { Header } from './Header';
 interface NotAvailableProps {
   header: string;
   title: string;
-  text: string;
+  text?: string;
   /** The way to somewhere that can be had. */
   action: ReactNode;
   /** Where Back leads a player who opened the address directly. */

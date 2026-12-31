@@ -17,7 +17,7 @@ type BookingButtonProps = { isBooked: boolean; isPending: boolean; onPress: () =
 // What is read out goes on after the visible words, so that it makes sense away from the row.
 function BookingButton({ isBooked, isPending, onPress }: BookingButtonProps) {
   return (
-    <Button variant="secondary" isPending={isPending} onClick={onPress}>
+    <Button variant="text" isPending={isPending} onClick={onPress}>
       {t(isBooked ? 'game.markNotBooked' : 'game.markBooked')}
       <span className="sr-only">
         {t(isBooked ? 'game.markNotBookedMore' : 'game.markBookedMore')}
@@ -40,7 +40,10 @@ export function CourtFact({ game, canBook, show, reload }: CourtFactProps) {
   const refusalRef = useRefusalFocus(canBook);
   const isBooked = game.courtBooked;
   const button = canBook && (
-    <BookingButton isBooked={isBooked} isPending={isPending} onPress={() => mark(!isBooked)} />
+    // Pulled out by its padding, so that the words end where the rows do.
+    <div className="-mr-4">
+      <BookingButton isBooked={isBooked} isPending={isPending} onPress={() => mark(!isBooked)} />
+    </div>
   );
   return (
     <Fact icon="court" aside={button}>

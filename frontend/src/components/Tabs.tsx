@@ -55,18 +55,25 @@ function Tab({ id, tab, isChosen, isTight, onClick, onKeyDown }: TabProps) {
       onClick={onClick}
       onKeyDown={onKeyDown}
       className={cx(
-        'min-h-11 min-w-11 border-b-[3px] text-secondary',
-        // Four names share a phone's width only with less around each.
-        isTight ? 'px-2' : 'px-3',
-        isChosen ? 'border-btn font-bold' : 'border-transparent font-medium',
+        // Equal widths, unless a name at a large text size needs more or a line of its own.
+        'relative flex min-h-11 min-w-max flex-1 cursor-pointer items-center justify-center pb-0.5 text-center text-secondary transition-colors focus-visible:-outline-offset-2',
+        // Four names share a phone's width only in smaller letters with less around each.
+        isTight ? 'px-1 text-[0.8125rem]' : 'px-2',
+        isChosen ? 'font-[650] text-green' : 'font-medium text-ink-2 hover:text-ink',
       )}
     >
       {tab.label}
+      {isChosen && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-[2.5px] animate-underline rounded-t-full bg-green forced-colors:bg-[HighlightText]"
+        />
+      )}
     </button>
   );
 }
 
-/** Underline tabs. The arrow keys move the focus and the choice together. */
+/** Tabs flush with the bottom edge, with an underline on the chosen one. The arrow keys move the focus and the choice together. */
 export function Tabs<Value extends string>(props: TabsProps<Value>) {
   const { id, label, tabs, value, onChange } = props;
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -77,12 +84,7 @@ export function Tabs<Value extends string>(props: TabsProps<Value>) {
     onChange(next.value);
   };
   return (
-    <div
-      role="tablist"
-      aria-label={label}
-      // Two tabs pushed to the edges would not look like a pair.
-      className={cx('-mx-4 flex flex-wrap px-2', tabs.length > 2 && 'justify-between')}
-    >
+    <div role="tablist" aria-label={label} className="-mb-px flex flex-wrap gap-1">
       {tabs.map((tab, index) => (
         <Tab
           key={tab.value}

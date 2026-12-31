@@ -23,7 +23,7 @@ test('a changed name, district and level are still there after a reload', async 
   await page.getByLabel('District').selectOption({ label: 'Средец' });
   await page.getByRole('button', { name: /^Level/ }).click();
   // A tap lands on the card, not on its radio.
-  await page.getByRole('dialog').getByText('Strong').click();
+  await page.getByRole('dialog').getByText('Advanced', { exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
 
   await page.getByRole('button', { name: 'Save' }).click();
@@ -32,7 +32,7 @@ test('a changed name, district and level are still there after a reload', async 
 
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('New name');
   await expect(page.getByLabel('District').locator('option:checked')).toHaveText('Средец');
-  await expect(page.getByRole('button', { name: /^Level/ })).toContainText('NTRP 4.5');
+  await expect(page.getByRole('button', { name: /^Level/ })).toContainText('Advanced');
   await page.getByRole('link', { name: 'Back' }).click();
   await expect(page.getByRole('heading', { name: 'New name', level: 1 })).toBeVisible();
 });
@@ -42,14 +42,14 @@ test('arrow keys move through the levels and Enter picks one', async ({ page, ba
   await page.goto('/settings');
   const level = page.getByRole('button', { name: /^Level/ });
   await level.press('Enter');
-  await expect(page.getByRole('radio', { name: /Club player/ })).toBeFocused();
+  await expect(page.getByRole('radio', { name: /Intermediate/ })).toBeFocused();
 
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Enter');
 
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(level).toContainText('NTRP 4.0');
+  await expect(level).toContainText('Skilled');
   await expect(level).toBeFocused();
 });
 
@@ -63,9 +63,9 @@ test('dark is chosen by the player, not the device, and is there before the app 
   await expect(root(page)).toHaveCSS('color-scheme', 'light');
   await page.getByText('Dark', { exact: true }).click();
   const barColour = page.locator('meta[name="theme-color"]');
-  await expect(barColour).toHaveAttribute('content', '#1d1b17');
+  await expect(barColour).toHaveAttribute('content', '#0b0c0b');
   await page.getByRole('link', { name: 'Back' }).click();
-  await expect(barColour).toHaveAttribute('content', '#1d1b17');
+  await expect(barColour).toHaveAttribute('content', '#0b0c0b');
 
   // Without the app's scripts, only the one in the head can set the theme.
   await page.route('**/_next/**/*.js', (route) => route.abort());

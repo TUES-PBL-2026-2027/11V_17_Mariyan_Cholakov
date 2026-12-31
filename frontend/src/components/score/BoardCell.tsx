@@ -6,7 +6,7 @@ import { SCORE_ERROR_ID } from './check';
 // In pixels: at large text sizes rem cells would not fit side by side. The digit stops growing
 // where "10" would no longer fit.
 const BOX =
-  'flex min-h-[52px] w-[clamp(44px,13vw,52px)] flex-col items-center justify-center rounded-small text-[min(1.5rem,32px)] leading-none tabular-nums';
+  'flex min-h-[52px] w-[clamp(44px,13vw,52px)] flex-col items-center justify-center rounded-small text-[min(1.75rem,32px)] leading-none tabular-nums';
 
 export interface CellEntry {
   /** What the button is called: whose cell, which set and what is in it. */
@@ -33,7 +33,7 @@ function Value({ cell }: { cell: Cell }) {
 }
 
 const weightOf = ({ isWinner }: Cell) =>
-  isWinner ? 'font-extrabold text-ink' : 'font-semibold text-ink-2';
+  isWinner ? 'font-extrabold text-ink' : 'font-medium text-ink-2';
 
 /* One colour for each state: with two on an element the stylesheet's order would pick. */
 function toneOf(cell: Cell, { isSelected, isRefused }: CellEntry) {
@@ -45,16 +45,16 @@ function toneOf(cell: Cell, { isSelected, isRefused }: CellEntry) {
 const entryClasses = (cell: Cell, entry: CellEntry) =>
   cx(
     BOX,
-    'ring-inset',
+    'cursor-pointer shadow-[0_1px_2px_rgb(15_17_16/0.1)] ring-inset transition-colors',
     toneOf(cell, entry),
-    entry.isSelected ? 'bg-board-selected' : 'bg-board-cell',
+    entry.isSelected ? 'bg-board-selected' : 'bg-board-cell hover:bg-fill active:bg-fill',
   );
 
 /** One number of the board; a button where the score is being entered. */
 export function BoardCell({ cell, entry }: { cell: Cell; entry?: CellEntry }) {
   if (!entry) {
     return (
-      <span className={cx(BOX, 'bg-board-cell', weightOf(cell))}>
+      <span className={cx(BOX, weightOf(cell))}>
         <Value cell={cell} />
       </span>
     );

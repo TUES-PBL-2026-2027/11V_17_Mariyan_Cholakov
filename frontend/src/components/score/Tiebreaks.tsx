@@ -1,7 +1,7 @@
-import { MATCH_TIEBREAK_POINTS, MAX_SETS, TIEBREAK_POINTS } from '@/lib/limits';
+import { MAX_SETS, TIEBREAK_POINTS } from '@/lib/limits';
 import { t } from '@/lib/messages';
 import { otherSide, type Side } from './board';
-import { MATCH_POINTS_PLACE, pointsPlace } from './check';
+import { pointsPlace } from './check';
 import { changeSet, isTiebreakSet, offeredSets, winnerPoints } from './draft';
 import type { Team } from './names';
 import { PointsField } from './PointsField';
@@ -42,32 +42,12 @@ function SetTiebreak({ form, teams, set }: TiebreaksProps & { set: number }) {
   );
 }
 
-function MatchPoints({ form, teams }: TiebreaksProps) {
-  const { matchWinner, matchPoints } = form.draft;
-  // Whose points are asked for is known once the winner is.
-  if (matchWinner === null) return null;
-  const loser = teams[otherSide(matchWinner)];
-  return (
-    <PointsField
-      label={
-        loser.isViewer
-          ? t('score.yourMatchPoints')
-          : t('score.theirMatchPoints', { name: loser.name })
-      }
-      result={resultText(teams[matchWinner], matchPoints, MATCH_TIEBREAK_POINTS)}
-      value={matchPoints}
-      place={MATCH_POINTS_PLACE}
-      isInError={form.failure?.place === MATCH_POINTS_PLACE}
-      onChange={(points) => form.edit((old) => ({ ...old, matchPoints: points }))}
-    />
-  );
-}
-
-/** The fields that a 7–6 set and the match tiebreak need. */
+/** The fields that a 7–6 set needs. */
 export function Tiebreaks(props: TiebreaksProps) {
   const { draft } = props.form;
   return Array.from({ length: offeredSets(draft) }, (_, set) => {
-    if (set === MAX_SETS - 1 && draft.isMatchTiebreak) return <MatchPoints key={set} {...props} />;
+    // A third set played as a match tiebreak has fields of its own.
+    if (set === MAX_SETS - 1 && draft.isMatchTiebreak) return null;
     return isTiebreakSet(draft.sets[set]!) && <SetTiebreak key={set} set={set} {...props} />;
   });
 }

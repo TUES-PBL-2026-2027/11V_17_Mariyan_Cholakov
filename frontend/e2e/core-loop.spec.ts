@@ -45,12 +45,17 @@ async function signUpByInvite(page: Page, invite: string, name: string) {
 async function postSinglesGame(page: Page) {
   await page.goto('/games');
   await page.getByRole('link', { name: 'Post', exact: true }).click();
+  const when = page.getByRole('group', { name: 'When' });
+  // The form opens on tomorrow's month, which on the last day of a month is not today's.
+  const previous = when.getByRole('button', { name: 'Previous month' });
+  if (await previous.isEnabled()) await previous.click();
   // The day's tile covers its radio, so it is chosen from the keyboard.
-  await page.getByRole('group', { name: 'When' }).getByRole('radio').first().press('Space');
-  const from = page.getByLabel('From');
+  await when.getByRole('radio', { disabled: false }).first().press('Space');
+  await page.getByRole('button', { name: /^Start/ }).click();
+  const starts = page.getByRole('dialog').getByRole('radio');
+  await expect(starts.first()).toBeAttached();
   // Not the very first time, which may arrive before the other player has joined.
-  const times = await from.getByRole('option').count();
-  await from.selectOption({ index: Math.min(1, times - 1) });
+  await starts.nth(Math.min(1, (await starts.count()) - 1)).press('Space');
   await pickClub(page);
   await page.getByRole('button', { name: 'Post game' }).click();
   await expect(page).toHaveURL(/\/games\/\d+$/);
@@ -87,7 +92,7 @@ async function enterWin(page: Page) {
 }
 
 async function confirmFromNotification(page: Page, sender: string) {
-  await openNotification(page, `${sender} sent a score.`);
+  await openNotification(page, `${sender} sent a score`);
   await page.getByRole('button', { name: 'Confirm score' }).click();
   await expect(page.getByRole('button', { name: 'Confirm score' })).toHaveCount(0);
 }
@@ -110,7 +115,7 @@ interface Result {
 /** The winner is the group's admin, who records an earlier match between the two. */
 async function addPastWin(page: Page, { group, winner, loser, daysAgo }: Result) {
   await page.goto(`${group}?tab=players`);
-  await page.getByRole('link', { name: 'Add a past result' }).click();
+  await page.getByRole('link', { name: 'Add result' }).click();
   await page.getByRole('combobox', { name: 'Player 1' }).selectOption({ label: winner });
   await page.getByRole('combobox', { name: 'Player 2' }).selectOption({ label: loser });
   await page.getByLabel('Date').fill(addDays(dayOf(new Date()), -daysAgo));
@@ -159,12 +164,12 @@ test('two players go from sign-up to a change in the ranking', async ({ browser 
   await test.step('the second finds it in the feed and joins', async () => {
     await second.goto('/games');
     await (await findRow(second, gameId)).getByRole('link').click();
-    await second.getByRole('button', { name: 'Join this game' }).click();
+    await second.getByRole('button', { name: 'Join game' }).click();
     await expect(second.getByRole('button', { name: 'Leave' })).toBeVisible();
   });
 
   await test.step('the first is told, and after the game enters the score', async () => {
-    await openNotification(first, `${boris} joined your game.`);
+    await openNotification(first, `${boris} joined your game`);
     await expect(first).toHaveURL(`/games/${gameId}`);
     await playGame(first, gameId);
     await enterWin(first);

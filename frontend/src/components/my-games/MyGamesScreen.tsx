@@ -30,18 +30,19 @@ export function MyGamesScreen() {
   const { tab, choose } = useTab();
   return (
     <>
-      <Header title={t('myGames.title')} back={backTarget('/me')}>
-        <Tabs
-          id={TABS_ID}
-          label={t('myGames.tabs')}
-          tabs={TABS.map((value) => ({ value, label: t(`myGames.${value}`) }))}
-          value={tab}
-          onChange={choose}
-        />
-      </Header>
+      <Header title={t('myGames.title')} back={backTarget('/me')} />
       <main className="pb-6">
-        {/* Outside the panel, so that changing tabs does not read it again. */}
+        {/* Above the tabs, as it is the same whichever of them is chosen. */}
         <TodoList />
+        <div className="border-b border-line px-4">
+          <Tabs
+            id={TABS_ID}
+            label={t('myGames.tabs')}
+            tabs={TABS.map((value) => ({ value, label: t(`myGames.${value}`) }))}
+            value={tab}
+            onChange={choose}
+          />
+        </div>
         <div {...tabPanelProps(TABS_ID, tab)}>
           <MyGamesList key={tab} when={tab === 'played' ? 'past' : 'upcoming'} />
         </div>

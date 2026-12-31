@@ -21,7 +21,7 @@ export function AfterBar({ hasChanged, tournament }: AfterBarProps) {
             <Button href="/games/new" size="large" isPinned>
               {t('match.rematch')}
             </Button>
-            <Button href="/games" size="large" variant="secondary" isPinned>
+            <Button href="/games" size="large" variant="text" isPinned>
               {t('match.findGame')}
             </Button>
           </>

@@ -37,7 +37,7 @@ test('a new player cannot skip onboarding and then lands where they were going',
 
   await page.getByRole('radio', { name: DISTRICT }).check();
   await next(page);
-  await page.getByRole('radio', { name: /Solid/ }).check();
+  await page.getByRole('radio', { name: /Skilled/ }).check();
   await next(page);
   await page.getByLabel('Year of birth').selectOption('1990');
   await page.getByRole('button', { name: 'Finish' }).click();
@@ -89,7 +89,7 @@ test('no step overflows sideways at 320px, at normal or double text size', async
   await page.getByRole('radio', { name: DISTRICT }).check();
   await check();
   await next(page);
-  await page.getByRole('radio', { name: /Solid/ }).check();
+  await page.getByRole('radio', { name: /Skilled/ }).check();
   await check();
   await next(page);
   await expect(page.getByLabel('Year of birth')).toBeVisible();

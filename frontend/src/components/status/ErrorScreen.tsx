@@ -27,7 +27,7 @@ export function ErrorScreen({ onRetry, home, hasTabBar }: ErrorScreenProps) {
           {/* A full load: moving inside the app would keep what broke. */}
           <a
             href={home.href}
-            className="flex min-h-11 items-center justify-center text-secondary font-bold text-green underline underline-offset-3"
+            className="flex min-h-11 items-center justify-center text-secondary font-bold text-green underline underline-offset-3 transition-opacity hover:opacity-80"
           >
             {home.label}
           </a>

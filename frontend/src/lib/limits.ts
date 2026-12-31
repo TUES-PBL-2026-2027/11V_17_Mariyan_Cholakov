@@ -29,7 +29,6 @@ export const SETS_TO_WIN = 2;
 export const GAMES_IN_TIEBREAK_SET = [7, 6] as const;
 export const MAX_GAMES_IN_SET = 7;
 export const TIEBREAK_POINTS = 7;
-export const MATCH_TIEBREAK_POINTS = 10;
 export const MIN_POINT_LEAD = 2;
 /** The most points a side can have in a tiebreak; the backend refuses more. */
 export const TIEBREAK_POINTS_MAX = 99;

@@ -11,6 +11,8 @@ interface ConfirmProps extends Ask {
   children: ReactNode;
   confirmLabel: string;
   keepLabel: string;
+  /** Going ahead is a good thing, such as agreeing on a score, and not a loss. */
+  isPositive?: boolean;
   /** False once things have changed so that the action can no longer be taken. */
   isAllowed?: boolean;
   /** Holds the buttons deaf for a moment, where they open under the finger that asked. */
@@ -34,12 +36,18 @@ export function Confirm(props: ConfirmProps) {
       >
         {refusal && <ErrorMessage>{refusal}</ErrorMessage>}
         {isAllowed && (
-          <Button variant="danger" size="large" isPinned isPending={isPending} onClick={ask}>
+          <Button
+            variant={props.isPositive ? 'primary' : 'danger'}
+            size="large"
+            isPinned
+            isPending={isPending}
+            onClick={ask}
+          >
             {confirmLabel}
           </Button>
         )}
         {/* Keeping things as they were can't be promised once the request has left. */}
-        <Button size="large" isPinned disabled={isPending} onClick={onClose}>
+        <Button variant="neutral" size="large" isPinned disabled={isPending} onClick={onClose}>
           {isAllowed ? keepLabel : t('sheet.close')}
         </Button>
       </div>

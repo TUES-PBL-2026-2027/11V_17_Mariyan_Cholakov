@@ -4,7 +4,7 @@ import { t } from './messages';
 
 /*
  * What a chat app shows for any address of the app that says nothing about itself. A share link's
- * page replaces these whole. The picture is docs/design/share/site.html at its own size.
+ * page replaces these whole.
  */
 const title = t('app.name');
 const description = t('app.description');

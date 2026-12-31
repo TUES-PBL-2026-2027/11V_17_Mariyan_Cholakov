@@ -32,7 +32,7 @@ function send({ match, show, onOvertaken }: AnswerActionsProps, answer: Answer) 
 /** A name can be long, and these buttons stand on top of each other. */
 function Choice({ label, onClick, isMain }: { label: string; onClick: () => void; isMain?: true }) {
   return (
-    <Button variant={isMain ? 'primary' : 'secondary'} size="large" isPinned onClick={onClick}>
+    <Button variant={isMain ? 'primary' : 'text'} size="large" isPinned onClick={onClick}>
       <span className="my-1.5 line-clamp-3 wrap-anywhere @max-[14em]:line-clamp-none">{label}</span>
     </Button>
   );
@@ -67,6 +67,7 @@ export function AnswerActions(props: AnswerActionsProps) {
           key={question.count}
           isOpen={question.isOpen}
           isGuarded
+          isPositive={question.answer === 'accept'}
           askId={question.count}
           title={t('answer.ask', { action: labels[question.answer] })}
           confirmLabel={t(CONFIRMS[question.answer])}

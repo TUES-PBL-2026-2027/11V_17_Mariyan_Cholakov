@@ -103,7 +103,7 @@ describe('another player', () => {
     expect(getPlayer).toHaveBeenCalledWith(RIVAL);
     expect(screen.getByRole('heading', { level: 1, name: 'Nikolay' })).toBeInTheDocument();
     expect(screen.getByText('Lozenets')).toBeInTheDocument();
-    expect(stats()).toEqual(['Rating 1712', 'NTRP 4.0']);
+    expect(stats()).toEqual(['Rating 1712', 'Level Skilled']);
   });
 
   it('who is provisional says so, and has the level they picked', async () => {
@@ -113,12 +113,12 @@ describe('another player', () => {
     await show();
 
     expect(screen.getByText('Lozenets · Provisional')).toBeInTheDocument();
-    expect(stats()).toContain('NTRP 3.5');
+    expect(stats()).toContain('Level Intermediate');
   });
 
   it.each([
-    [1, '1 match without an agreed score'],
-    [3, '3 matches without an agreed score'],
+    [1, '1 unagreed'],
+    [3, '3 unagreed'],
   ])('has %i unagreed', async (unagreedMatches, text) => {
     vi.mocked(getPlayer).mockResolvedValue(player({ unagreedMatches }));
 
@@ -130,7 +130,7 @@ describe('another player', () => {
   it('has no line about unagreed matches when there are none', async () => {
     await show();
 
-    expect(screen.queryByText(/without an agreed score/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/unagreed/)).not.toBeInTheDocument();
   });
 
   it('can be answered with a game of one’s own', async () => {
@@ -208,14 +208,13 @@ describe('the reader’s rating changes', () => {
     expect(rows()[2]).not.toHaveTextContent('rating change');
   });
 
-  it('have the plate on the newest rated match only', async () => {
+  it('highlights the newest rated match only', async () => {
     vi.mocked(getRatingHistory).mockResolvedValue(history([entry(2, -5), entry(1, 12)]));
 
     await show();
 
-    expect(change(0)).toHaveClass('bg-accent');
-    expect(change(1)).not.toHaveClass('bg-accent');
-    expect(change(1)).not.toHaveClass('ring-accent');
+    expect(change(0)).toHaveClass('text-green');
+    expect(change(1)).toHaveClass('text-ink-2');
   });
 
   it('are all quiet when the newest was against someone else', async () => {
@@ -223,7 +222,7 @@ describe('the reader’s rating changes', () => {
 
     await show();
 
-    expect(change(0)).not.toHaveClass('bg-accent');
+    expect(change(0)).toHaveClass('text-ink-2');
   });
 
   it('are left out when the history can’t be read', async () => {
@@ -238,7 +237,7 @@ describe('the reader’s rating changes', () => {
 });
 
 describe('a player who can’t be shown', () => {
-  const missing = () => screen.getByRole('heading', { name: "This player isn't available" });
+  const missing = () => screen.getByRole('heading', { name: 'Player unavailable' });
 
   it('is one the server does not have', async () => {
     vi.mocked(getPlayer).mockRejectedValue(new ApiError(404, {}));
@@ -246,7 +245,7 @@ describe('a player who can’t be shown', () => {
     await show();
 
     expect(missing()).toBeInTheDocument();
-    expect(screen.getByText(/not have finished setting up/)).toBeInTheDocument();
+    expect(screen.getByText('Profile not set up yet.')).toBeInTheDocument();
   });
 
   it('is an address that is no id, which is never asked for', async () => {

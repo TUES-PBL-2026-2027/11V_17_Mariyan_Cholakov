@@ -124,7 +124,7 @@ const show = () =>
 const panel = () => screen.getByRole('tabpanel');
 const rows = () => within(panel()).getAllByRole('listitem');
 const linkOf = (row: HTMLElement) => within(row).getByRole('link');
-const todos = () => screen.getByRole('heading', { name: 'Waiting for you' }).closest('section')!;
+const todos = () => screen.getByRole('heading', { name: 'Action needed' }).closest('section')!;
 const todoLinks = () => within(todos()).getAllByRole('link');
 const tab = (name: string) => userEvent.click(screen.getByRole('tab', { name }));
 
@@ -187,7 +187,7 @@ describe('a row', () => {
     await show();
 
     expect(rows()[0]).toHaveTextContent(
-      'You host · with Ana, Boris · Doubles · 1 spot open · Court booked',
+      'Host · with Ana, Boris · Doubles · 1 spot open · Court booked',
     );
     expect(rows()[1]).toHaveTextContent('1 spot open');
     expect(rows()[1]).not.toHaveTextContent('with');
@@ -208,12 +208,12 @@ describe('an empty list', () => {
     await show();
 
     expect(screen.getByRole('heading', { name: 'No upcoming games' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Find a game' })).toHaveAttribute('href', '/games');
+    expect(screen.getByRole('link', { name: 'Find game' })).toHaveAttribute('href', '/games');
 
     await tab('Played');
 
-    expect(screen.getByRole('heading', { name: 'No played games yet' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Find a game' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No played games' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Find game' })).not.toBeInTheDocument();
   });
 });
 
@@ -226,10 +226,12 @@ describe('what waits for the player', () => {
 
     const hrefs = () => todoLinks().map((link) => link.getAttribute('href'));
     expect(hrefs()).toEqual(['/matches/4', '/matches/5', '/games/2/score']);
-    expect(todoLinks()[0]).toHaveAccessibleName('Confirm, vs Ivan · Tue 24 Nov 19:00');
-    expect(todos()).toHaveTextContent('Score to confirm');
-    expect(todos()).toHaveTextContent('Score to settle');
-    expect(todos()).toHaveTextContent('Score to enter');
+    expect(todoLinks()[0]).toHaveAccessibleName(
+      /^Confirm score ?vs Ivan · Tue 24 Nov 19:00 ?Confirm$/,
+    );
+    expect(todos()).toHaveTextContent('Confirm score');
+    expect(todos()).toHaveTextContent('Settle dispute');
+    expect(todos()).toHaveTextContent('Enter score');
 
     await tab('Played');
 
@@ -255,7 +257,7 @@ describe('what waits for the player', () => {
     hasMatches(match(4, { canAnswer: false }), match(5, { status: 'DISPUTED' }));
     await show();
 
-    expect(screen.queryByRole('heading', { name: 'Waiting for you' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Action needed' })).not.toBeInTheDocument();
   });
 
   it('can be tried again after a failure, with the list still there', async () => {
@@ -296,7 +298,7 @@ describe('tournament scores that wait', () => {
 
     await show();
 
-    expect(screen.getByText('Tournament score to confirm')).toBeInTheDocument();
-    expect(screen.getByText('Tournament score to settle')).toBeInTheDocument();
+    expect(screen.getByText('Confirm tournament score')).toBeInTheDocument();
+    expect(screen.getByText('Settle tournament dispute')).toBeInTheDocument();
   });
 });

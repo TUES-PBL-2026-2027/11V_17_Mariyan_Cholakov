@@ -14,7 +14,7 @@ function Meta({ tournament }: { tournament: TournamentSummary }) {
   const status = statusText(tournament.status);
   return (
     <>
-      <span className="block">{metaText(tournament)}</span>
+      <span className="block tabular-nums">{metaText(tournament)}</span>
       <span className="block">
         {tournament.entered ? t('tournaments.state', { status }) : status}
       </span>
@@ -63,8 +63,7 @@ export function TournamentsTab({ group }: { group: GroupDetails }) {
     </Button>
   );
   if (result.value.length === 0) {
-    const text = t(isAdmin ? 'tournaments.emptyTextAdmin' : 'tournaments.emptyText');
-    return <EmptyState title={t('tournaments.emptyTitle')} text={text} action={create} />;
+    return <EmptyState title={t('tournaments.emptyTitle')} action={create} />;
   }
   return (
     <div className="pt-2">

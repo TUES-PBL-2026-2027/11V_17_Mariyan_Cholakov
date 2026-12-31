@@ -45,7 +45,7 @@ test('the first HTML carries the tags of the preview, and the picture', async ({
 
   expect(head).toContain(`<title>${title}</title>`);
   expect(tag(head, 'og:title')).toBe(title);
-  expect(tag(head, 'og:description')).toBe(`${CLUB} · Level 3.5 · 1 spot open`);
+  expect(tag(head, 'og:description')).toBe(`${CLUB} · Intermediate · 1 spot open`);
   expect(image).toBe(`${baseURL}${path}/card.jpg`);
   expect(tag(head, 'twitter:image')).toBe(image);
   for (const name of PREVIEW_TAGS) expect(tags(head, name)).toHaveLength(1);
@@ -79,13 +79,13 @@ test('an unknown code is not found, as a page and as a picture', async ({ page, 
 
 async function expectGamePage(page: Page, id: number) {
   await expect(page).toHaveURL(`/games/${id}`);
-  await expect(page.getByRole('button', { name: 'Join this game' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Join game' })).toBeVisible();
 }
 
 test('a visitor joins by creating an account and lands on the game', async ({ page, baseURL }) => {
   const { id, path } = await share(baseURL!);
   await page.goto(path);
-  await page.getByRole('link', { name: 'Join this game' }).click();
+  await page.getByRole('link', { name: 'Join game' }).click();
   // The way back survives switching between the two forms.
   await page.getByRole('link', { name: 'Log in' }).click();
   await page.getByRole('link', { name: 'Create an account' }).click();
@@ -134,7 +134,7 @@ test('a token that has expired leaves the visitor on the page', async ({ page, b
 
   await page.goto(path);
 
-  await expect(page.getByRole('link', { name: 'Join this game' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Join game' })).toBeVisible();
   await expect(page).toHaveURL(path);
 });
 
@@ -146,7 +146,7 @@ test('the page reads and leads to sign-up without JavaScript', async ({ browser,
   await page.goto(path);
 
   await expect(page.getByText('1 spot open')).toBeVisible();
-  await page.getByRole('link', { name: 'Join this game' }).click();
+  await page.getByRole('link', { name: 'Join game' }).click();
   await expect(page).toHaveURL(`/register?next=${encodeURIComponent(path)}`);
   await context.close();
 });
@@ -164,7 +164,7 @@ test('a signed-in player is not shown the sign-up buttons while the app loads', 
   await page.goto(path);
 
   await expect(page.getByRole('button', { name: 'Opening the game' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Join this game' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Join game' })).toBeHidden();
 });
 
 test('the share page and the 404 fit a narrow screen with large text', async ({
@@ -174,7 +174,7 @@ test('the share page and the 404 fit a narrow screen with large text', async ({
   await page.setViewportSize(NARROW);
   const { path } = await share(baseURL!);
   await page.goto(path);
-  await expect(page.getByRole('link', { name: 'Join this game' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Join game' })).toBeVisible();
   await expectNoOverflow(page);
 
   await page.goto('/g/unknown0000');

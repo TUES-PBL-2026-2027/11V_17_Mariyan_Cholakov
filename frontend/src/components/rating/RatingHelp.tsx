@@ -5,23 +5,23 @@ import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
 import type { LevelProgress, PlayerPage } from '@/lib/api';
-import { AUTO_CONFIRM_HOURS, NTRP_MAX, NTRP_MIN, PROVISIONAL_MATCHES } from '@/lib/limits';
+import { levelName } from '@/lib/level';
+import { AUTO_CONFIRM_HOURS, PROVISIONAL_MATCHES } from '@/lib/limits';
 import { t } from '@/lib/messages';
 
 function Block({ title, children }: { title: string; children: string }) {
   return (
     <div>
-      <h3 className="text-body font-bold">{title}</h3>
+      <h3 className="text-body font-bold tabular-nums">{title}</h3>
       <p className="mt-1 text-secondary">{children}</p>
     </div>
   );
 }
 
 function levelText({ nextLevel, percent }: LevelProgress): string {
-  const scale = t('ratingHelp.levelText', { min: NTRP_MIN.toFixed(1), max: NTRP_MAX.toFixed(1) });
-  if (nextLevel === null) return scale;
-  const next = nextLevel.toFixed(1);
-  return `${scale} ${t('ratingHelp.levelNext', { percent, next })}`;
+  const basis = t('ratingHelp.levelText');
+  if (nextLevel === null) return basis;
+  return `${basis} ${t('ratingHelp.levelNext', { percent, next: levelName(nextLevel) })}`;
 }
 
 /** The reader's own numbers, leaving out those they don't have yet. */
@@ -33,7 +33,7 @@ function OwnNumbers({ player, rank }: { player: PlayerPage; rank: number | null 
         {t('ratingHelp.ratingText')}
       </Block>
       {levelProgress && (
-        <Block title={t('ratingHelp.level', { level: levelProgress.level.toFixed(1) })}>
+        <Block title={t('ratingHelp.level', { level: levelName(levelProgress.level) })}>
           {levelText(levelProgress)}
         </Block>
       )}
@@ -63,7 +63,7 @@ function InfoButton({ onClick }: { onClick: () => void }) {
       type="button"
       aria-label={t('ratingHelp.button')}
       onClick={onClick}
-      className="grid size-11 place-items-center rounded-full"
+      className="grid size-11 cursor-pointer place-items-center rounded-full transition-colors hover:bg-fill active:bg-fill"
     >
       <Icon name="info" />
     </button>

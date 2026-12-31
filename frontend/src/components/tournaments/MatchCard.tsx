@@ -76,7 +76,7 @@ function PlayerLine({ place, match, side, context }: LineProps) {
         (isOut || !player) && 'text-ink-2',
       )}
     >
-      <span className="text-right text-label text-ink-2">{player?.seed}</span>
+      <span className="text-right text-label text-ink-2 tabular-nums">{player?.seed}</span>
       <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 wrap-anywhere">
         {placeName(place, context.bracket)}
         {player?.userId === context.viewerId && <YouTag />}
@@ -106,7 +106,7 @@ function Footer({ match, withDay }: { match: BracketMatch; withDay: boolean }) {
       )}
       {match.winnerId === null && (
         <>
-          <span className="flex items-center gap-1">
+          <span className="flex min-w-0 items-center gap-1">
             <Icon name="court" size="small" />
             {match.courtLabel}
           </span>
@@ -128,9 +128,13 @@ export function MatchCard({ placed, context }: { placed: Placed; context: CardCo
       data-mine={isMine || undefined}
       data-live={match.live || undefined}
       className={cx(
-        'block w-full scroll-mx-4 overflow-hidden rounded-large bg-board',
+        'block w-full scroll-mx-4 cursor-pointer rounded-large bg-card transition-colors hover:bg-fill/60 active:bg-fill',
         // One ring at a time: a match being played now is marked as that, also when it is yours.
-        match.live ? 'ring-2 ring-ink' : isMine && 'ring-[1.5px] ring-btn',
+        match.live
+          ? 'ring-2 ring-ink ring-inset'
+          : isMine
+            ? 'ring-[1.5px] ring-btn ring-inset'
+            : 'ring-1 ring-line ring-inset',
       )}
     >
       {/* One sentence to hear; the grid of numbers is for the eye. */}

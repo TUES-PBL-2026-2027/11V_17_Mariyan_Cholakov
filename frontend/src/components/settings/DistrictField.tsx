@@ -21,7 +21,7 @@ export function DistrictField({ profile, value, onChange, error }: DistrictField
     <div className="grid gap-3">
       <SelectField
         label={t('settings.district')}
-        note={t('settings.districtNote')}
+        name="districtId"
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
         error={error}

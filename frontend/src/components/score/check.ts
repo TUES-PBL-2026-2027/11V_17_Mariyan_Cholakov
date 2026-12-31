@@ -1,6 +1,6 @@
 import { MAX_SETS } from '@/lib/limits';
 import { t } from '@/lib/messages';
-import type { Side } from './board';
+import { SIDES, type Side } from './board';
 import { isTiebreakSet, offeredSets, type Draft } from './draft';
 
 /** Something left out, and the place on the screen to go and fill it in. */
@@ -12,22 +12,20 @@ export interface Problem {
 
 export const cellPlace = (set: number, side: Side) => `cell-${set}-${side}`;
 export const pointsPlace = (set: number) => `points-${set}`;
-export const MATCH_POINTS_PLACE = 'match-points';
+export const matchPointsPlace = (side: Side) => `match-points-${side}`;
 /** The id of the sentence that says what is wrong, for the field it is about. */
 export const SCORE_ERROR_ID = 'score-error';
-export const WINNER_PLACE = 'match-winner';
 export const PARTNER_PLACE = 'partner';
 
 const DECIDER = MAX_SETS - 1;
 
-function deciderProblem({ matchWinner, matchPoints }: Draft): Problem | null {
-  const select = { set: DECIDER, side: 0 as Side };
-  if (matchWinner === null && matchPoints === '') return null;
-  if (matchWinner === null) {
-    return { message: t('score.needWinner'), place: WINNER_PLACE, select };
-  }
-  if (matchPoints !== '') return null;
-  return { message: t('score.needLoserPoints'), place: MATCH_POINTS_PLACE, select };
+function deciderProblem({ matchPoints }: Draft): Problem | null {
+  const empty = SIDES.filter((side) => matchPoints[side] === '');
+  // Both or neither: an empty decider is for the backend to judge.
+  if (empty.length !== 1) return null;
+  const side = empty[0]!;
+  const select = { set: DECIDER, side };
+  return { message: t('score.needMatchPoints'), place: matchPointsPlace(side), select };
 }
 
 function setProblem(draft: Draft, set: number): Problem | null {

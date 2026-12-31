@@ -25,10 +25,11 @@ const pill = {
   borderRadius: 999,
 } as const;
 
-// Two lines at most, so a long name never pushes the footer off the picture.
+// Beside the ball, on two lines at most, so a long name never pushes the footer off the picture.
 const club = {
   display: 'block',
   marginTop: 18,
+  maxWidth: 660,
   fontSize: 34,
   lineHeight: 1.25,
   wordBreak: 'break-word',

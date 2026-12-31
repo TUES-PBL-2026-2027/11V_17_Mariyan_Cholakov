@@ -28,7 +28,6 @@ export function DistanceSheet({ filters, onChange, ...sheet }: FilterSheetProps)
     <ChoiceSheet<number | null>
       {...sheet}
       title={t('filters.distance')}
-      note={t('filters.distanceNote')}
       choices={choices}
       value={filters.distance}
       onChange={(distance) => onChange({ ...filters, distance })}

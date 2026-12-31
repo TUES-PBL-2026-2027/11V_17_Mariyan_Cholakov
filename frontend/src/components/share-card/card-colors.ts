@@ -4,9 +4,8 @@
  */
 export const CARD_COLORS = {
   onPhoto: '#fffdfc',
-  green: '#2a4a2f',
-  peach: '#f6b79c',
-  ink: '#1f1c17',
+  clay: '#c84b2f',
+  ink: '#0f1110',
   white: '#ffffff',
   outline: 'rgba(255, 255, 255, 0.55)',
   ring: 'rgba(255, 255, 255, 0.85)',

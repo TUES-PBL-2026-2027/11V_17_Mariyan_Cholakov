@@ -1,7 +1,7 @@
 import type { CreateGameRequest, GameFormat } from '@/lib/api';
-import { NTRP_MAX, NTRP_STEP } from '@/lib/limits';
+import { NTRP_MAX, NTRP_MIN } from '@/lib/limits';
 import { addDays, dayOf, instantAt } from '@/lib/sofia-time';
-import type { Levels } from './range';
+import type { Levels } from '@/components/level-range/range';
 
 const DEFAULT_START = 18 * 60;
 const DEFAULT_LENGTH = 60;
@@ -21,14 +21,14 @@ export interface Draft {
   note: string;
 }
 
-export function firstDraft(ntrp: number, now: Date): Draft {
+export function firstDraft(now: Date): Draft {
   return {
     format: 'SINGLES',
     day: addDays(dayOf(now), 1),
     start: DEFAULT_START,
     length: DEFAULT_LENGTH,
     clubId: null,
-    levels: { levelMin: ntrp, levelMax: Math.min(ntrp + NTRP_STEP, NTRP_MAX) },
+    levels: { levelMin: NTRP_MIN, levelMax: NTRP_MAX },
     groupId: null,
     note: '',
   };

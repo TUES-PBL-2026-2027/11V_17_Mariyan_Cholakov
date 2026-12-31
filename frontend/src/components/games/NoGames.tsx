@@ -8,7 +8,6 @@ export function NoGames({ filters, onClear }: { filters: FeedFilters; onClear: (
     return (
       <EmptyState
         title={t('games.noMatchTitle')}
-        text={t('games.noMatchText')}
         action={
           <Button variant="secondary" onClick={onClear}>
             {t('games.clear')}
@@ -20,7 +19,6 @@ export function NoGames({ filters, onClear }: { filters: FeedFilters; onClear: (
   return (
     <EmptyState
       title={t('games.emptyTitle')}
-      text={t('games.emptyText')}
       action={<Button href="/games/new">{t('games.post')}</Button>}
     />
   );

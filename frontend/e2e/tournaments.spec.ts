@@ -32,7 +32,7 @@ async function enterWin(page: Page, opponent: string) {
     await page.getByRole('button', { name: digit, exact: true }).click();
   }
   await page.getByRole('button', { name: `Send to ${opponent}` }).click();
-  await expect(page.getByText('This score is waiting to be confirmed.')).toBeVisible();
+  await expect(page.getByText('Awaiting confirmation')).toBeVisible();
 }
 
 const cardOf = (page: Page, title: string) =>
@@ -88,8 +88,8 @@ test('a knockout from creating it to its winner', async ({ page, browser, baseUR
   await enterAll(baseURL!, id, [boris, vera, georgi]);
   await page.reload();
   await expect(page.getByRole('listitem')).toHaveCount(4);
-  await page.getByRole('button', { name: 'Make the draw' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Make the draw' }).click();
+  await page.getByRole('button', { name: 'Make draw' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Make draw' }).click();
 
   await expect(page.getByRole('heading', { name: 'Semifinals' })).toBeVisible();
   // The button that asked went with the open screen.
@@ -101,9 +101,7 @@ test('a knockout from creating it to its winner', async ({ page, browser, baseUR
   await expect(heading(page, 'Semifinal 1')).toBeVisible();
   await enterWin(page, 'Georgi Todorov');
   const other = await signedIn(browser, baseURL!, georgi);
-  await other.goto(
-    (await page.getByRole('link', { name: 'Open the score' }).getAttribute('href'))!,
-  );
+  await other.goto((await page.getByRole('link', { name: 'View score' }).getAttribute('href'))!);
   await other.getByRole('button', { name: 'Confirm score' }).click();
   await expect(other.getByRole('heading', { name: 'Score confirmed' })).toBeVisible();
   await expect(other.getByRole('link', { name: 'Go to Winter Cup' })).toHaveAttribute(
@@ -123,7 +121,7 @@ test('a knockout from creating it to its winner', async ({ page, browser, baseUR
   await page.reload();
   await cardOf(page, 'Semifinal 2').click();
   await page.getByRole('button', { name: 'Confirm score' }).click();
-  await expect(page.getByText('This score is waiting to be confirmed.')).toBeHidden();
+  await expect(page.getByText('Awaiting confirmation')).toBeHidden();
   await expect(page.getByText('Boris Kirov wins')).toBeVisible();
 
   const final = (await matchesOf(baseURL!, admin, id)).find((one) => one.round === 2)!;
@@ -160,15 +158,15 @@ test('a round robin: the table follows, with a move and a walkover', async ({ pa
 
   // Between the other two: moved to another court, then given as a walkover.
   await page.goto(`/tournaments/${id}/matches/${between('Boris Kirov', 'Vera Ilieva').id}`);
-  await page.getByRole('button', { name: 'Change court or time' }).click();
+  await page.getByRole('button', { name: 'Reschedule' }).click();
   await page.getByRole('dialog').getByLabel('Court').fill('Centre court');
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByText(/Centre court/)).toBeVisible();
-  await page.getByRole('button', { name: 'Give a walkover' }).click();
+  await page.getByRole('button', { name: 'Walkover' }).click();
   await page.getByRole('dialog').getByRole('radio', { name: 'Vera Ilieva' }).check();
   await page.getByRole('dialog').getByRole('button', { name: 'Give walkover' }).click();
-  await expect(page.getByText('Vera Ilieva goes through without a score.')).toBeVisible();
+  await expect(page.getByText('Vera Ilieva wins by walkover')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
 
   await play(baseURL!, id, between('Ana Petrova', 'Vera Ilieva'), [admin, vera]);
@@ -219,15 +217,15 @@ test('a narrow screen holds every part', async ({ page, baseURL }) => {
 
   // An admin with a match of their own: the admin's buttons come above the pinned one.
   await page.getByRole('link', { name: /Your next match/ }).click();
-  const move = page.getByRole('button', { name: 'Change court or time' });
+  const move = page.getByRole('button', { name: 'Reschedule' });
   const send = page.getByRole('button', { name: /^Send to / });
   await expect(move).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const [above, below] = [(await move.boundingBox())!, (await send.boundingBox())!];
   expect(above.y + above.height).toBeLessThanOrEqual(below.y);
   await expectNoOverflow(page);
-  await expectSheetFits(page, 'Change court or time', 'Cancel');
-  await expectSheetFits(page, 'Give a walkover', 'Cancel');
+  await expectSheetFits(page, 'Reschedule', 'Cancel');
+  await expectSheetFits(page, 'Walkover', 'Cancel');
 });
 
 test('a narrow screen holds an open tournament and its forms', async ({ page, baseURL }) => {
@@ -237,9 +235,9 @@ test('a narrow screen holds an open tournament and its forms', async ({ page, ba
   await logIn(page, open.players[0]!);
 
   await page.goto(`/tournaments/${open.id}`);
-  await expect(page.getByRole('button', { name: 'Make the draw' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Make draw' })).toBeVisible();
   await expectNoOverflow(page);
-  await expectSheetFits(page, 'Make the draw', 'Cancel');
+  await expectSheetFits(page, 'Make draw', 'Cancel');
   await expectSheetFits(page, 'Delete tournament', 'Keep it');
   await page.goto(`/groups/${open.groupId}/tournaments/new`);
   await expect(page.getByRole('button', { name: 'Create tournament' })).toBeVisible();

@@ -20,6 +20,7 @@ export function ProfileFields({ profile, draft, edit, errors }: ProfileFieldsPro
     <div className="grid gap-[22px] px-4 pt-[22px]">
       <TextField
         label={t('settings.name')}
+        name="displayName"
         autoComplete="name"
         maxLength={NAME_MAX_LENGTH}
         value={draft.displayName}
@@ -33,7 +34,6 @@ export function ProfileFields({ profile, draft, edit, errors }: ProfileFieldsPro
         error={errors.districtId}
       />
       <BirthYearField
-        note={t('settings.birthYearNote')}
         value={draft.birthYear}
         onChange={(birthYear) => edit({ birthYear })}
         error={errors.birthYear}

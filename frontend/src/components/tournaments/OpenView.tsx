@@ -99,7 +99,7 @@ export function OpenView(all: Loaded & TitleProps & DeleteRefusal) {
       <Header
         title={tournament.name}
         titleRef={titleRef}
-        sub={metaText(tournament)}
+        sub={<span className="tabular-nums">{metaText(tournament)}</span>}
         back={backTarget(`/groups/${tournament.groupId}?tab=tournaments`)}
       />
       <main className="pb-9">

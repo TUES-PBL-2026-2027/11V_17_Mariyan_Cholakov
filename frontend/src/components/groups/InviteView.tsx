@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
-import { Hint } from '@/components/Hint';
 import { Icon } from '@/components/Icon';
 import { PinnedBar } from '@/components/PinnedBar';
 import { ShareResult } from '@/components/ShareResult';
@@ -37,7 +36,6 @@ function InviteLink({ link, copy }: Pick<Invite, 'link' | 'copy'>) {
       >
         <p className="text-[1.125rem] font-bold">{shownUrl(link)}</p>
       </LinkCard>
-      <Hint>{t('invite.text')}</Hint>
     </section>
   );
 }
@@ -77,7 +75,11 @@ export function InviteView({ group }: { group: GroupDetails }) {
     <>
       <Header
         title={group.name}
-        sub={isJustCreated ? t('invite.created') : playersText(group.memberCount)}
+        sub={
+          <span className="tabular-nums">
+            {isJustCreated ? t('invite.created') : playersText(group.memberCount)}
+          </span>
+        }
         back={backTarget('/groups')}
       />
       <main className="pb-9">

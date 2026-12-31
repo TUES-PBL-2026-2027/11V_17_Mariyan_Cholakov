@@ -16,7 +16,7 @@ const ME = 1;
 // The clock of the tests; the game is on Tuesday at 18:00 in Sofia.
 const NOW = new Date('2026-11-22T10:00:00Z');
 const URL_OF_GAME = `${window.location.origin}/g/x7Kp`;
-const TEXT = 'Singles on Tue 24 Nov at 18:00, anyone 3.5–4.0?';
+const TEXT = 'Singles on Tue 24 Nov at 18:00. Intermediate to Skilled. Anyone?';
 
 const player = (userId: number): Player => ({
   userId,
@@ -111,7 +111,7 @@ describe('sharing a game', () => {
 
     press('Share link');
 
-    expect(share.mock.calls[0]?.[0].text).toBe('Doubles on Tue 24 Nov at 18:00, anyone 4.0?');
+    expect(share.mock.calls[0]?.[0].text).toBe('Doubles on Tue 24 Nov at 18:00. Skilled. Anyone?');
   });
 
   it('shows nothing when the player closes the sheet', async () => {
@@ -173,7 +173,7 @@ describe('where sharing is offered', () => {
     render(<Bar first={MINE} />);
 
     const [first, second] = screen.getAllByRole('button');
-    expect(first).toHaveTextContent('Share this game');
+    expect(first).toHaveTextContent('Share');
     expect(second).toHaveTextContent('Cancel game');
   });
 
@@ -203,9 +203,9 @@ describe('focus', () => {
   it('moves from Join to where the player now stands', async () => {
     vi.mocked(joinGame).mockResolvedValue(JOINED);
     render(<Bar first={game()} />);
-    button('Join this game').focus();
+    button('Join game').focus();
 
-    press('Join this game');
+    press('Join game');
 
     // Also read out from a region, so the one in the bar is asked for.
     const standing = () => screen.getByText("You're in", { selector: '[data-focus]' });
@@ -219,14 +219,14 @@ describe('focus', () => {
 
     press('Leave game');
 
-    await waitFor(() => expect(button('Join this game')).toHaveFocus());
+    await waitFor(() => expect(button('Join game')).toHaveFocus());
   });
 
   it('moves to cancelling when the question about it is closed', async () => {
     render(<Bar first={MINE} />);
     press('Cancel game');
 
-    press('Keep the game');
+    press('Keep');
 
     const cancel = screen.getAllByRole('button', { name: 'Cancel game' })[0];
     await waitFor(() => expect(cancel).toHaveFocus());

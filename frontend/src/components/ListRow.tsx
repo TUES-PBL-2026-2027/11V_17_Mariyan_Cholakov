@@ -43,12 +43,19 @@ function RowText({ href, onClick, title, meta }: ListRowProps) {
  * so that the button's z-index can't lift it over the tab bar.
  */
 export function ListRow(props: ListRowProps) {
-  const { leading, trailing, note } = props;
+  const { leading, trailing, note, href, onClick } = props;
+  const isInteractive = Boolean(href || onClick);
   return (
-    <li className="group relative isolate flex flex-wrap items-stretch gap-x-3.5 pl-4">
+    <li
+      className={
+        isInteractive
+          ? 'group relative isolate flex flex-wrap items-stretch gap-x-3.5 pl-4 transition-colors hover:bg-fill/60 active:bg-fill'
+          : 'group relative isolate flex flex-wrap items-stretch gap-x-3.5 pl-4'
+      }
+    >
       {/* At large text sizes the row is too narrow for both, and what leads it goes above. */}
-      {leading && <div className="flex items-center py-[18px]">{leading}</div>}
-      <div className="flex min-w-0 flex-[1_1_10rem] flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-line py-[18px] pr-4 group-last:border-b-0">
+      {leading && <div className="flex items-center py-3.5">{leading}</div>}
+      <div className="flex min-w-0 flex-[1_1_10rem] flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-line py-3.5 pr-4 group-last:border-b-0">
         {/* A trailing button moves under the text rather than squeeze it at large text sizes. */}
         <div className="min-w-0 flex-[1_1_6rem] wrap-anywhere">
           <RowText {...props} />

@@ -3,6 +3,7 @@ import { enterGameResult } from '../src/lib/api';
 import { expectNoOverflow, logIn, postGame } from './feed';
 import { playedGame } from './played-game';
 import { actAs } from './users';
+import { scoreRows } from './score-rows';
 
 const NARROW = { width: 320, height: 568 };
 const MATCH_PAGE = /\/matches\/\d+$/;
@@ -21,12 +22,14 @@ async function tap(page: Page, ...digits: number[]) {
 const send = (page: Page) => page.getByRole('button', { name: /^Send to/ });
 const rows = (page: Page) => page.getByRole('table').getByRole('row');
 
+const choose = (page: Page, format: string) => page.locator('label', { hasText: format }).click();
+
 /** 6–4 6–7(5) and a match tiebreak won 10–8. */
 async function enterThreeSets(page: Page) {
   await tap(page, 6, 4, 6, 7);
   await page.getByLabel('Your tiebreak points, set 2').fill('5');
-  await page.getByRole('button', { name: /match tiebreak \(to 10\)/ }).click();
-  await page.getByRole('button', { name: 'You', exact: true }).click();
+  await choose(page, 'Match tiebreak');
+  await page.getByLabel('Your points in the match tiebreak').fill('10');
   await page.getByLabel('Points of Stefan K in the match tiebreak').fill('8');
 }
 
@@ -44,28 +47,34 @@ test('a score entered from the game page is on the match page, flipped for the o
   await send(page).click();
 
   await expect(page).toHaveURL(MATCH_PAGE);
-  await expect(rows(page)).toHaveText(['Player12TB', 'You66tiebreak (5)10', 'Stefan K478']);
+  await expect(rows(page)).toHaveText(
+    scoreRows(['Player12TB', 'You66tiebreak (5)10', 'Stefan K478']),
+  );
   await expect(page.getByText('You win 2–1')).toBeVisible();
-  await expect(page.getByText(/^Sent to Stefan K for an answer/)).toBeVisible();
+  await expect(page.getByText(/^Sent to Stefan K · auto-confirms/)).toBeVisible();
   const match = page.url();
   // Back skips the form, and the game page knows about the score.
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page).toHaveURL(`/games/${game.id}`);
-  await expect(page.getByRole('link', { name: 'See the score' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'See score' })).toBeVisible();
 
   const context = await browser.newContext({ baseURL });
   const other = await context.newPage();
   await logIn(other, game.players[1]!);
   await other.goto(match);
-  await expect(rows(other)).toHaveText(['Player12TB', 'You478', 'E2E player66tiebreak (5)10']);
+  await expect(rows(other)).toHaveText(
+    scoreRows(['Player12TB', 'You478', 'E2E player66tiebreak (5)10']),
+  );
   await expect(other.getByRole('heading', { name: 'Confirm score' })).toBeVisible();
-  await expect(other.getByText('E2E player sent this score.')).toBeVisible();
+  await expect(other.getByText('Sent by E2E player')).toBeVisible();
   await context.close();
 });
 
 test('no key moves under the finger as the score fills in', async ({ page, baseURL }) => {
   const game = await singles(baseURL!);
   await logIn(page, game.players[0]!);
+  // Measured where things come to rest, not on their way there.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const viewport of [page.viewportSize()!, NARROW]) {
     await page.setViewportSize(viewport);
     await page.goto(game.path);
@@ -168,7 +177,7 @@ test('a score can be entered and sent with the keyboard alone', async ({ page, b
   await page.keyboard.press('Enter');
 
   await expect(page).toHaveURL(MATCH_PAGE);
-  await expect(rows(page)).toHaveText(['Player12', 'You76', 'Stefan K6tiebreak (3)3']);
+  await expect(rows(page)).toHaveText(scoreRows(['Player12', 'You76', 'Stefan K6tiebreak (3)3']));
 });
 
 test('a game still to come takes no score', async ({ page, baseURL }) => {
@@ -188,10 +197,10 @@ test('the score screens fit a narrow screen with a long name', async ({ page, ba
   await logIn(page, game.players[0]!);
   await page.goto(game.path);
   await tap(page, 7, 6, 3, 6);
-  await page.getByRole('button', { name: /match tiebreak \(to 10\)/ }).click();
+  await choose(page, 'Match tiebreak');
   await expectNoOverflow(page);
 
-  await page.getByRole('button', { name: /match tiebreak \(to 10\)/ }).click();
+  await choose(page, 'Full set');
   await tap(page, 6, 2);
   await page.getByLabel(/iebreak points.*set 1/).fill('5');
   await expectNoOverflow(page);

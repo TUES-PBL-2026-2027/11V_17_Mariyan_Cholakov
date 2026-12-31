@@ -64,13 +64,14 @@ const SHEETS: [screen: string, opener: string | RegExp][] = [
   ['games', 'Level'],
   ['games', 'Any time'],
   ['post a game', /^Club/],
+  ['post a game', /^Start/],
   ['own game', 'Cancel game'],
   ['group players', /Bobi/],
   ['group players', 'Delete group'],
-  ['tournament open', 'Make the draw'],
+  ['tournament open', 'Make draw'],
   ['tournament open', 'Delete tournament'],
-  ['tournament match', 'Give a walkover'],
-  ['tournament match', 'Change court or time'],
+  ['tournament match', 'Walkover'],
+  ['tournament match', 'Reschedule'],
   ['rankings city', /age/i],
   ['me', 'How ratings work'],
   ['settings', /^Level/],
@@ -153,7 +154,7 @@ test('tabs, segments, the score pad, the days and the draw work from the keyboar
   });
 
   await on('post a game', async (page) => {
-    const days = page.getByRole('group', { name: 'When' }).getByRole('radio');
+    const days = page.getByRole('group', { name: 'When' }).getByRole('radio', { disabled: false });
     await days.first().focus();
     await page.keyboard.press('ArrowRight');
     await expect(days.nth(1)).toBeFocused();

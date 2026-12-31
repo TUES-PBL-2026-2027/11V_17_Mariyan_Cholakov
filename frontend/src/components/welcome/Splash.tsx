@@ -11,16 +11,16 @@ export function Splash() {
     <div
       aria-hidden="true"
       data-testid="splash"
-      className="pointer-events-none fixed inset-0 z-50 grid animate-splash-out place-items-center bg-btn text-on-btn motion-reduce:hidden"
+      className="pointer-events-none fixed inset-0 z-50 grid animate-splash-out place-items-center bg-ground text-ink motion-reduce:hidden"
     >
-      <div className="relative h-[1em] w-full text-[5.5rem] leading-none font-[850] tracking-[-0.035em] tabular-nums">
+      <div className="relative h-[1em] w-full text-[5rem] leading-none font-[850] tracking-[-0.04em] tabular-nums">
         {SCORES.map(({ points, animation }) => (
           <span
             key={points}
             className={cx('absolute inset-0 flex justify-center opacity-0', animation)}
           >
             {points}
-            <i className="mx-[0.04em] font-medium not-italic opacity-55">–</i>
+            <i className="mx-[0.04em] font-medium text-green not-italic">–</i>
             {points}
           </span>
         ))}

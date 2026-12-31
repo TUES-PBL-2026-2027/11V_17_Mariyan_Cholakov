@@ -4,8 +4,9 @@ import { useId, type ReactNode } from 'react';
 import { cx } from '@/lib/class-names';
 import { ErrorMessage } from './ErrorMessage';
 
+// An iPhone zooms the page into a field whose text is smaller than 16px.
 export const CONTROL_CLASSES =
-  'min-h-[52px] w-full rounded-large bg-fill px-3.5 text-body ring-inset focus-visible:rounded-large focus-visible:outline-0 focus-visible:ring-2';
+  'min-h-[46px] w-full rounded-large bg-fill px-3.5 text-[max(1rem,16px)] leading-[1.45] ring-inset focus-visible:rounded-large focus-visible:outline-0 focus-visible:ring-2';
 
 export interface FieldProps {
   label: string;

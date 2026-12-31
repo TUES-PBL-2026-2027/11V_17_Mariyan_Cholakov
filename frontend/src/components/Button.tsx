@@ -6,17 +6,24 @@ import { cx } from '@/lib/class-names';
 import { t } from '@/lib/messages';
 
 const VARIANTS = {
-  primary: 'bg-btn text-on-btn active:bg-btn-press',
-  secondary: 'bg-control text-green ring-1 ring-inset ring-line-strong',
-  danger: 'bg-control text-error ring-1 ring-inset ring-line-strong',
-  onPhoto: 'bg-on-photo-button text-green',
+  primary:
+    'bg-gradient-to-b from-btn-top to-btn text-on-btn shadow-[inset_0_1px_0_rgb(255_255_255/0.22)] hover:brightness-105 active:brightness-95',
+  /** A grey fill and no outline, so that only the main button of a screen is solid. */
+  secondary: 'bg-fill text-green hover:brightness-95 active:brightness-90',
+  /** An aside that must not compete with the screen's buttons. */
+  text: 'text-green hover:bg-fill active:bg-fill',
+  /** The way back out of a question, which must not look like the thing to press. */
+  neutral: 'bg-fill text-ink hover:brightness-95 active:brightness-90',
+  danger: 'bg-fill text-error hover:brightness-95 active:brightness-90',
+  onPhoto:
+    'bg-on-photo-button text-ink shadow-[0_8px_28px_rgb(18_9_5/0.32)] hover:bg-on-photo-button/95 active:bg-on-photo-button/90',
 };
 
 const SIZES = {
-  small: 'min-h-11 min-w-11 px-[18px] text-secondary',
-  large: 'min-h-[52px] w-full px-5 text-body',
+  small: 'min-h-11 min-w-11 px-4 text-secondary',
+  large: 'min-h-[46px] w-full px-5 text-body',
   /** A square for one icon, as tall as a large button. */
-  icon: 'size-[52px]',
+  icon: 'size-[46px]',
 };
 
 interface CommonProps {
@@ -57,11 +64,11 @@ interface LinkProps extends CommonProps {
 export type ButtonProps = ActionProps | LinkProps;
 
 function classesFor({ variant = 'primary', size = 'small', isPinned, disabled }: ButtonProps) {
-  const sizeRadius = size === 'small' ? 'rounded-small' : 'rounded-large';
+  const sizeRadius = size === 'small' ? 'rounded-full' : 'rounded-large';
   return cx(
-    'relative inline-flex items-center justify-center gap-2 text-center font-semibold',
+    'relative inline-flex cursor-pointer items-center justify-center gap-2 text-center font-semibold transition-[background-color,transform] active:scale-[0.98]',
     SIZES[size],
-    isPinned ? 'rounded-edge' : sizeRadius,
+    isPinned ? 'rounded-full' : sizeRadius,
     disabled ? 'cursor-not-allowed bg-disabled text-on-disabled' : VARIANTS[variant],
   );
 }

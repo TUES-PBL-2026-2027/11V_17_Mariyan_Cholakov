@@ -18,7 +18,7 @@ export function CityRanking({ age, onChoose }: CityRankingProps) {
     <>
       <ScopeFilter<number | null>
         title={t('ranking.age')}
-        chip={ageText(age)}
+        heading={ageText(age)}
         isOn={age !== null}
         choices={[null, ...AGE_CHOICES].map((value) => ({ value, label: ageText(value) }))}
         value={age}

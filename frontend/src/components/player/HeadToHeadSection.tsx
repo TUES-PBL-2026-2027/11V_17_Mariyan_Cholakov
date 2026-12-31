@@ -33,7 +33,7 @@ function Bar(totals: Totals) {
 function Score(totals: Totals) {
   const { wins, losses, name } = totals;
   return (
-    <div className="mt-3 rounded-group bg-board px-4 py-3.5">
+    <div className="mt-3 rounded-group bg-board px-4 py-3.5 ring-1 ring-line ring-inset">
       <p className="flex flex-wrap items-baseline justify-between gap-x-3 font-bold">
         <span>{t('game.you')}</span>
         <span className="text-[1.75rem] font-extrabold tabular-nums">
@@ -67,7 +67,7 @@ export function HeadToHeadSection({ record, name, history }: HeadToHeadProps) {
         <>
           <Score wins={wins} losses={losses} name={name} />
           {played > matches.length && (
-            <p className="mt-3 text-secondary text-ink-2">
+            <p className="mt-3 text-secondary text-ink-2 tabular-nums">
               {t('player.latest', { count: matches.length })}
             </p>
           )}

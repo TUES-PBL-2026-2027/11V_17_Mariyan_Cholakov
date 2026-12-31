@@ -16,7 +16,7 @@ export function CardLogo() {
   return (
     <svg width={WIDTH} height={HEIGHT} viewBox={viewBox}>
       <g transform={LOGO_TRANSFORM}>
-        <path d={SEGMENT_PATH} fill={CARD_COLORS.peach} />
+        <path d={SEGMENT_PATH} fill={CARD_COLORS.clay} />
         <path d={LETTER_D_PATH} fill={CARD_COLORS.onPhoto} fillRule="evenodd" />
         <path d={LETTERS_EUCE_PATH} fill={CARD_COLORS.onPhoto} />
       </g>

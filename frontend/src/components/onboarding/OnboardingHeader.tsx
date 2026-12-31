@@ -12,7 +12,7 @@ function Progress({ current }: { current: number }) {
         <i
           key={name}
           className={cx(
-            'h-1 flex-1 rounded-full',
+            'h-1 flex-1 rounded-full transition-colors',
             index < current && 'bg-ink',
             index === current && 'bg-accent',
             index > current && 'bg-step-rest',
@@ -29,7 +29,7 @@ function SignOut() {
     <button
       type="button"
       onClick={sessionStore.signOut}
-      className="min-h-11 px-2 text-secondary font-semibold text-ink-2"
+      className="min-h-11 cursor-pointer rounded-full px-2 text-secondary font-semibold text-ink-2 transition-colors hover:bg-fill hover:text-ink active:bg-fill"
     >
       {t('onboarding.signOut')}
     </button>
@@ -46,13 +46,12 @@ export function OnboardingHeader({ index, step, titleRef }: OnboardingHeaderProp
   return (
     <Header
       title={t(`onboarding.${step}.title`)}
-      sub={t(`onboarding.${step}.sub`)}
       back={index > 0 ? {} : undefined}
       leading={<SignOut />}
       progress={<Progress current={index} />}
       titleRef={titleRef}
       actions={
-        <span className="pr-2 text-[0.8125rem]">
+        <span className="pr-2 text-[0.8125rem] tabular-nums">
           {t('onboarding.progress', { step: index + 1, total: STEPS.length })}
         </span>
       }

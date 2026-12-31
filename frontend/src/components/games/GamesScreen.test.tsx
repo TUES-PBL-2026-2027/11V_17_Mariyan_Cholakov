@@ -5,10 +5,14 @@ import { PlayerProvider } from '@/components/account/AccountContext';
 import {
   ApiError,
   joinGame,
+  getGame,
+  listMyGames,
+  listMyMatches,
   listGames,
   listNotifications,
   type FeedItem,
   type GameDetails,
+  type MyGame,
 } from '@/lib/api';
 import { UnreadProvider } from '@/components/notifications/UnreadProvider';
 import { GamesScreen } from './GamesScreen';
@@ -25,11 +29,15 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
   listGames: vi.fn(),
+  listMyGames: vi.fn(),
+  listMyMatches: vi.fn(),
+  getGame: vi.fn(),
   joinGame: vi.fn(),
   listNotifications: vi.fn(),
 }));
 
 const ACCOUNT = { id: 1, email: 'ana@example.com', displayName: 'Ana' };
+const PROFILE = { ntrp: 3.5, birthYear: 1990, districtId: 3, districtName: 'Lozenets' };
 
 function game(id: number, more: Partial<FeedItem> = {}): FeedItem {
   return {
@@ -47,6 +55,8 @@ function game(id: number, more: Partial<FeedItem> = {}): FeedItem {
     courtBooked: false,
     joined: false,
     distanceKm: 2.1,
+    note: null,
+    players: [{ userId: 2, displayName: 'Boris Iliev', ntrp: 3.5 }],
     ...more,
   };
 }
@@ -76,6 +86,8 @@ beforeAll(() => {
 beforeEach(() => {
   vi.resetAllMocks();
   address.query = '';
+  vi.mocked(listMyGames).mockResolvedValue({ items: [], page: 0, size: 20, hasNext: false });
+  vi.mocked(listMyMatches).mockResolvedValue({ items: [], page: 0, size: 20, hasNext: false });
   vi.mocked(listNotifications).mockResolvedValue({
     items: [],
     page: 0,
@@ -87,7 +99,7 @@ beforeEach(() => {
 
 function renderScreen() {
   const screenWith = () => (
-    <PlayerProvider player={{ account: ACCOUNT, profile: null }}>
+    <PlayerProvider player={{ account: ACCOUNT, profile: PROFILE }}>
       <UnreadProvider>
         <GamesScreen />
       </UnreadProvider>
@@ -117,11 +129,50 @@ describe('GamesScreen', () => {
 
     expect(days).toHaveLength(2);
     expect(days[0]).toHaveTextContent('25 Nov');
-    expect(days[0]).toHaveTextContent('3.5–4.0 · 2.1 km');
+    expect(days[0]).toHaveTextContent('Level: Intermediate – Skilled');
     expect(days[1]).toHaveTextContent('26 Nov');
-    expect(within(days[1]!).getByRole('link')).toHaveAccessibleName(
-      /00:30, ?Club 2.*Doubles · Group/,
+    expect(within(days[1]!).getByRole('link')).toHaveAccessibleName(/00:30, ?Club 2/);
+  });
+
+  it('shows who is in a game, the open places and whether it fits', async () => {
+    vi.mocked(listGames).mockResolvedValue(
+      page([game(1, { note: 'Balls provided.', courtBooked: true })]),
     );
+    renderScreen();
+
+    await screen.findByText('Club 1');
+
+    const card = within(rowOf('Club 1'));
+    expect(card.getByText('Boris')).toBeInTheDocument();
+    expect(card.getByText('Open')).toBeInTheDocument();
+    expect(card.getByText('Court booked')).toBeInTheDocument();
+    expect(card.getByText('Fits you')).toBeInTheDocument();
+    expect(card.getByText(/Balls provided/)).toBeInTheDocument();
+  });
+
+  it('shows the game the player posted at the top, and only there', async () => {
+    vi.mocked(listMyGames).mockResolvedValue({
+      items: [{ id: 1, hosting: true } as MyGame, { id: 2, hosting: false } as MyGame],
+      page: 0,
+      size: 20,
+      hasNext: false,
+    });
+    const posted = {
+      ...game(1),
+      authorId: ACCOUNT.id,
+      participants: [],
+      freeSpots: 0,
+    } as unknown as GameDetails;
+    vi.mocked(getGame).mockResolvedValue(posted);
+    vi.mocked(listGames).mockResolvedValue(page([game(1), game(2)]));
+    renderScreen();
+
+    const own = await screen.findByRole('region', { name: 'Hosting' });
+
+    expect(within(own).getByRole('link')).toHaveAccessibleName(/Club 1/);
+    expect(within(own).getByText('Full')).toBeInTheDocument();
+    expect(getGame).toHaveBeenCalledExactlyOnceWith(1);
+    expect(await screen.findAllByRole('link', { name: /Club 1/ })).toHaveLength(1);
   });
 
   it('sends one join on a double press and then says You are in, with the focus', async () => {
@@ -178,6 +229,18 @@ describe('GamesScreen', () => {
 
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
     expect(listGames).toHaveBeenLastCalledWith({ page: 1 });
+  });
+
+  it('moves the focus from the button to the first game it brought', async () => {
+    vi.mocked(listGames)
+      .mockResolvedValueOnce(page([game(1)], 0, true))
+      .mockResolvedValueOnce(page([game(2), game(3)], 1, true));
+    renderScreen();
+    await screen.findByText('Club 1');
+
+    await more();
+
+    expect(within(rowOf('Club 2')).getByRole('link')).toHaveFocus();
   });
 
   it('reads the last page again after a join fills a game, as the list has moved up', async () => {

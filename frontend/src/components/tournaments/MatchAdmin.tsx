@@ -122,20 +122,26 @@ function Move({ match, tournamentId, act }: ActionProps) {
         send={send}
       >
         <TextField
+          name="courtLabel"
           label={t('tournaments.court')}
           maxLength={COURT_LABEL_MAX_LENGTH}
+          autoComplete="off"
           value={court}
           onChange={(event) => setCourt(event.target.value)}
         />
         <TextField
           type="date"
+          name="date"
           label={t('tournaments.date')}
+          autoComplete="off"
           value={day}
           onChange={(event) => setDay(event.target.value)}
         />
         <TextField
           type="time"
+          name="time"
           label={t('tournaments.time')}
+          autoComplete="off"
           value={time}
           onChange={(event) => setTime(event.target.value)}
         />

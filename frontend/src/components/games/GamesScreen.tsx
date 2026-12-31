@@ -18,7 +18,10 @@ import { initials } from '@/lib/initials';
 import { t } from '@/lib/messages';
 import { FilterBar } from './FilterBar';
 import { GameFeed } from './GameFeed';
+import { TodoList } from '@/components/my-games/TodoList';
+import { HostedGames } from './HostedGames';
 import { NoGames } from './NoGames';
+import { useHostedGames } from './useHostedGames';
 
 function ProfileLink() {
   const { displayName } = useAccount();
@@ -48,6 +51,7 @@ function useFilters() {
 export function GamesScreen() {
   const { filters, setFilters } = useFilters();
   const barRef = useRef<HTMLDivElement>(null);
+  const hosted = useHostedGames();
   // The button that was pressed goes away with the empty list, so focus moves to the filters.
   const clear = () => {
     setFilters(NO_FILTERS);
@@ -56,6 +60,7 @@ export function GamesScreen() {
   return (
     <>
       <Header
+        isBare
         title={t('games.title')}
         actions={
           <>
@@ -65,11 +70,14 @@ export function GamesScreen() {
         }
       />
       <main>
+        <TodoList isQuiet />
+        <HostedGames games={hosted} />
         <FilterBar ref={barRef} filters={filters} onChange={setFilters} />
         {/* A new key drops the old list, so a late answer for other filters is never shown. */}
         <GameFeed
           key={filterQuery(filters)}
           toRequest={(now) => toFeedFilter(filters, now)}
+          hidden={hosted.map((game) => game.id)}
           empty={<NoGames filters={filters} onClear={clear} />}
         />
       </main>

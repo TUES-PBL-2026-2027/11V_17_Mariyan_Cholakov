@@ -29,17 +29,14 @@ function loadFonts() {
   );
 }
 
-/*
- * court.jpg is docs/design/img/court-clean.jpg at the card's size, with the warm filter and the
- * two shades of docs/design/share/card.css already applied. Only the text is drawn per game.
- */
+// ball.jpg is the welcome screen's photo, already cropped and shaded. Only the text is drawn per game.
 export async function renderCard(
   game: PublicGame,
   state: ShareState,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const fonts = await loadFonts();
   const text = new ImageResponse(<ShareCard game={game} state={state} />, { ...CARD_SIZE, fonts });
-  const card = await sharp(join(ASSETS, 'court.jpg'))
+  const card = await sharp(join(ASSETS, 'ball.jpg'))
     .composite([{ input: Buffer.from(await text.arrayBuffer()) }])
     .jpeg({ quality: JPEG_QUALITY, mozjpeg: true })
     .toBuffer();

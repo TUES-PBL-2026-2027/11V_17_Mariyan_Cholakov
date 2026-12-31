@@ -83,18 +83,18 @@ const comeBack = () => act(async () => void window.dispatchEvent(new Event('focu
 const bell = () => screen.getByRole('link', { name: /^Notifications/ });
 const section = (name: string) => screen.getByRole('region', { name });
 const links = (name: string) => within(section(name)).getAllByRole('link');
-const markAll = () => screen.queryByRole('button', { name: 'Mark all as read' });
+const markAll = () => screen.queryByRole('button', { name: 'Mark all read' });
 const pressMarkAll = () => userEvent.click(markAll()!);
 
 describe('the wording', () => {
   it.each([
-    ['PLAYER_JOINED', 'Ivan D. joined your game.', '/games/5'],
-    ['PLAYER_LEFT', 'Ivan D. left your game.', '/games/5'],
-    ['GAME_CANCELLED', 'Ivan D. cancelled a game you were in.', '/games/5'],
-    ['SCORE_TO_CONFIRM', 'Ivan D. sent a score. Confirm or dispute it.', '/matches/9'],
-    ['SCORE_DISPUTED', 'Ivan D. disputed the score. Accept or reject the new one.', '/matches/9'],
-    ['DISPUTE_SETTLED', 'Ivan D. accepted the new score, so it counts.', '/matches/9'],
-    ['MATCH_VOIDED', "One of your matches was disputed and doesn't count.", '/matches/9'],
+    ['PLAYER_JOINED', 'Ivan D. joined your game', '/games/5'],
+    ['PLAYER_LEFT', 'Ivan D. left your game', '/games/5'],
+    ['GAME_CANCELLED', 'Ivan D. cancelled the game', '/games/5'],
+    ['SCORE_TO_CONFIRM', 'Ivan D. sent a score', '/matches/9'],
+    ['SCORE_DISPUTED', 'Ivan D. disputed the score', '/matches/9'],
+    ['DISPUTE_SETTLED', 'Ivan D. accepted the score', '/matches/9'],
+    ['MATCH_VOIDED', 'Match voided', '/matches/9'],
   ])('of %s', async (kind, text, href) => {
     has([note(kind)]);
     await show();
@@ -107,12 +107,12 @@ describe('the wording', () => {
   });
 
   it.each([
-    ['PLAYER_JOINED', 'Someone joined your game.'],
-    ['PLAYER_LEFT', 'Someone left your game.'],
-    ['GAME_CANCELLED', 'A game you were in was cancelled.'],
-    ['SCORE_TO_CONFIRM', 'A score is waiting. Confirm or dispute it.'],
-    ['SCORE_DISPUTED', 'A score was disputed. Accept or reject the new one.'],
-    ['DISPUTE_SETTLED', 'The new score was accepted, so it counts.'],
+    ['PLAYER_JOINED', 'Someone joined'],
+    ['PLAYER_LEFT', 'Someone left'],
+    ['GAME_CANCELLED', 'Game cancelled'],
+    ['SCORE_TO_CONFIRM', 'Score to confirm'],
+    ['SCORE_DISPUTED', 'Score disputed'],
+    ['DISPUTE_SETTLED', 'Score accepted'],
   ])('of %s without a name', async (kind, text) => {
     has([note(kind, { actorName: null })]);
     await show();
@@ -129,8 +129,8 @@ describe('the wording', () => {
 
     const [cancelled, settled] = links('New');
 
-    expect(cancelled).toHaveTextContent('A game was cancelled because its group was deleted.');
-    expect(settled).toHaveTextContent('Nobody answered in time, so the new score counts.');
+    expect(cancelled).toHaveTextContent('Game cancelled (group deleted)');
+    expect(settled).toHaveTextContent('Score auto-confirmed');
   });
 
   it('leaves out what it does not know', async () => {
@@ -252,7 +252,7 @@ describe('mark all as read', () => {
 
     expect(links('Earlier')).toHaveLength(2);
     expect(bell()).toHaveAccessibleName('Notifications');
-    expect(screen.getByText('All marked as read')).toHaveAttribute('role', 'status');
+    expect(screen.getByText('All read')).toHaveAttribute('role', 'status');
     expect(screen.getByRole('heading', { name: 'Notifications' })).toHaveFocus();
     expect(markAll()).not.toBeInTheDocument();
   });
@@ -339,7 +339,7 @@ describe('tournament notifications', () => {
 
     expect(described).toMatchObject({
       href: '/tournaments/8',
-      before: 'A tournament draw is made. See your matches.',
+      before: 'Tournament draw ready',
     });
   });
 
@@ -349,7 +349,7 @@ describe('tournament notifications', () => {
     expect(described).toMatchObject({
       href: '/tournaments/8',
       name: 'Boris',
-      before: 'Your next tournament match is against ',
+      before: 'Next match vs ',
     });
   });
 });

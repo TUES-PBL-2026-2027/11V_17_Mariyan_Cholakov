@@ -50,7 +50,7 @@ const DISTRICTS = [
   { id: 3, name: 'Lozenets' },
   { id: 4, name: 'Mladost' },
 ];
-const UNRANKED = "You'll appear here after 3 rated singles matches.";
+const UNRANKED = 'Ranked after 3 singles matches.';
 
 const entry = (userId: number, position: number): RankingEntry => ({
   position,

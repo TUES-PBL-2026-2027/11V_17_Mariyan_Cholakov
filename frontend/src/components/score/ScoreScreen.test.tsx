@@ -89,7 +89,6 @@ describe('entering a score', () => {
   it('moves to the match once sent', async () => {
     await open();
     await tap(6, 4);
-    expect(screen.getByText('Only one set? Leave set 2 empty.')).toBeInTheDocument();
 
     await send();
 
@@ -125,20 +124,19 @@ describe('entering a score', () => {
     expect(sent().sets[0]).toMatchObject({ tiebreak1: 5, tiebreak2: 7 });
   });
 
-  it('replaces the keypad by who won, for a match tiebreak', async () => {
+  it('replaces the keypad by both players points, for a match tiebreak', async () => {
     await open();
     await tap(6, 4, 3, 6);
-    await userEvent.click(screen.getByRole('button', { name: /match tiebreak \(to 10\)/ }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Match tiebreak' }));
     expect(screen.queryByRole('group', { name: /· Set/ })).not.toBeInTheDocument();
-    const winner = screen.getByRole('group', { name: 'Who won the match tiebreak?' });
 
-    await userEvent.click(within(winner).getByRole('button', { name: 'You' }));
+    await userEvent.type(screen.getByLabelText('Your points in the match tiebreak'), '10');
     await userEvent.type(screen.getByLabelText('Points of Stefan in the match tiebreak'), '8');
 
-    expect(screen.getByText('You 10–8')).toBeInTheDocument();
+    expect(screen.getByText('You win')).toHaveTextContent('You win 2–1');
     expect(cell('Stefan, match tiebreak, 8 points')).toBeInTheDocument();
     await send();
-    expect(sent().sets[2]).toMatchObject({ games1: null, tiebreak1: 10, matchTiebreak: true });
+    expect(sent().sets[2]).toMatchObject({ tiebreak1: 10, tiebreak2: 8, matchTiebreak: true });
   });
 
   it('says what is half filled, and chooses the empty cell', async () => {
@@ -261,6 +259,6 @@ describe('where a score cannot be entered', () => {
 
     show(id);
 
-    expect(await screen.findByText("This game isn't available")).toBeInTheDocument();
+    expect(await screen.findByText('Game unavailable')).toBeInTheDocument();
   });
 });

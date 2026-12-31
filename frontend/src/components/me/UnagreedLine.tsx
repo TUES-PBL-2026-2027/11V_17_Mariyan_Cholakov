@@ -10,5 +10,5 @@ interface UnagreedLineProps {
 export function UnagreedLine({ count, className }: UnagreedLineProps) {
   if (count === 0) return null;
   const text = count === 1 ? t('me.unagreedOne') : t('me.unagreed', { count });
-  return <p className={`text-secondary text-ink-2 ${className}`}>{text}</p>;
+  return <p className={`text-secondary text-ink-2 tabular-nums ${className}`}>{text}</p>;
 }

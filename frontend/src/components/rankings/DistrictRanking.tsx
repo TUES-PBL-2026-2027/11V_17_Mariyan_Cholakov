@@ -29,7 +29,7 @@ function DistrictFilter({ profile, districtId, onChoose }: DistrictFilterProps) 
   return (
     <ScopeFilter<number>
       title={t('ranking.district')}
-      chip={chosen?.name ?? t('ranking.district')}
+      heading={chosen?.name ?? t('ranking.district')}
       choices={districts.map(({ id, name }) => ({ value: id, label: name }))}
       value={districtId}
       onChange={onChoose}

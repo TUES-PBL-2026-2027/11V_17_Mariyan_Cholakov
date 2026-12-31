@@ -24,11 +24,11 @@ export function EntrantList({ entrants }: { entrants: Entrant[] }) {
             leading={<Avatar name={entrant.displayName} size="medium" />}
             title={
               <span className="flex flex-wrap items-center gap-x-2">
-                {entrant.displayName}
+                <span className="min-w-0">{entrant.displayName}</span>
                 {isOwn && <YouTag />}
               </span>
             }
-            meta={ratingText(entrant)}
+            meta={<span className="tabular-nums">{ratingText(entrant)}</span>}
             href={isOwn ? undefined : `/players/${entrant.userId}`}
             trailing={!isOwn && <Icon name="chevron" size="small" className="text-ink-2" />}
           />

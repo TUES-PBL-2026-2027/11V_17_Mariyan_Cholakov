@@ -1,4 +1,5 @@
-import { NTRP_LEVELS, NTRP_MAX, NTRP_MIN, NTRP_STEP } from '@/lib/limits';
+import { levelName } from '@/lib/level';
+import { NTRP_MAX, NTRP_MIN, NTRP_STEP } from '@/lib/limits';
 import { t } from '@/lib/messages';
 import { moveHandle, positionOf, type Handle, type Levels } from './range';
 import { useRangeDrag } from './useRangeDrag';
@@ -28,7 +29,7 @@ function Thumb({ handle, label, levels, onChange }: ThumbProps) {
         step={NTRP_STEP}
         value={levels[handle]}
         aria-label={label}
-        aria-valuetext={levels[handle].toFixed(1)}
+        aria-valuetext={levelName(levels[handle])}
         onChange={(event) => onChange(moveHandle(levels, handle, Number(event.target.value)))}
         className="peer pointer-events-none absolute inset-0 m-0 w-full opacity-0"
       />
@@ -54,18 +55,12 @@ function Track({ levelMin, levelMax }: Levels) {
   );
 }
 
-function Ticks() {
+// Only the ends are named: six words would not fit under the track.
+function Ends() {
   return (
-    <div aria-hidden="true" className="relative mx-3 h-5 text-[0.8125rem] text-ink-2">
-      {NTRP_LEVELS.map((level) => (
-        <span
-          key={level}
-          style={{ left: percent(positionOf(level)) }}
-          className="absolute -translate-x-1/2"
-        >
-          {level.toFixed(1)}
-        </span>
-      ))}
+    <div aria-hidden="true" className="flex justify-between gap-3 text-[0.8125rem] text-ink-2">
+      <span>{levelName(NTRP_MIN)}</span>
+      <span>{levelName(NTRP_MAX)}</span>
     </div>
   );
 }
@@ -81,7 +76,7 @@ export function RangeSlider({ levels, onChange }: SliderProps) {
           <Thumb key={handle} handle={handle} label={t(label)} {...{ levels, onChange }} />
         ))}
       </div>
-      <Ticks />
+      <Ends />
     </div>
   );
 }

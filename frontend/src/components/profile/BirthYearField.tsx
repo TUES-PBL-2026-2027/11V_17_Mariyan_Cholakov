@@ -12,28 +12,29 @@ const YEARS = Array.from(
 interface BirthYearFieldProps {
   value: number | null;
   onChange: (year: number) => void;
-  note?: string;
   error?: string;
 }
 
-export function BirthYearField({ value, onChange, note, error }: BirthYearFieldProps) {
+export function BirthYearField({ value, onChange, error }: BirthYearFieldProps) {
   return (
-    <SelectField
-      label={t('birthYear.label')}
-      note={note}
-      name="birthYear"
-      value={value ?? ''}
-      onChange={(event) => onChange(Number(event.target.value))}
-      error={error}
-    >
-      <option value="" disabled>
-        {t('birthYear.choose')}
-      </option>
-      {YEARS.map((year) => (
-        <option key={year} value={year}>
-          {year}
+    <div className="min-w-0 tabular-nums">
+      <SelectField
+        label={t('birthYear.label')}
+        name="birthYear"
+        autoComplete="bday-year"
+        value={value ?? ''}
+        onChange={(event) => onChange(Number(event.target.value))}
+        error={error}
+      >
+        <option value="" disabled>
+          {t('birthYear.choose')}
         </option>
-      ))}
-    </SelectField>
+        {YEARS.map((year) => (
+          <option key={year} value={year}>
+            {year}
+          </option>
+        ))}
+      </SelectField>
+    </div>
   );
 }

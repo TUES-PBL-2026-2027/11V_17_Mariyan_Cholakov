@@ -26,7 +26,7 @@ const STEFAN = 2;
 const PETAR = 3;
 const DANA = 4;
 const BYSTANDER = 8;
-const WHEN = 'Thu 24 Dec at 18:00';
+const WHEN = 'Thu 24 Dec · 18:00';
 const PAIRS = {
   format: 'DOUBLES' as const,
   side1: [player(IVAN, 'Ivan'), player(PETAR, 'Petar')],
@@ -115,11 +115,9 @@ describe('a disputed score', () => {
     expect(steps()).toEqual(['You disputed the score', 'Waiting for Ivan', 'Settled']);
     expect(screen.getAllByRole('listitem')[1]).toHaveAttribute('aria-current', 'step');
     expect(said()).toContain(
-      "You say 4–6 6–2 7–5. Ivan sent 4–6 3–6. Ratings don't change until it's settled.",
+      'You say 4–6 6–2 7–5. Ivan sent 4–6 3–6. Ratings paused until settled.',
     );
-    expect(said()).toContain(
-      `Only Ivan can accept or reject the new score. Without an answer, it counts on ${WHEN}.`,
-    );
+    expect(said()).toContain(`Waiting on Ivan · auto-confirms ${WHEN}`);
     expect(screen.getByText('I won the third.')).toBeInTheDocument();
     expect(screen.queryByText(/wins/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Accept|Reject/ })).not.toBeInTheDocument();
@@ -144,8 +142,8 @@ describe('after a dispute', () => {
   const settled = (more: Partial<MatchDetails>) => match({ canAnswerDispute: false, ...more });
 
   it.each([
-    ['USED_PROPOSAL', 'The score was corrected after a dispute.'],
-    ['KEPT_SCORE', 'A dispute was settled. This is the score that counts.'],
+    ['USED_PROPOSAL', 'Score corrected.'],
+    ['KEPT_SCORE', 'Settled'],
   ] as const)('says what %s came to', async (resolution, text) => {
     const dispute = { ...DISPUTE, resolution };
 
@@ -155,17 +153,17 @@ describe('after a dispute', () => {
   });
 
   it.each([
-    ['WRONG_SCORE', IVAN, "The players didn't agree on a score, so the match doesn't count."],
-    ['DIDNT_PLAY', IVAN, "Stefan said the match wasn't played, so it doesn't count."],
-    ['DIDNT_PLAY', STEFAN, "You said the match wasn't played, so it doesn't count."],
-    ['OTHER', IVAN, "This match doesn't count."],
+    ['WRONG_SCORE', IVAN, 'No agreed score — not counted.'],
+    ['DIDNT_PLAY', IVAN, 'Stefan marked as not played.'],
+    ['DIDNT_PLAY', STEFAN, 'Marked as not played.'],
+    ['OTHER', IVAN, 'Not counted'],
   ] as const)('says why %s does not count, to player %i', async (reason, viewer, text) => {
     const dispute = { ...DISPUTE, reason, resolution: 'VOIDED' as const };
 
     await show(settled({ status: 'VOIDED', dispute }), viewer);
 
-    expect(title()).toHaveTextContent('Match not counted');
-    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(title()).toHaveTextContent('Not counted');
+    expect(screen.getAllByText(text).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('I won the third.')).toBeInTheDocument();
   });
 });
@@ -181,22 +179,20 @@ describe('answering a dispute', () => {
   it('shows both scores, who won each and when silence accepts', async () => {
     await show(answerable(), IVAN);
 
-    expect(title()).toHaveTextContent('Answer a dispute');
+    expect(title()).toHaveTextContent('Answer dispute');
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('You vs Stefan');
-    expect(screen.getByText("Scores list your side's games first.")).toBeInTheDocument();
+    expect(screen.getByText('Your games first')).toBeInTheDocument();
     expect(said()).toContain('You sent6–4 6–3You win 2–0');
     expect(said()).toContain('Stefan says6–4 2–6 5–7Stefan wins 2–1');
     expect(screen.getByText('I won the third.')).toBeInTheDocument();
-    expect(
-      screen.getByText(`If you don't answer, Stefan's score counts on ${WHEN}.`),
-    ).toBeInTheDocument();
+    expect(screen.getByText(`Auto-confirms ${WHEN}`)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: "Accept Stefan's score" })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: "Reject Stefan's score" })).toBeInTheDocument();
   });
 
   it.each([
     ["the sender's partner", IVAN, 'Ivan sent'],
-    ['a group admin', 7, 'A group admin sent'],
+    ['a group admin', 7, 'Admin sent'],
   ])('names %s as who sent it', async (_, enteredBy, heading) => {
     await show(answerable({ ...PAIRS, enteredBy }), PETAR);
 
@@ -206,11 +202,11 @@ describe('answering a dispute', () => {
   it.each([
     [
       "Accept Stefan's score",
-      "The match counts as 6–4 2–6 5–7. Stefan wins. Ratings change now. This can't be undone.",
+      "Counts as 6–4 2–6 5–7. Stefan wins. Ratings update now. Can't be undone.",
     ],
     [
       "Reject Stefan's score",
-      "The match won't count and nobody's rating changes. It is counted on both players' profiles as a match without an agreed score. This can't be undone.",
+      "Match won't count. Shown as unagreed on both profiles. Can't be undone.",
     ],
   ])('asks first what follows from "%s"', async (action, text) => {
     await show(answerable(), IVAN);
@@ -227,7 +223,7 @@ describe('answering a dispute', () => {
 
     await press("Reject Stefan's score");
 
-    expect(plain(sheet())).toContain("on all four players' profiles");
+    expect(plain(sheet())).toContain('Shown as unagreed on all profiles.');
     expect(plain(sheet())).not.toContain('rating');
   });
 
@@ -236,7 +232,7 @@ describe('answering a dispute', () => {
     vi.mocked(acceptDispute).mockResolvedValue(accepted);
     await show(answerable(), IVAN);
     await press("Accept Stefan's score");
-    const confirm = () => within(sheet()).getByRole('button', { name: 'Accept this score' });
+    const confirm = () => within(sheet()).getByRole('button', { name: 'Accept' });
 
     await act(async () => fireEvent.click(confirm()));
     expect(acceptDispute).not.toHaveBeenCalled();
@@ -262,11 +258,11 @@ describe('answering a dispute', () => {
     const dispute = { ...DISPUTE, resolution: 'VOIDED' as const };
     vi.mocked(rejectDispute).mockResolvedValue(match({ status: 'VOIDED', dispute }));
 
-    await answer("Reject Stefan's score", 'Reject this score');
+    await answer("Reject Stefan's score", 'Reject');
     vi.useRealTimers();
 
     expect(rejectDispute).toHaveBeenCalledWith(9);
-    expect(title()).toHaveTextContent('Match not counted');
+    expect(title()).toHaveTextContent('Not counted');
   });
 
   it('reads it again and says so when it changed first', async () => {
@@ -274,10 +270,10 @@ describe('answering a dispute', () => {
     vi.mocked(rejectDispute).mockRejectedValue(new ApiError(409, {}));
     vi.mocked(getMatch).mockResolvedValue(accepted);
 
-    await answer("Reject Stefan's score", 'Reject this score');
+    await answer("Reject Stefan's score", 'Reject');
     vi.useRealTimers();
 
-    expect(screen.getByText('This dispute changed before your answer arrived.')).toHaveFocus();
+    expect(screen.getByText('Dispute already updated.')).toHaveFocus();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -286,7 +282,7 @@ describe('answering a dispute', () => {
     const detail = 'Only a player from the other side can accept or reject the proposed score';
     vi.mocked(acceptDispute).mockRejectedValue(new ApiError(403, { detail }));
 
-    await answer("Accept Stefan's score", 'Accept this score');
+    await answer("Accept Stefan's score", 'Accept');
     vi.useRealTimers();
 
     expect(within(sheet()).getByRole('alert')).toHaveTextContent(detail);

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Header } from '@/components/Header';
-import { Segmented } from '@/components/Segmented';
+import { tabPanelProps, Tabs } from '@/components/Tabs';
 import { HEADER, RANKING_SCOPES, SECTIONS } from './content';
 import { GallerySection } from './GallerySection';
 
@@ -11,15 +11,15 @@ export function HeaderDemo() {
   return (
     <GallerySection title={SECTIONS.headerBack}>
       <Header title={HEADER.title} sub={HEADER.sub} back={{}}>
-        <div className="pb-3">
-          <Segmented
-            legend={HEADER.scopeLegend}
-            options={RANKING_SCOPES}
-            value={scope}
-            onChange={setScope}
-          />
-        </div>
+        <Tabs
+          id="demo-scope"
+          label={HEADER.scopeLegend}
+          tabs={RANKING_SCOPES}
+          value={scope}
+          onChange={setScope}
+        />
       </Header>
+      <div {...tabPanelProps('demo-scope', scope)} className="sr-only" />
     </GallerySection>
   );
 }

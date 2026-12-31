@@ -15,12 +15,11 @@ const idOf = (game: MyGame) => game.id;
 
 function NoGames({ when }: { when: When }) {
   if (when === 'past') {
-    return <EmptyState title={t('myGames.noPlayedTitle')} text={t('myGames.noPlayedText')} />;
+    return <EmptyState title={t('myGames.noPlayedTitle')} />;
   }
   return (
     <EmptyState
       title={t('myGames.noUpcomingTitle')}
-      text={t('myGames.noUpcomingText')}
       action={<Button href="/games">{t('match.findGame')}</Button>}
     />
   );
@@ -45,7 +44,7 @@ export function MyGamesList({ when }: { when: When }) {
           <MyGameRow key={game.id} game={game} isUpcoming={when === 'upcoming'} />
         ))}
       </ul>
-      <MoreItems {...list} moreLabel={t('myGames.more')} endText={t('myGames.end')} />
+      <MoreItems {...list} moreLabel={t('myGames.more')} />
     </>
   );
 }

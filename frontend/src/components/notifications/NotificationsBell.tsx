@@ -10,7 +10,7 @@ export function NotificationsBell() {
     <Link
       href="/notifications"
       aria-label={label}
-      className="relative grid size-11 place-items-center rounded-full"
+      className="relative grid size-11 place-items-center rounded-full transition-colors hover:bg-fill active:bg-fill"
     >
       <Icon name="bell" />
       {count > 0 && (

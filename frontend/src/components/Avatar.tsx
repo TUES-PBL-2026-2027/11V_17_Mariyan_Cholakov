@@ -7,7 +7,11 @@ const SIZES = {
   medium: 'size-11 text-[0.875rem]',
   large: 'size-16 text-[1.375rem]',
 };
-const TONES = { row: 'bg-avatar-row text-on-avatar-row', header: 'bg-avatar text-ink' };
+const TONES = {
+  row: 'bg-avatar-row text-on-avatar-row',
+  header: 'bg-avatar text-ink',
+  own: 'bg-accent text-on-accent',
+};
 
 interface AvatarProps {
   name: string;

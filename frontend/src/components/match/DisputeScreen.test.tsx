@@ -58,7 +58,7 @@ async function show(shown = match(), viewer = STEFAN) {
       <DisputeScreen id="9" />
     </PlayerProvider>,
   );
-  await screen.findByRole('radio', { name: 'The score is wrong' });
+  await screen.findByRole('radio', { name: 'Wrong score' });
 }
 
 const click = (name: string | RegExp) =>
@@ -66,9 +66,9 @@ const click = (name: string | RegExp) =>
 const send = () => click('Send dispute');
 const choose = (name: string) =>
   act(async () => fireEvent.click(screen.getByRole('radio', { name })));
-const note = () => screen.getByLabelText('Add a note for Ivan (optional)');
+const note = () => screen.getByLabelText('Note for Ivan (optional)');
 const said = () => screen.getByRole('main').textContent;
-const COUNTED = "Matches without an agreed score are counted on both players' profiles.";
+const COUNTED = 'Shown as unagreed on both profiles.';
 const sentBody = () => vi.mocked(disputeMatch).mock.calls[0]![1];
 
 /** Sets the upper row's and then the lower row's games of one set. */
@@ -81,7 +81,7 @@ describe('disputing a score', () => {
   it('starts from the score that was sent, seen from the viewer side', async () => {
     await show();
 
-    expect(screen.getByRole('radio', { name: 'The score is wrong' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Wrong score' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'You, set 1, 4 games' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ivan, set 1, 6 games' })).toBeInTheDocument();
     expect(note()).toHaveAttribute('maxlength', '300');
@@ -118,18 +118,16 @@ describe('disputing a score', () => {
 
     await send();
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      "That's the score that was sent. Change what's wrong.",
-    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Change the score before sending.');
     expect(disputeMatch).not.toHaveBeenCalled();
   });
 
   it('sends the reason and the note, without a score, for a match not played', async () => {
     await show();
-    await choose("We didn't play");
+    await choose("Didn't play");
     fireEvent.change(note(), { target: { value: '  I was away.  ' } });
 
-    await click('Void the match');
+    await click('Void match');
 
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(sentBody()).toEqual({ reason: 'DIDNT_PLAY', comment: 'I was away.' });
@@ -138,9 +136,9 @@ describe('disputing a score', () => {
   it('keeps what was typed while the other reason is looked at', async () => {
     await show();
     await type('You, set 1, 4 games', 7);
-    await choose("We didn't play");
+    await choose("Didn't play");
     await act(async () => fireEvent.keyDown(window, { key: '1' }));
-    await choose('The score is wrong');
+    await choose('Wrong score');
 
     expect(screen.getByRole('button', { name: /^You, set 1, 7/ })).toBeInTheDocument();
   });
@@ -154,7 +152,7 @@ describe('disputing a score', () => {
   it('does not let Enter on a reason send the form', async () => {
     await show();
 
-    const radio = screen.getByRole('radio', { name: "We didn't play" });
+    const radio = screen.getByRole('radio', { name: "Didn't play" });
 
     expect(fireEvent.keyDown(radio, { key: 'Enter' })).toBe(false);
   });
@@ -163,7 +161,7 @@ describe('disputing a score', () => {
     await show();
 
     expect(said()).toContain(
-      "Ivan has 48 hours to accept or reject your score. If they reject it, the match doesn't count. If they don't answer, your score counts.",
+      'Ivan has 48h to answer. Rejected = not counted. No answer = your score counts.',
     );
     expect(said()).toContain(COUNTED);
     expect(screen.getByRole('button', { name: 'Send dispute' })).toBeInTheDocument();
@@ -172,11 +170,11 @@ describe('disputing a score', () => {
   it('says what a match not played leads to, on a button that says it too', async () => {
     await show();
 
-    await choose("We didn't play");
+    await choose("Didn't play");
 
-    expect(said()).toContain("The match won't count and nobody's rating changes.");
+    expect(said()).toContain("Match won't count.");
     expect(said()).toContain(COUNTED);
-    expect(screen.getByRole('button', { name: 'Void the match' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Void match' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Send dispute' })).not.toBeInTheDocument();
   });
 
@@ -193,30 +191,25 @@ describe('disputing a score', () => {
         <DisputeScreen id="9" />
       </PlayerProvider>,
     );
-    expect(await screen.findByLabelText('Add a note for the other pair (optional)')).toBeVisible();
-    expect(said()).toContain('The other pair has 48 hours');
+    expect(await screen.findByLabelText('Note for opponents (optional)')).toBeVisible();
+    expect(said()).toContain('Opponents have 48h to answer');
 
-    await choose("We didn't play");
+    await choose("Didn't play");
 
-    expect(said()).toContain("The match won't count.");
-    expect(said()).toContain("on all four players' profiles.");
+    expect(said()).toContain("Match won't count.");
+    expect(said()).toContain('Shown as unagreed on all profiles.');
     expect(said()).not.toContain('rating');
   });
 
   it('leads to the match when it changed while the player was writing', async () => {
     vi.mocked(disputeMatch).mockRejectedValue(new ApiError(409, {}));
     await show();
-    await choose("We didn't play");
+    await choose("Didn't play");
 
-    await click('Void the match');
+    await click('Void match');
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'This score changed while you were writing.',
-    );
-    expect(screen.getByRole('link', { name: 'See the match' })).toHaveAttribute(
-      'href',
-      '/matches/9',
-    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Score already changed.');
+    expect(screen.getByRole('link', { name: 'View match' })).toHaveAttribute('href', '/matches/9');
     expect(router.replace).not.toHaveBeenCalled();
   });
 
@@ -229,7 +222,7 @@ describe('disputing a score', () => {
 
     await send();
 
-    expect(screen.getByRole('alert')).toHaveTextContent("Set 1 isn't a possible score.");
+    expect(screen.getByRole('alert')).toHaveTextContent('Invalid score in set 1.');
     expect(screen.getByRole('button', { name: 'You, set 1, 6 games' })).toHaveAttribute(
       'data-refused',
       'true',
@@ -260,6 +253,6 @@ describe('disputing a score', () => {
       </PlayerProvider>,
     );
 
-    expect(await screen.findByText("This match isn't available")).toBeInTheDocument();
+    expect(await screen.findByText('Match unavailable')).toBeInTheDocument();
   });
 });

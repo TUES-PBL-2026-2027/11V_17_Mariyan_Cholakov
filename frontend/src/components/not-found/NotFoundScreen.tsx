@@ -17,7 +17,6 @@ function Code() {
       <span aria-hidden="true" className="contents">
         <Logo
           variant="symbol"
-          tone="ball"
           className="relative -top-[0.04em] mx-[0.02em] size-[0.78em] shrink-0"
         />
       </span>

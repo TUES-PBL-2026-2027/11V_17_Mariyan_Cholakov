@@ -60,7 +60,7 @@ function Row({ placed, context, withTitle }: RowProps) {
     <li className="border-b border-line last:border-b-0">
       <Link
         href={`/tournaments/${tournamentId}/matches/${match.id}`}
-        className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-3"
+        className="-mx-2 flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-control px-2 py-3 transition-colors hover:bg-fill/60 active:bg-fill"
       >
         <span className="min-w-14 text-row tabular-nums">
           {whenText(match.startsAt, withDay && !withTitle)}

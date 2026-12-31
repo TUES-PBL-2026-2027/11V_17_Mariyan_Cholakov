@@ -37,12 +37,15 @@ function Fields({ draft, today, edit }: FieldsProps) {
     <>
       <TextField
         type="date"
+        name="startsOn"
         label={t('tournaments.startsOn')}
+        autoComplete="off"
         min={today}
         value={draft.startsOn}
         onChange={(event) => edit({ startsOn: event.target.value })}
       />
       <SelectField
+        name="courts"
         label={t('tournaments.courts')}
         value={draft.courts}
         onChange={(event) => edit({ courts: Number(event.target.value) })}
@@ -55,11 +58,14 @@ function Fields({ draft, today, edit }: FieldsProps) {
       </SelectField>
       <TextField
         type="time"
+        name="firstMatchAt"
         label={t('tournaments.firstMatch')}
+        autoComplete="off"
         value={draft.firstMatchAt}
         onChange={(event) => edit({ firstMatchAt: event.target.value })}
       />
       <SelectField
+        name="matchMinutes"
         label={t('tournaments.matchLength')}
         value={draft.matchMinutes}
         onChange={(event) => edit({ matchMinutes: Number(event.target.value) })}

@@ -43,6 +43,6 @@ describe('aroundName', () => {
   it('gives the text on each side of the name', () => {
     const parts = aroundName('notifications.joined');
 
-    expect(parts).toEqual(['', ' joined your game.']);
+    expect(parts).toEqual(['', ' joined your game']);
   });
 });

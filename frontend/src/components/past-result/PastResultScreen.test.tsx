@@ -113,7 +113,7 @@ describe('who can use it', () => {
     await show();
 
     expect(screen.getByText('Only an admin can add past results')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back to the group' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Back to group' }).getAttribute('href')).toBe(
       '/groups/3?tab=players',
     );
     expect(screen.queryByRole('combobox')).toBeNull();
@@ -135,7 +135,7 @@ describe('who can use it', () => {
 
     await show();
 
-    expect(screen.getByText("This group isn't available")).toBeTruthy();
+    expect(screen.getByText('Group unavailable')).toBeTruthy();
   });
 });
 
@@ -181,13 +181,13 @@ describe('the players', () => {
 
   it('says who is asked to answer', async () => {
     await show();
-    expect(screen.getByText(/^Whoever lost gets a notification/)).toBeTruthy();
+    expect(screen.getByText(/^Loser has 48h to confirm/)).toBeTruthy();
 
     choose(1, ADMIN);
-    expect(screen.getByText(/^The other player gets a notification/)).toBeTruthy();
+    expect(screen.getByText(/^Opponent has 48h to confirm/)).toBeTruthy();
 
     choose(2, STEFAN);
-    expect(screen.getByText(/^Stefan gets a notification.*in 48 hours/)).toBeTruthy();
+    expect(screen.getByText(/^Stefan has 48h to confirm/)).toBeTruthy();
   });
 
   it('keeps a digit typed on a list out of the score', async () => {
@@ -307,6 +307,6 @@ describe('sending', () => {
 
     await send();
 
-    expect(screen.getByText("This group isn't available")).toBeTruthy();
+    expect(screen.getByText('Group unavailable')).toBeTruthy();
   });
 });

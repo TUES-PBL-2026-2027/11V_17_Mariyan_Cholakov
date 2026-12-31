@@ -66,7 +66,7 @@ describe('SettingsScreen', () => {
 
     expect(nameField()).toHaveValue('Ana');
     expect(yearField()).toHaveValue('1990');
-    expect(screen.getByRole('button', { name: 'Level NTRP 4.0 · Solid' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Level Skilled' })).toBeVisible();
     expect(await screen.findByRole('option', { name: 'Средец' })).toBeInTheDocument();
     expect(screen.getByLabelText('District')).toHaveDisplayValue('Лозенец');
   });
@@ -96,7 +96,7 @@ describe('SettingsScreen', () => {
   it('saves a level picked in the sheet only on Save', async () => {
     renderSettings();
     await userEvent.click(screen.getByRole('button', { name: /^Level/ }));
-    await userEvent.click(screen.getByRole('radio', { name: /Strong/ }));
+    await userEvent.click(screen.getByRole('radio', { name: /Advanced/ }));
     expect(saveProfile).not.toHaveBeenCalled();
 
     await save();

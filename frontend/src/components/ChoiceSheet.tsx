@@ -12,7 +12,6 @@ export interface ChoiceSheetProps<Value> {
   isOpen: boolean;
   onClose: () => void;
   title: string;
-  note?: string;
   choices: Choice<Value>[];
   value: Value;
   onChange: (value: Value) => void;
@@ -22,12 +21,11 @@ export interface ChoiceSheetProps<Value> {
 
 /** A sheet of radios that closes once one is picked. */
 export function ChoiceSheet<Value extends string | number | null>(props: ChoiceSheetProps<Value>) {
-  const { isOpen, onClose, title, note, choices, value, onChange, children } = props;
+  const { isOpen, onClose, title, choices, value, onChange, children } = props;
   const name = useId();
   const choice = useClosingChoice(isOpen, onClose);
   return (
     <Sheet isOpen={isOpen} onClose={onClose} title={title}>
-      {note && <p className="-mt-2 mb-2 text-secondary text-ink-2">{note}</p>}
       <div {...choice}>
         <fieldset className="min-w-0">
           <legend className="sr-only">{title}</legend>

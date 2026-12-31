@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type RefObject } from 'react';
+import { useEffect, useId, useState, type ReactNode, type RefObject } from 'react';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -57,16 +57,32 @@ interface SectionProps {
   title: string;
   rows: Row[];
   onOpen: (notification: Notification) => void;
+  action?: ReactNode;
+  error?: string;
 }
 
-function Section({ title, rows, onOpen }: SectionProps) {
+function Section({ title, rows, onOpen, action, error }: SectionProps) {
   const titleId = useId();
   if (rows.length === 0) return null;
   return (
     <section aria-labelledby={titleId}>
-      <h2 id={titleId} className="px-4 pt-7 pb-2.5 text-section">
-        {title}
-      </h2>
+      <div
+        className={
+          action
+            ? 'flex flex-wrap items-center justify-between gap-2 px-4 pt-5 pb-2.5'
+            : 'px-4 pt-7 pb-2.5'
+        }
+      >
+        <h2 id={titleId} className="min-w-0 text-section">
+          {title}
+        </h2>
+        {action}
+      </div>
+      {error && (
+        <div className="px-4 pb-2.5">
+          <ErrorMessage>{error}</ErrorMessage>
+        </div>
+      )}
       <ul className="border-t border-line">
         {rows.map(({ notification, described }) => (
           <NotificationRow
@@ -100,26 +116,34 @@ export function NotificationList({ titleRef }: { titleRef: RefObject<HTMLHeading
   const rows = rowsOf(list.items);
   const unread = rows.filter(({ notification }) => notification.readAt === null);
   const read = rows.filter(({ notification }) => notification.readAt !== null);
+  const markAllButton =
+    count > 0 ? (
+      <Button variant="secondary" isPending={markAll.isPending} onClick={markAll.send}>
+        {t('notifications.markAll')}
+      </Button>
+    ) : undefined;
   return (
     <>
       {/* Unread ones can be on pages still to come, or of a kind that is not listed. */}
-      {count > 0 && (
+      {markAllButton && unread.length === 0 && (
         <div className="flex flex-col items-end gap-2 px-4 pt-4">
-          <Button variant="secondary" isPending={markAll.isPending} onClick={markAll.send}>
-            {t('notifications.markAll')}
-          </Button>
+          {markAllButton}
           {markAll.error && <ErrorMessage>{markAll.error}</ErrorMessage>}
         </div>
       )}
       <p role="status" className="sr-only">
         {markAll.isDone && t('notifications.allRead')}
       </p>
-      {rows.length === 0 && !list.hasNext && (
-        <EmptyState title={t('notifications.emptyTitle')} text={t('notifications.emptyText')} />
-      )}
-      <Section title={t('notifications.new')} rows={unread} onOpen={open} />
+      {rows.length === 0 && !list.hasNext && <EmptyState title={t('notifications.emptyTitle')} />}
+      <Section
+        title={t('notifications.new')}
+        rows={unread}
+        onOpen={open}
+        action={markAllButton}
+        error={markAll.error}
+      />
       <Section title={t('notifications.earlier')} rows={read} onOpen={open} />
-      <MoreItems {...list} moreLabel={t('notifications.more')} endText={t('notifications.end')} />
+      <MoreItems {...list} moreLabel={t('notifications.more')} />
     </>
   );
 }

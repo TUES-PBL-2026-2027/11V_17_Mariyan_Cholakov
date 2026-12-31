@@ -1,23 +1,21 @@
 import type { FeedItem, GameFormat } from '@/lib/api';
+import { levelRange } from '@/lib/level';
 import { t } from '@/lib/messages';
 import { dateText, dayOf, shortWeekday, timeText } from '@/lib/sofia-time';
-
-export function levelRange(min: number, max: number): string {
-  if (min === max) return min.toFixed(1);
-  return t('games.levels', { min: min.toFixed(1), max: max.toFixed(1) });
-}
 
 /** The quiet line under a club's name. Singles is the usual game, so only doubles is named. */
 export function gameMeta(game: FeedItem): string {
   return [
-    levelRange(game.levelMin, game.levelMax),
     t('games.distance', { km: game.distanceKm.toFixed(1) }),
     game.format === 'DOUBLES' && t('games.doubles'),
     game.groupId !== null && t('games.group'),
+    game.courtBooked && t('games.courtBooked'),
   ]
     .filter(Boolean)
     .join(' · ');
 }
+
+export { levelRange };
 
 export function formatName(format: GameFormat): string {
   return t(format === 'DOUBLES' ? 'game.doubles' : 'game.singles');
@@ -33,9 +31,6 @@ export const gameTitle = (startsAt: string): string => t('game.title', startPart
 
 export const gameSub = (format: GameFormat, club: string): string =>
   t('game.sub', { format: formatName(format), club });
-
-export const levelText = (min: number, max: number): string =>
-  t('game.level', { range: levelRange(min, max) });
 
 export const hoursText = (startsAt: string, endsAt: string): string =>
   t('game.hours', { from: timeText(startsAt), to: timeText(endsAt) });

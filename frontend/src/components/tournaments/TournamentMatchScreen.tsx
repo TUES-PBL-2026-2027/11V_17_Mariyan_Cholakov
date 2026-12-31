@@ -41,7 +41,7 @@ interface SummaryProps {
 function Players({ placed, loaded }: SummaryProps) {
   const { id } = useAccount();
   return (
-    <ul className="mx-4 mt-5 rounded-group bg-board px-3.5">
+    <ul className="mx-4 mt-3 border-y border-line">
       {placesOf(placed.match, loaded.bracket).map((place, side) => (
         <li
           key={side}
@@ -124,7 +124,7 @@ function View({ placed, loaded }: SummaryProps) {
       <Header
         title={matchTitle(placed, bracket)}
         titleRef={titleRef}
-        sub={<span className="wrap-anywhere">{sub}</span>}
+        sub={<span className="wrap-anywhere tabular-nums">{sub}</span>}
         back={backTarget(`/tournaments/${tournament.id}`)}
       />
       <main className={cx('flex flex-1 flex-col', !isEntering && 'pb-9')}>

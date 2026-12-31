@@ -20,7 +20,7 @@ export function ProvisionalSteps({ played }: { played: number }) {
           />
         ))}
       </div>
-      <p className="mt-1.5 text-[0.8125rem] leading-[1.35] text-balance text-ink-2">
+      <p className="mt-1.5 text-[0.8125rem] leading-[1.35] text-balance text-ink-2 tabular-nums">
         {t('me.stepsNote', params)}
       </p>
     </div>

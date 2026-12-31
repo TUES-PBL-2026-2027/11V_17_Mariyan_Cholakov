@@ -5,67 +5,68 @@
 
 :root {
   /* The tab bar is this tall, and whatever sticks above it has to know. */
-  --tab-bar-height: 4.5rem;
+  --tab-bar-height: 4.125rem;
+  /* Sits lower than the full home indicator inset, which leaves too much empty space. */
+  --tab-bar-gap: max(8px, calc(env(safe-area-inset-bottom) - 16px));
 }
 
 /* Repeated on [data-theme='light'] for the screens that never turn dark. */
 :root,
 [data-theme='light'] {
-  --page: #ede6d9;
-  --ground: #f7f3eb;
-  --header: #f7f3eb;
-  --card: #fffdf9;
-  --sheet: #f7f3eb;
-  --fill: rgb(60 45 20 / 0.05);
-  --bar: rgb(247 243 235 / 0.9);
-  --control: #fffdf9;
-  --segment: #ede6d9;
-  --segment-on: #ffffff;
-  --avatar: #e9e2d4;
-  --avatar-row: #e7ecdc;
-  --on-avatar-row: #213b25;
-  --handle: #e2dedb;
+  --page: #eae9e4;
+  --ground: #f4f3ef;
+  --header: #f4f3ef;
+  --card: #ffffff;
+  --tray: #f7f6f2;
+  --sheet: #ffffff;
+  --fill: #eeede8;
+  --bar: rgb(255 255 255 / 0.88);
+  --control: #ffffff;
+  --avatar: #e3e1da;
+  --avatar-row: #e6e4de;
+  --on-avatar-row: #0f1110;
+  --handle: #d6d5d0;
   --option: transparent;
-  --step-rest: rgb(31 28 23 / 0.1);
-  --scrim: rgb(31 28 23 / 0.42);
-  --board: #f0eadf;
-  --board-cell: #fffdf9;
-  --board-selected: #e7ecdc;
-  --ink: #1f1c17;
-  --ink-2: #6a6358;
-  --line: #e6dfd1;
-  --line-strong: #8e877a;
-  --btn: #2a4a2f;
-  --btn-press: #213b25;
+  --step-rest: rgb(15 17 16 / 0.1);
+  --scrim: rgb(15 17 16 / 0.45);
+  --board: #f6f5f2;
+  --board-cell: #ffffff;
+  --board-selected: #fdf0ec;
+  --ink: #0f1110;
+  --ink-2: #626764;
+  --line: #e1dfd8;
+  --line-strong: #878c89;
+  --btn-top: #c74d30;
+  --btn: #b33b1f;
+  --btn-press: #9a3118;
   --on-btn: #ffffff;
-  --green: #2a4a2f;
-  --tint: #e7ecdc;
-  --accent: #f6b79c;
-  /* Text on a peach plate is ink in both themes. */
-  --on-accent: #1f1c17;
-  --disabled: #e6dfd1;
-  --on-disabled: #6a6358;
-  --error: #a8243a;
-  --logo-seg: #2a4a2f;
-  --ring-track: #ddd5c6;
-  --ring-fill: #b5c9a2;
-  --sheet-shadow: 0 -12px 40px rgb(26 20 8 / 0.3);
-  --segment-shadow: 0 1px 2px rgb(31 28 23 / 0.04), 0 6px 18px rgb(31 28 23 / 0.05);
-  /* Text and controls that lie on the court photo. */
+  --ink-btn-top: #262927;
+  --ink-btn: #131514;
+  --ink-btn-press: #090a09;
+  --on-ink-btn: #ffffff;
+  --card-ring: rgb(15 17 16 / 0.065);
+  --card-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(15 17 16 / 0.03),
+    0 10px 24px -10px rgb(15 17 16 / 0.08);
+  --green: #b84024;
+  --tint: #fdf0ec;
+  --accent: #c84b2f;
+  --on-accent: #ffffff;
+  --disabled: #ececeb;
+  --on-disabled: #5d625f;
+  --error: #b01c34;
+  --logo-seg: #c84b2f;
+  --ring-track: #ececeb;
+  --ring-fill: #c84b2f;
+  --sheet-shadow: 0 -12px 40px rgb(15 17 16 / 0.24);
+  /* Text and controls that lie on the ball photo. */
   --on-photo: #fffdfc;
   --on-photo-button: #ffffff;
   --photo-glass: rgb(255 253 252 / 0.18);
   --photo-text-shadow: 0 1px 14px rgb(16 12 4 / 0.55);
-  --photo-scrim-welcome: linear-gradient(
-    180deg,
-    rgb(26 20 8 / 0.5) 0%,
-    rgb(26 20 8 / 0.22) 32%,
-    rgb(26 20 8 / 0) 44%,
-    rgb(26 20 8 / 0) 62%,
-    rgb(26 20 8 / 0.5) 84%,
-    rgb(26 20 8 / 0.68) 100%
-  );
-  --photo-scrim-sign-in: linear-gradient(180deg, rgb(26 20 8 / 0.3) 0%, rgb(26 20 8 / 0) 40%);
+  --photo-ground: #101110;
+  /* Starts as the ground itself, so the strip behind the clock runs into the photo unseen. */
+  --photo-scrim: linear-gradient(180deg, #101110 0%, rgb(16 17 16 / 0.7) 7%, rgb(16 17 16 / 0) 24%);
   color-scheme: light;
 }
 
@@ -74,44 +75,50 @@
  * It is composed, not inverted: each layer above the background is lighter.
  */
 :root[data-theme='dark'] {
-  --page: #0d0c0a;
-  --ground: #15130f;
-  --header: #1d1b17;
-  --card: #1d1b17;
-  --sheet: #1d1b17;
-  --fill: #26231e;
-  --bar: #2c2823;
-  --control: #322e28;
-  --segment: #2a2621;
-  --segment-on: #433e36;
-  --avatar: #322e28;
-  --handle: #433e36;
-  --option: #26231e;
-  --step-rest: rgb(221 216 207 / 0.32);
-  --avatar-row: #322e28;
-  --on-avatar-row: #ddd8cf;
-  --board: #1d1b17;
-  --board-cell: #2a2721;
+  --page: #060706;
+  --ground: #0b0c0b;
+  --header: #0b0c0b;
+  --card: #151716;
+  --tray: #1c1f1d;
+  --sheet: #151716;
+  --fill: #1c1f1d;
+  --bar: rgb(21 23 22 / 0.92);
+  --control: #232725;
+  --avatar: #232725;
+  --handle: #3a3f3c;
+  --option: #1c1f1d;
+  --step-rest: rgb(240 242 241 / 0.28);
+  --avatar-row: #232725;
+  --on-avatar-row: #f0f2f1;
+  --board: #151716;
+  --board-cell: #1d201e;
   /* The tint is darker than a cell, so here the ring alone marks the selection. */
-  --board-selected: #2a2721;
-  --ink: #ddd8cf;
-  --ink-2: #a39d92;
-  --line: #302c26;
-  --line-strong: #6d675c;
-  --btn: #4c7046;
-  --btn-press: #42623d;
-  --on-btn: #f3f1ea;
-  --green: #9db48a;
-  --tint: #232a1d;
-  --accent: #dda085;
-  --disabled: #322e28;
-  --on-disabled: #958f84;
-  --error: #df7682;
-  --logo-seg: #f6b79c;
-  --ring-track: #302c26;
-  --ring-fill: #9db48a;
-  --sheet-shadow: 0 -12px 40px rgb(0 0 0 / 0.5);
-  --segment-shadow: 0 0 transparent;
+  --board-selected: #281914;
+  --ink: #f0f2f1;
+  --ink-2: #969c98;
+  --line: #242826;
+  --line-strong: #585e5a;
+  --btn-top: #c74b2e;
+  --btn: #b33b1f;
+  --btn-press: #9a3118;
+  --on-btn: #ffffff;
+  --ink-btn-top: #f7f8f7;
+  --ink-btn: #e7e9e7;
+  --ink-btn-press: #d6d9d7;
+  --on-ink-btn: #0f1110;
+  --card-ring: rgb(255 255 255 / 0.08);
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 8px 24px -10px rgb(0 0 0 / 0.48);
+  --green: #e87a5e;
+  --tint: #281914;
+  --accent: #e87a5e;
+  --on-accent: #0f1110;
+  --disabled: #222624;
+  --on-disabled: #8c928e;
+  --error: #e67686;
+  --logo-seg: #e87a5e;
+  --ring-track: #232624;
+  --ring-fill: #e87a5e;
+  --sheet-shadow: 0 -12px 40px rgb(0 0 0 / 0.55);
   color-scheme: dark;
 }
 
@@ -122,12 +129,11 @@
   --color-ground: var(--ground);
   --color-header: var(--header);
   --color-card: var(--card);
+  --color-tray: var(--tray);
   --color-sheet: var(--sheet);
   --color-fill: var(--fill);
   --color-bar: var(--bar);
   --color-control: var(--control);
-  --color-segment: var(--segment);
-  --color-segment-on: var(--segment-on);
   --color-avatar: var(--avatar);
   --color-avatar-row: var(--avatar-row);
   --color-on-avatar-row: var(--on-avatar-row);
@@ -142,9 +148,15 @@
   --color-ink-2: var(--ink-2);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-btn-top: var(--btn-top);
   --color-btn: var(--btn);
   --color-btn-press: var(--btn-press);
   --color-on-btn: var(--on-btn);
+  --color-ink-btn-top: var(--ink-btn-top);
+  --color-ink-btn: var(--ink-btn);
+  --color-ink-btn-press: var(--ink-btn-press);
+  --color-on-ink-btn: var(--on-ink-btn);
+  --color-card-ring: var(--card-ring);
   --color-green: var(--green);
   --color-tint: var(--tint);
   --color-accent: var(--accent);
@@ -157,46 +169,47 @@
   --color-ring-fill: var(--ring-fill);
   --color-on-photo: var(--on-photo);
   --color-on-photo-button: var(--on-photo-button);
+  --color-photo-ground: var(--photo-ground);
   --color-photo-glass: var(--photo-glass);
 
   --text-shadow-photo: var(--photo-text-shadow);
 
   --shadow-sheet: var(--sheet-shadow);
-  --shadow-segment: var(--segment-shadow);
+  --shadow-card: var(--card-shadow);
 
   --font-sans: var(--font-geist), system-ui, sans-serif;
 
   /* Held to the screen's width, so that four digits still fit at a large text size. */
-  --text-rating: min(4.25rem, 27vw);
-  --text-rating--line-height: 0.9;
+  --text-rating: min(3.5rem, 24vw);
+  --text-rating--line-height: 0.92;
   --text-rating--letter-spacing: -0.035em;
-  --text-rating--font-weight: 850;
-  --text-title: 1.75rem;
-  --text-title--line-height: 1.1;
+  --text-rating--font-weight: 800;
+  --text-title: 1.5rem;
+  --text-title--line-height: 1.12;
   --text-title--letter-spacing: -0.025em;
-  --text-title--font-weight: 800;
-  --text-section: 1.25rem;
-  --text-section--line-height: 1.2;
+  --text-title--font-weight: 750;
+  --text-section: 1.0625rem;
+  --text-section--line-height: 1.25;
   --text-section--letter-spacing: -0.015em;
-  --text-section--font-weight: 750;
-  --text-time: 1.25rem;
-  --text-time--line-height: 1;
-  --text-time--letter-spacing: -0.01em;
+  --text-section--font-weight: 700;
+  --text-time: 1.125rem;
+  --text-time--line-height: 1.05;
+  --text-time--letter-spacing: -0.015em;
   --text-time--font-weight: 700;
-  --text-sheet-title: 1.375rem;
+  --text-sheet-title: 1.25rem;
   --text-sheet-title--line-height: 1.2;
   --text-sheet-title--letter-spacing: -0.015em;
-  --text-sheet-title--font-weight: 750;
-  --text-row: 1.0625rem;
-  --text-row--line-height: 1.2;
+  --text-sheet-title--font-weight: 700;
+  --text-row: 0.9375rem;
+  --text-row--line-height: 1.25;
   --text-row--letter-spacing: -0.005em;
   --text-row--font-weight: 650;
-  --text-body: 1.0625rem;
+  --text-body: 0.9375rem;
   --text-body--line-height: 1.45;
   --text-body--letter-spacing: 0em;
   --text-body--font-weight: 400;
-  --text-secondary: 0.9375rem;
-  --text-secondary--line-height: 1.45;
+  --text-secondary: 0.84375rem;
+  --text-secondary--line-height: 1.4;
   --text-secondary--letter-spacing: 0em;
   --text-secondary--font-weight: 450;
   --text-label: 0.75rem;
@@ -213,7 +226,43 @@
 
   --container-column: 430px;
 
-  --animate-sheet-up: sheet-up 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-sheet-up: sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /*
+   * What arrives rises into place. None of these keeps its last frame: a transform that stays would
+   * trap the pinned bars inside it.
+   */
+  --animate-enter: enter 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-fade-in: fade-in 0.28s ease-out;
+  --animate-underline: underline 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-appear: appear 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  @keyframes underline {
+    from {
+      opacity: 0;
+      transform: scaleX(0.3);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
 
   /* The welcome comes in behind the splash on a cold start. */
   --animate-rise: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 1.05s both;
@@ -310,10 +359,29 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  button,
+  a,
+  label,
+  [role='tab'] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     background: var(--page);
     color: var(--ink);
-    font-size: 1.0625rem;
+    font-size: 0.9375rem;
     line-height: 1.45;
     font-optical-sizing: auto;
     font-synthesis: none;
@@ -322,9 +390,61 @@
     scrollbar-color: var(--line) transparent;
   }
 
+  /*
+   * iOS paints the strip behind the clock in the body's colour, so on a phone it is the header's.
+   * On a wider screen the body shows on both sides of the column instead.
+   */
+  @media (width <= 480px) {
+    body {
+      background: var(--header);
+    }
+
+    body:has([data-ball-photo]) {
+      background: var(--photo-ground);
+    }
+  }
+
   /* Light text on a dark ground reads heavier and tighter. */
   [data-theme='dark'] body {
     letter-spacing: 0.006em;
+  }
+
+  /*
+   * A screen's content, on arrival and when it replaces its skeleton. A skeleton shows at once, or
+   * the screen would come in twice. A pinned bar stays put, so what holds one, like a tab's panel
+   * or a cascade, leaves the motion to its children. The photo screens have their own.
+   */
+  :is(main:not(:has([data-ball-photo])), main > [role='tabpanel'], main > :has(> [data-pinned-bar]))
+    > :not(
+      [data-pinned-bar],
+      [role='status'],
+      [role='tabpanel'],
+      [data-cascade],
+      :has(> [data-pinned-bar]),
+      :has(> [data-cascade])
+    ) {
+    animation: var(--animate-enter);
+  }
+
+  /* The items of a list, one just after the other. Those loaded later do not wait. */
+  [data-cascade] > * {
+    animation: var(--animate-enter);
+  }
+
+  [data-cascade] > :nth-child(2) {
+    animation-delay: 45ms;
+  }
+
+  [data-cascade] > :nth-child(3) {
+    animation-delay: 90ms;
+  }
+
+  [data-cascade] > :nth-child(4) {
+    animation-delay: 130ms;
+  }
+
+  [data-cascade] > :nth-child(n + 5):nth-child(-n + 15) {
+    animation-delay: 165ms;
   }
 
   /* showModal makes the page behind inert but still lets it scroll. */
@@ -339,7 +459,7 @@
 
   /* A control under a pinned bar counts as out of view, so focusing it scrolls it clear. */
   html:has([data-tab-bar]) {
-    scroll-padding-bottom: calc(var(--tab-bar-height) + 1rem);
+    scroll-padding-bottom: calc(var(--tab-bar-height) + var(--tab-bar-gap) + 1rem);
   }
 
   html:has([data-pinned-bar]) {
@@ -355,7 +475,8 @@
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
-    ::after {
+    ::after,
+    ::backdrop {
       animation: none !important;
       transition: none !important;
       scroll-behavior: auto !important;
@@ -364,11 +485,21 @@
 }
 
 /*
+ * A focus outline is for whoever moves with the keyboard. Safari also draws one after a tap, around
+ * whatever the app then gives the focus to. Outside the layers, so that no utility brings it back.
+ */
+@media not (forced-colors: active) {
+  html:not([data-keyboard]) * {
+    outline-style: none !important;
+  }
+}
+
+/*
  * Forced colours drop fills and box shadows, and with them every edge and choice drawn that way.
  * Outside the layers, so that no utility wins over these.
  */
 @media (forced-colors: active) {
-  button:not([role='tab'], :focus-visible),
+  button:not(:focus-visible),
   a[data-button]:not(:focus-visible) {
     outline: 1px solid ButtonText;
     outline-offset: -1px;
@@ -398,11 +529,7 @@
   }
 }
 
-/* The warm light and fine film grain of the court photo. */
-@utility court-grade {
-  filter: sepia(0.18) saturate(1.05) brightness(1.06) hue-rotate(-8deg);
-}
-
+/* The fine film grain over the ball photo. */
 @utility court-grain {
   opacity: 0.16;
   mix-blend-mode: overlay;
@@ -414,4 +541,73 @@
   filter: grayscale(1) brightness(0.8) contrast(8) invert(1);
   mix-blend-mode: multiply;
   opacity: 0.11;
+}
+
+/* Sweeping obsidian-to-clay gradient refracted through vertical architectural fluted glass ribs. */
+@utility fluted-clay {
+  background-color: #0b0c0b;
+  background-image:
+    linear-gradient(
+      90deg,
+      rgb(11 12 11 / 0.56) 0%,
+      rgb(11 12 11 / 0.18) 58%,
+      rgb(11 12 11 / 0.12) 100%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgb(255 255 255 / 0.17) 0px,
+      rgb(255 255 255 / 0.03) 2px,
+      rgb(11 12 11 / 0.42) 6px,
+      rgb(255 255 255 / 0.11) 10px,
+      rgb(11 12 11 / 0.56) 15px,
+      rgb(255 255 255 / 0.17) 16px
+    ),
+    linear-gradient(
+      126deg,
+      #0b0c0b 0%,
+      #161817 24%,
+      #5c1f12 48%,
+      #b33b1f 68%,
+      #e87a5e 88%,
+      #f4f3ef 100%
+    );
+}
+
+/* Brushed anodized black metal surface for shareable player rating cards. */
+@utility anodized-metal {
+  background-color: #0f1110;
+  background-image:
+    linear-gradient(
+      135deg,
+      rgb(255 255 255 / 0.12) 0%,
+      rgb(255 255 255 / 0.02) 38%,
+      rgb(0 0 0 / 0.25) 74%,
+      rgb(255 255 255 / 0.06) 100%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgb(255 255 255 / 0.025) 0px,
+      rgb(255 255 255 / 0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(155deg, #202321 0%, #121413 48%, #0a0b0a 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 -1px 0 rgb(255 255 255 / 0.06),
+    0 18px 38px -16px rgb(0 0 0 / 0.65);
+}
+
+/* Scoped token overrides so profile stats read cleanly in chalk white over dark fluted glass. */
+.on-fluted {
+  --ink: #fffdfc;
+  --ink-2: rgb(255 253 252 / 0.72);
+  --card: rgb(255 253 252 / 0.12);
+  --card-ring: rgb(255 253 252 / 0.2);
+  --fill: rgb(255 253 252 / 0.14);
+  --ground: #0f1110;
+  --ring-track: rgb(255 253 252 / 0.2);
+  --ring-fill: #f4f3ef;
+  --step-rest: rgb(255 253 252 / 0.28);
+  --logo-seg: #e87a5e;
 }

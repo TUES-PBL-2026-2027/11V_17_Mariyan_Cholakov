@@ -7,7 +7,7 @@ const SENTENCE_FIELDS = new Map([
   ['A game must start in the future', 'startsAt'],
   ['A game can be posted at most 30 days ahead', 'startsAt'],
   ['A game must end after it starts', 'startsAt'],
-  ['A game cannot be longer than an hour', 'startsAt'],
+  ['A game cannot be longer than 3 hours', 'startsAt'],
   ['You already have a game at that time', 'startsAt'],
   ['This group does not exist', 'groupId'],
 ]);

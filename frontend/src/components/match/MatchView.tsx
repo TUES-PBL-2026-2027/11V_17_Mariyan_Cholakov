@@ -68,24 +68,23 @@ const HAS_WINNER: MatchDetails['status'][] = ['AWAITING_CONFIRMATION', 'CONFIRME
 interface SummaryProps {
   match: MatchDetails;
   oriented: Oriented;
-  /** The date, where the header has no room left for it. */
-  date: string | null;
   notice: string | null;
 }
 
-function Summary({ match, oriented, date, notice }: SummaryProps) {
+function Summary({ match, oriented, notice }: SummaryProps) {
   const { id } = useAccount();
   const lines = statusLines(match, oriented, id);
   const hasWinner = HAS_WINNER.includes(match.status);
   // A note sent with the dispute is still there to be read once the match is thrown out.
   const comment = match.status === 'VOIDED' ? match.dispute?.comment : null;
-  if (!hasWinner && !notice && !date && lines.length === 0) return null;
+  if (!hasWinner && !notice && lines.length === 0) return null;
   return (
-    <div className="mx-4 mt-3 grid gap-2 border-t border-line pt-4 wrap-anywhere">
+    <div className="mx-4 mt-5 grid gap-2 text-center wrap-anywhere">
       {hasWinner && (
-        <WinLine {...winText(teamsOf(oriented), setsWon(oriented.sets), oriented.winner)} />
+        <div className="text-section">
+          <WinLine {...winText(teamsOf(oriented), setsWon(oriented.sets), oriented.winner)} />
+        </div>
       )}
-      {date && <p className="text-secondary text-ink-2">{date}</p>}
       {notice && (
         <p data-focus tabIndex={-1} className="font-semibold outline-hidden">
           {notice}
@@ -110,16 +109,21 @@ interface ScoreProps extends LoadedMatch {
 }
 
 /** The board and everything said under it. */
-function ScoreView({ match, club, notice }: ScoreProps) {
+function ScoreView({ match, notice }: ScoreProps) {
   const { id } = useAccount();
   const oriented = orient(match, id);
   const [first, second] = teamsOf(oriented);
+  // The initials are the players' own, not those of "You".
+  const [upper = '', lower = ''] = oriented.sides.map((side) => side[0]?.displayName);
   const isRated = oriented.isPlayer && counts(match) && match.format === 'SINGLES';
-  const date = isRated ? dateText(match, club) : null;
   return (
     <>
-      <Scoreboard names={[first.name, second.name]} columns={oriented.sets.map(toColumn)} />
-      <Summary {...{ match, oriented, date, notice }} />
+      <Scoreboard
+        names={[first.name, second.name]}
+        avatars={[upper, lower]}
+        columns={oriented.sets.map(toColumn)}
+      />
+      <Summary {...{ match, oriented, notice }} />
       {match.status === 'DISPUTED' && match.dispute && (
         <DisputedView match={match} dispute={match.dispute} viewerId={id} />
       )}
@@ -144,8 +148,7 @@ export function MatchView({ show, ...loaded }: MatchViewProps) {
   const titleRef = useFocusOnChange(hasChanged, main);
   const answering = answeringOf(match, id);
   const isPlayer = orient(match, id).isPlayer;
-  const isRated = isPlayer && counts(match) && match.format === 'SINGLES';
-  const line = isRated ? t('match.countsForYou') : dateText(match, club);
+  const line = dateText(match, club);
   const sub = match.source === 'TOURNAMENT' ? t('match.tournament', { line }) : line;
   const notice = isOvertaken ? overtakenText(match, firstStatus === 'DISPUTED') : null;
   // An answer that goes through leaves nothing to say about an earlier one that did not.

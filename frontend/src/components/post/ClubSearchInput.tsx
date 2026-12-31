@@ -19,12 +19,18 @@ export function ClubSearchInput({ count, value, onChange }: ClubSearchInputProps
   return (
     <input
       type="search"
+      name="clubSearch"
+      autoComplete="off"
+      spellCheck={false}
       aria-label={label}
       placeholder={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={keepFormUnsent}
-      className={cx(CONTROL_CLASSES, 'mb-3.5 ring-1 ring-line focus-visible:ring-green')}
+      className={cx(
+        CONTROL_CLASSES,
+        'mb-3.5 ring-1 ring-line transition-colors focus-visible:ring-green',
+      )}
     />
   );
 }

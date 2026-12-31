@@ -28,12 +28,11 @@ function useConfirm({ match, show, onOvertaken }: Answered) {
 }
 
 function Terms({ match }: { match: MatchDetails }) {
-  const key = match.format === 'DOUBLES' ? 'match.ifSilentDoubles' : 'match.ifSilent';
   return (
     <div className="wrap-anywhere">
       <p className="text-secondary font-[650]">{senderText(match)}</p>
       <p className="mt-0.5 text-[0.8125rem] leading-[1.45] text-ink-2">
-        {t(key, { when: deadlineText(match) })}
+        {t('match.ifSilent', { when: deadlineText(match) })}
       </p>
     </div>
   );
@@ -47,16 +46,11 @@ export function ConfirmBar(props: Answered) {
       <Terms match={props.match} />
       {refusal && <ErrorMessage>{refusal}</ErrorMessage>}
       {/* Further apart than other stacked buttons: a slip between these two is costly. */}
-      <div className="grid gap-4">
+      <div className="grid gap-2">
         <Button size="large" isPinned isPending={isPending} onClick={ask}>
           {t('match.confirm')}
         </Button>
-        <Button
-          size="large"
-          isPinned
-          variant="secondary"
-          href={`/matches/${props.match.id}/dispute`}
-        >
+        <Button size="large" isPinned variant="text" href={`/matches/${props.match.id}/dispute`}>
           <Icon name="flag" size="small" />
           {t('match.dispute')}
         </Button>

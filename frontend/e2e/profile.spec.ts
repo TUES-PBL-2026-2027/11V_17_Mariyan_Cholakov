@@ -33,9 +33,7 @@ test('three confirmed results bring a rank, a ring and a place in the group', as
     await expect(page.getByText(/#\d+ in Sofia$/)).toBeVisible({ timeout: 2000 });
   }).toPass();
 
-  await expect(
-    page.getByRole('img', { name: /percent of the way to NTRP|^Top level/ }),
-  ).toBeVisible();
+  await expect(page.getByRole('img', { name: /percent of the way to |^Top level/ })).toBeVisible();
   const recent = page.locator('section').filter({ hasText: 'Recent matches' });
   await expect(recent.getByRole('listitem')).toHaveCount(3);
 

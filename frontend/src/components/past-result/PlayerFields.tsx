@@ -19,6 +19,8 @@ function PlayerField({ form, side, players }: PlayerFieldProps) {
   const place = PLACES[side];
   return (
     <SelectField
+      name={place}
+      autoComplete="off"
       label={t('pastResult.playerNumber', { number: side + 1 })}
       isLabelHidden
       data-place={place}

@@ -21,8 +21,7 @@ function NoGroups() {
       {t('ranking.toGroups')}
     </Button>
   );
-  const text = t('ranking.noGroupsText');
-  return <EmptyState title={t('ranking.noGroupsTitle')} text={text} action={action} />;
+  return <EmptyState title={t('ranking.noGroupsTitle')} action={action} />;
 }
 
 type ChosenGroupProps = GroupRankingProps & {
@@ -41,7 +40,7 @@ function GroupFilter({ groups, group, onChoose }: GroupFilterProps) {
   return (
     <ScopeFilter<number>
       title={t('ranking.group')}
-      chip={group.name}
+      heading={group.name}
       choices={groups.map(({ id, name }) => ({ value: id, label: name }))}
       value={group.id}
       onChange={onChoose}

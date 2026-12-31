@@ -42,7 +42,7 @@ function MemberRow({ member, myId, onChoose }: MemberRowProps) {
 
 export function MemberList({ members, ...row }: MemberListProps) {
   return (
-    <ul>
+    <ul data-cascade>
       {members.map((member) => (
         <MemberRow key={member.userId} member={member} {...row} />
       ))}

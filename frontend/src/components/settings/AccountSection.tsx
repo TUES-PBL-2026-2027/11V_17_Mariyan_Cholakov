@@ -10,13 +10,13 @@ export function AccountSection() {
   return (
     <Section title={t('settings.account')}>
       <div className={ROW_CLASSES}>
-        <span className="text-ink-2">{t('settings.email')}</span>
+        <span className="shrink-0 text-ink-2">{t('settings.email')}</span>
         <b className="ml-auto min-w-0 font-semibold wrap-anywhere">{email}</b>
       </div>
       <button
         type="button"
         onClick={sessionStore.signOut}
-        className={`${ROW_CLASSES} w-full font-semibold text-error`}
+        className={`${ROW_CLASSES} w-full cursor-pointer text-left font-semibold text-error transition-colors hover:bg-fill/60 active:bg-fill`}
       >
         {t('settings.signOut')}
       </button>

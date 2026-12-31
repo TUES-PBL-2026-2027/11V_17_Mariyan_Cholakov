@@ -26,8 +26,8 @@ vi.mock('@/lib/api', async (original) => ({
 const player = (userId: number, displayName: string) => ({ userId, displayName });
 const SENDER = 1;
 const OPPONENT = 2;
-const WHEN = 'Thu 24 Dec at 18:00';
-const TERMS = `Nothing changes to your rating until you confirm. If you do nothing, this score counts on ${WHEN}.`;
+const WHEN = 'Thu 24 Dec · 18:00';
+const TERMS = `Auto-confirms ${WHEN}`;
 
 const match = (more: Partial<MatchDetails> = {}): MatchDetails => ({
   id: 9,
@@ -111,7 +111,7 @@ describe('a score to confirm', () => {
     await show(match());
 
     expect(title()).toHaveTextContent('Confirm score');
-    expect(screen.getByText('Ana sent this score.')).toBeInTheDocument();
+    expect(screen.getByText('Sent by Ana')).toBeInTheDocument();
     expect(screen.getByText(TERMS)).toBeInTheDocument();
     expect(button()).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Dispute score' })).toHaveAttribute(
@@ -124,14 +124,14 @@ describe('a score to confirm', () => {
   it('names no admin who added it', async () => {
     await show(match({ enteredBy: 7 }));
 
-    expect(screen.getByText('A group admin added this score.')).toBeInTheDocument();
+    expect(screen.getByText('Added by admin')).toBeInTheDocument();
   });
 
   it('does not speak of ratings in doubles', async () => {
     await show(match({ format: 'DOUBLES' }));
 
     expect(screen.queryByText(/rating/)).not.toBeInTheDocument();
-    expect(screen.getByText(/^If you do nothing, this score counts on/)).toBeInTheDocument();
+    expect(screen.getByText(/^Auto-confirms /)).toBeInTheDocument();
   });
 
   it('has no button for who cannot answer', async () => {
@@ -154,12 +154,11 @@ describe('a score to confirm', () => {
     expect(confirmMatch).toHaveBeenCalledWith(9);
     expect(title()).toHaveTextContent('Score confirmed');
     expect(title()).toHaveFocus();
-    expect(screen.getByText('Counts toward your rating')).toBeInTheDocument();
     expect(screen.getByText('Tue 17 Nov')).toBeInTheDocument();
     expect(await screen.findByText('From 1630 to 1641, +11')).toBeInTheDocument();
     expect(await screen.findByText('Rank #37 in Sofia')).toBeInTheDocument();
-    expect(links()).toEqual(['Post a rematch', 'Find a game']);
-    expect(screen.queryByText(/already confirmed/)).not.toBeInTheDocument();
+    expect(links()).toEqual(['Rematch', 'Find game']);
+    expect(screen.queryByText(/Already confirmed/)).not.toBeInTheDocument();
   });
 
   it('keeps the links deaf for a moment after the press', async () => {
@@ -168,7 +167,7 @@ describe('a score to confirm', () => {
     await show(match());
 
     await press();
-    const bar = screen.getByRole('link', { name: 'Find a game', hidden: true }).parentElement;
+    const bar = screen.getByRole('link', { name: 'Find game', hidden: true }).parentElement;
     expect(bar).toHaveAttribute('inert');
 
     await act(() => vi.advanceTimersByTimeAsync(1000));
@@ -190,9 +189,9 @@ describe('a score to confirm', () => {
   });
 
   it.each<[MatchDetails['status'], string]>([
-    ['CONFIRMED', 'This score was already confirmed.'],
-    ['DISPUTED', 'This score changed before your answer arrived.'],
-    ['VOIDED', 'This score changed before your answer arrived.'],
+    ['CONFIRMED', 'Already confirmed.'],
+    ['DISPUTED', 'Score changed before your answer.'],
+    ['VOIDED', 'Score changed before your answer.'],
   ])('reads it again when it is already %s', async (status, notice) => {
     vi.mocked(confirmMatch).mockRejectedValue(new ApiError(409, {}));
     await show(match());
@@ -233,7 +232,7 @@ describe('a score to confirm', () => {
       resolvedAt: null,
     };
     const added = { enteredBy: 7, canAnswer: false, dispute };
-    const notice = 'This score changed before your answer arrived.';
+    const notice = 'Score changed before your answer.';
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.mocked(confirmMatch).mockRejectedValue(new ApiError(409, {}));
     vi.mocked(acceptDispute).mockResolvedValue(match({ ...added, status: 'RESOLVED' }));
@@ -245,7 +244,7 @@ describe('a score to confirm', () => {
     expect(screen.getByText(notice)).toHaveFocus();
     await act(async () => fireEvent.click(screen.getByText("Accept Ana's score")));
     await act(() => vi.advanceTimersByTimeAsync(1000));
-    await act(async () => fireEvent.click(screen.getByText('Accept this score')));
+    await act(async () => fireEvent.click(screen.getByText('Accept')));
     vi.useRealTimers();
 
     expect(title()).toHaveTextContent('Score confirmed');
@@ -299,8 +298,8 @@ describe('a score that counts', () => {
   });
 
   it.each([
-    [1, 'Ranked after 2 more rated singles matches'],
-    [2, 'Ranked after 1 more rated singles match'],
+    [1, 'Ranked after 2 more matches'],
+    [2, 'Ranked after 1 more match'],
   ])('says how far from a rank %i matches are', async (ratedMatches, text) => {
     vi.mocked(getRatingHistory).mockResolvedValue(history({ ratedMatches, provisional: true }));
 
@@ -338,7 +337,7 @@ describe('a score that counts', () => {
 
     await show(confirmed());
 
-    expect(await screen.findByText("Your rank couldn't be loaded.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load rank.")).toBeInTheDocument();
     expect(screen.getByText('From 1630 to 1641, +11')).toBeInTheDocument();
   });
 
@@ -347,9 +346,7 @@ describe('a score that counts', () => {
 
     await show(confirmed());
 
-    expect(
-      await screen.findByText("There's no rating change to show for this match."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Unrated')).toBeInTheDocument();
     expect(screen.queryByText(/From \d/)).not.toBeInTheDocument();
   });
 
@@ -368,17 +365,16 @@ describe('a score that counts', () => {
     await show(confirmed({ status: 'RESOLVED' }));
 
     expect(await screen.findByText('From 1630 to 1641, +11')).toBeInTheDocument();
-    expect(links()).toEqual(['Post a rematch', 'Find a game']);
+    expect(links()).toEqual(['Rematch', 'Find game']);
   });
 
   it('shows no rating in doubles', async () => {
     await show(confirmed({ format: 'DOUBLES' }));
 
-    expect(screen.getByText("Doubles don't change ratings.")).toBeInTheDocument();
+    expect(screen.getByText('Confirmed · unrated')).toBeInTheDocument();
     expect(screen.queryByText('Your rating')).not.toBeInTheDocument();
-    expect(screen.queryByText('Counts toward your rating')).not.toBeInTheDocument();
     expect(getRatingHistory).not.toHaveBeenCalled();
-    expect(links()).toEqual(['Post a rematch', 'Find a game']);
+    expect(links()).toEqual(['Rematch', 'Find game']);
   });
 
   it('offers nothing to who did not play', async () => {

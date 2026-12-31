@@ -42,12 +42,12 @@ describe('RatingHelp', () => {
     expect(screen.getByRole('dialog', { name: 'How your rating works' })).toBeInTheDocument();
     expect(headings()).toEqual([
       'Rating · 1642',
-      'Level · NTRP 4.0',
+      'Level · Skilled',
       'Rank · #38',
       'New players',
       'Confirming scores',
     ]);
-    expect(screen.getByText(/70% to 4\.5 is how far you are/)).toBeInTheDocument();
+    expect(screen.getByText(/70% to Advanced/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -62,7 +62,7 @@ describe('RatingHelp', () => {
   it('says nothing about a next level at the top one', () => {
     open({ ...PLAYER, levelProgress: { level: 5, nextLevel: null, percent: 100 } });
 
-    expect(screen.getByText(/common tennis scale from 2\.5 to 5\.0/)).toBeInTheDocument();
-    expect(screen.queryByText(/next level/)).not.toBeInTheDocument();
+    expect(screen.getByText('From your rating.')).toBeInTheDocument();
+    expect(screen.queryByText(/of the way/)).not.toBeInTheDocument();
   });
 });

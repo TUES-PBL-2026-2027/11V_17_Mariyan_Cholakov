@@ -29,7 +29,7 @@ test('a new player is told when they will be ranked', async ({ page, baseURL }) 
 
   await page.goto('/rankings');
 
-  await expect(page.getByText("You'll appear here after 3 rated singles matches.")).toBeVisible();
+  await expect(page.getByText('Ranked after 3 singles matches.')).toBeVisible();
 });
 
 test('the own row stays in sight above the tab bar', async ({ page, baseURL }) => {
@@ -52,5 +52,8 @@ test('the own row stays in sight above the tab bar', async ({ page, baseURL }) =
   await expect(own).toBeInViewport({ ratio: 1 });
   const row = (await own.boundingBox())!;
   const bar = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
-  expect(Math.abs(row.y + row.height - bar.y)).toBeLessThanOrEqual(1);
+  // The bar floats, so the row stops just short of it and never goes behind it.
+  const gap = bar.y - (row.y + row.height);
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThanOrEqual(10);
 });
